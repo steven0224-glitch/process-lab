@@ -5,7 +5,16 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   const path=(d,color=ink,width=2,fill="none",extra="")=>`<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${width}" ${extra}/>`;
   const rect=(x,y,h,k,fill=bg,stroke=ink,r=4)=>`<rect x="${x}" y="${y}" width="${h}" height="${k}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
   const dot=(x,y,r=5,color=blue,amount=1)=>amount<=0?"":`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="${Math.min(amount,1)}"/>`;
-  const label=(x,y,s,color=ink)=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle">${s}</text>`;
+  // Rough advance widths in em for the sans face (Hangul, capitals, narrow marks, digits, other).
+  const ems=t=>[...t].reduce((w,ch)=>w+(/[가-힣]/.test(ch)?0.92:/[A-Z]/.test(ch)?0.66:/[\s.,:'·()]/.test(ch)?0.3:/\d/.test(ch)?0.6:0.55),0);
+  // A label holding a value keeps its words still: the words start at a fixed point centred
+  // on a 4-digit slot, and only the number and unit after them change width.
+  const label=(x,y,s,color=ink)=>{
+    const m=String(s).match(/^(.*?)([-+−]?\d[\d.,]*)(.*)$/);
+    if(!m||!m[1].trim()) return `<text x="${x}" y="${y}" fill="${color}" text-anchor="middle">${s}</text>`;
+    const half=(ems(m[1])+Math.max(2.4,ems(m[2]))+ems(m[3]))/2;
+    return `<text x="${x}" y="${y}" fill="${color}" text-anchor="start"><tspan dx="-${half.toFixed(2)}em">${m[1]}${m[2]}</tspan>${m[3]}</text>`;
+  };
   const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
   const arrow=(x,y,X,Y,color=blue,width=3)=>{
     const dir=Math.atan2(Y-y,X-x)*180/Math.PI;
