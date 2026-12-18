@@ -5,16 +5,15 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   const path=(d,color=ink,width=2,fill="none",extra="")=>`<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${width}" ${extra}/>`;
   const rect=(x,y,h,k,fill=bg,stroke=ink,r=4)=>`<rect x="${x}" y="${y}" width="${h}" height="${k}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
   const dot=(x,y,r=5,color=blue,amount=1)=>amount<=0?"":`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="${Math.min(amount,1)}"/>`;
-  // Rough advance widths in em for the sans face (Hangul, capitals, narrow marks, digits, other).
-  const ems=t=>[...t].reduce((w,ch)=>w+(/[가-힣]/.test(ch)?0.92:/[A-Z]/.test(ch)?0.66:/[\s.,:'·()]/.test(ch)?0.3:/\d/.test(ch)?0.6:0.55),0);
-  // A label holding a value keeps its words still: the words start at a fixed point centred
-  // on a 4-digit slot, and only the number and unit after them change width.
-  const label=(x,y,s,color=ink)=>{
-    const m=String(s).match(/^(.*?)([-+−]?\d[\d.,]*)(.*)$/);
-    if(!m||!m[1].trim()) return `<text x="${x}" y="${y}" fill="${color}" text-anchor="middle">${s}</text>`;
-    const half=(ems(m[1])+Math.max(2.4,ems(m[2]))+ems(m[3]))/2;
-    return `<text x="${x}" y="${y}" fill="${color}" text-anchor="start"><tspan dx="-${half.toFixed(2)}em">${m[1]}${m[2]}</tspan>${m[3]}</text>`;
-  };
+  // Values sit in a fixed slot: missing digits become figure spaces (U+2007, one digit wide)
+  // and a missing decimal point a punctuation space (U+2008). A centred label then keeps its
+  // width, so only the digits change while the words and units stay still.
+  const slot=(s,size=4,signed=false)=>String(s).replace(/(^|[^\d.+\-−])([+\-−]?)(\d[\d.,]*)(?![\d가-힣])/g,(m,lead,sign,n)=>
+    lead+"\u2007".repeat(Math.max(0,size-n.replace(/\D/g,"").length))+(n.includes(".")?"":"\u2008")+(sign==="+"?"+":sign?"\u2212":signed?"\u2007":"")+n);
+  const note=(x,y,s,color=ink)=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle">${s}</text>`;
+  const label=(x,y,s,color=ink)=>note(x,y,slot(s),color);
+  // For values that can turn negative: keep a slot for the minus sign too.
+  const signed=(x,y,s,color=ink,size=3)=>note(x,y,slot(s,size,true),color);
   const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
   const arrow=(x,y,X,Y,color=blue,width=3)=>{
     const dir=Math.atan2(Y-y,X-x)*180/Math.PI;
@@ -60,7 +59,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       const y=68+13*Math.floor(i/4);
       return dot(236+20*(i%4),y,3,blue,(141-86*(1-flow)-y-3)/6);
     }):many(3,i=>`<path d="M216 ${81+i*19}h98" stroke="${trim}" stroke-width="3" stroke-dasharray="7 3"/>`);
-    return pipe(27,97,182)+stream("feed","M29 97H201",6)+flange(179,97,.9)+arrow(128,97,151,97)+label(106,74,input)+label(106,135,split?"A "+a+"%":flash?"A "+b+"%":"Nucleophile "+a+" M",blue)+
+    return pipe(27,97,182)+stream("feed","M29 97H201",6)+flange(179,97,.9)+arrow(128,97,151,97)+label(106,74,input)+label(110,135,split?"A "+a+"%":flash?"A "+b+"%":"Nucleophile "+a+" M",blue)+
       many(2,i=>{
         const q=i?1-flow:flow,y=i?143:51,color=i?red:blue;
         return pipe(318,y,230)+(q>0?stream(i?"bottom":"top",`M329 ${y}H543`,6,color):"")+flange(351,y,.9)+(q>0?arrow(518,y,536,y,color,2+6*q):"")+label(448,y-18,i?down:up,color)+label(448,y+32,i?bottom:top,color);
@@ -75,8 +74,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     stream("product","M395 74H543",6)+stream("recycle","M395 78V146H114V74",6,red)+
     stream("purge","M395 146H545",6)+arrow(135,74,149,74)+dot(114,74,6,trim)+flange(164,74,.87)+flange(321,74,.87)+flange(448,74,.85)+
     cover(179,42,122,66)+cover(345,42,98,66)+label(240,82,"Reactor")+label(394,82,"Separator")+
-    label(92,45,"Fresh feed 100")+arrow(524,74,540,74)+label(503,45,"Product")+
-    arrow(162,146,147,146,red)+label(252,132,"Recycle "+fmt(v-100),red)+arrow(533,146,545,146)+label(488,130,"Purge "+fmt(w),blue)+
+    note(92,45,"Fresh feed 100")+arrow(524,74,540,74)+label(503,45,"Product")+
+    arrow(162,146,147,146,red)+signed(252,132,"Recycle "+fmt(v-100),red,4)+arrow(533,146,545,146)+note(488,130,slot("Purge "+fmt(w),5),blue)+
     dot(395,146,6,trim)+label(278,185,"Flow rate (mol/h)");
   case "gas": case "vapor":{
     const gas=type==="gas";
@@ -87,7 +86,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     });
     return tank(290,gas?0:.39,beads,false)+gauge(290,19,gas?w/350:Math.min(1,u/200),.92)+
       label(109,85,gas?"A "+a+"%":"Vapor pressure",blue)+label(109,116,fmt(u)+" kPa",blue)+label(466,85,gas?"B "+fmt(100-a)+"%":"External pressure",red)+label(466,116,fmt(v)+" kPa",red)+
-      label(290,182,gas?b+" K · "+c+" L":a+" °C");
+      signed(290,182,gas?b+" K · "+c+" L":a+" °C");
   }
   case "piston":{
     const y=102-a*.5;
@@ -95,15 +94,15 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       many(13,i=>drift("inside",i,dot(224+11*i,y+14+(142-y)*((7*i)%13)/13,2.7,"#d2f6ff")))+
       rect(277,8,26,y-5,steel)+rect(208,y-9,164,18,rim)+path(`M213 ${y}h154`,dark,3)+
       rect(200,33,14,129,steel)+rect(366,33,14,129,steel)+rail(196,31,188)+rail(196,156,188)+
-      label(100,84,"Heat "+b+" kJ",red)+(b?arrow(b>0?32:189,115,b>0?189:32,115,red):"")+
-      label(480,84,"Work "+a+" kJ",blue)+(a?arrow(a>0?391:546,115,a>0?546:391,115):"");
+      signed(100,84,"Heat "+b+" kJ",red)+(b?arrow(b>0?32:189,115,b>0?189:32,115,red):"")+
+      signed(480,84,"Work "+a+" kJ",blue)+(a?arrow(a>0?391:546,115,a>0?546:391,115):"");
   }
   case "wall":{
     const x=220,end=x+2*a;
     return shadow((103+end)/2,137,(end-103)/2+20)+rect(103,55,x-103,80,"url(#m-panel)")+rect(103,55,x-103,80,"url(#m-hatch)",dark)+
       (a?rect(x,55,end-x,80,bg)+rect(x,55,end-x,80,"url(#m-weave)",dark):"")+
       path(`M104 62L${x} ${62+(80-v)}L${end} 122`,red,4)+dot(x,62+(80-v),5,red)+
-      label(106,36,"80 °C",red)+label(end,36,"20 °C",blue)+
+      note(106,36,"80 °C",red)+note(end,36,"20 °C",blue)+
       label(240,173,"Interface "+fmt(v)+" °C")+arrow(end+10,94,528,94,red,2+u/130)+label(471,133,"Heat flow");
   }
   case "counter":{
@@ -140,20 +139,20 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       profile=rect(116,108,348,64,bg,"var(--grid)",4)+
         path(hotPts,red,2.8)+path(coldPts,blue,2.8)+
         dot(116,th0,3.5,red)+dot(464,th1,3.5,red)+dot(116,tc0,3.5,blue)+dot(464,tc1,3.5,blue)+
-        `<text x="108" y="${lh0.toFixed(1)}" fill="${red}" text-anchor="end" font-size="13">Tₕ ${fmt(ex.th[0])} °C</text>`+
-        `<text x="108" y="${lc0.toFixed(1)}" fill="${blue}" text-anchor="end" font-size="13">T${subC}${fmt(ex.tc[0])} °C</text>`+
-        `<text x="472" y="${lh1.toFixed(1)}" fill="${red}" text-anchor="start" font-size="13">Tₕ ${fmt(ex.th.at(-1))} °C</text>`+
-        `<text x="472" y="${lc1.toFixed(1)}" fill="${blue}" text-anchor="start" font-size="13">T${subC}${fmt(ex.tc.at(-1))} °C</text>`+
-        `<text x="290" y="190" fill="var(--quiet)" text-anchor="middle" font-size="13">길이 방향 temperature profile (cold inlet ${ex.tcIn} °C 가정) · Q̇ = ${fmt(u)} kW</text>`;
+        `<text x="108" y="${lh0.toFixed(1)}" fill="${red}" text-anchor="end" font-size="13">Tₕ ${slot(fmt(ex.th[0]))} °C</text>`+
+        `<text x="108" y="${lc0.toFixed(1)}" fill="${blue}" text-anchor="end" font-size="13">T${subC}${slot(fmt(ex.tc[0]))} °C</text>`+
+        `<text x="472" y="${lh1.toFixed(1)}" fill="${red}" text-anchor="start" font-size="13">Tₕ ${slot(fmt(ex.th.at(-1)))} °C</text>`+
+        `<text x="472" y="${lc1.toFixed(1)}" fill="${blue}" text-anchor="start" font-size="13">T${subC}${slot(fmt(ex.tc.at(-1)))} °C</text>`+
+        `<text x="290" y="190" fill="var(--quiet)" text-anchor="middle" font-size="13">길이 방향 temperature profile (cold inlet ${ex.tcIn} °C 가정) · Q̇ = ${slot(fmt(u))} kW</text>`;
     }else{
       profile=`<rect x="116" y="108" width="348" height="64" rx="4" fill="#fff6f0" stroke="${red}" stroke-width="1.6" stroke-dasharray="5 3"/>`+
         `<text x="290" y="136" fill="${red}" text-anchor="middle" font-size="14">${par?"Co-current":"Counter-current"} flow 성립 불가 · ${ex.reason}</text>`+
-        `<text x="290" y="158" fill="${ink}" text-anchor="middle" font-size="13">ΔTₗₘ과 Q̇ = ${fmt(u)} kW 계산은 그대로 유지됩니다</text>`;
+        `<text x="290" y="158" fill="${ink}" text-anchor="middle" font-size="13">ΔTₗₘ과 Q̇ = ${slot(fmt(u))} kW 계산은 그대로 유지됩니다</text>`;
     }
     return `<defs>${tint("hotTube",warm,ex.valid?ex.th:null)}${tint("coldTube",cool,ex.valid?ex.tc:null)}</defs>`+
-      `<text x="84" y="18" fill="${red}" text-anchor="middle" font-size="15">a = ${a} K</text>`+
-      `<text x="290" y="18" fill="${ex.valid?ink:red}" text-anchor="middle" font-size="15">${header}</text>`+
-      `<text x="496" y="18" fill="${blue}" text-anchor="middle" font-size="15">b = ${b} K</text>`+
+      `<text x="84" y="18" fill="${red}" text-anchor="middle" font-size="15">a = ${slot(a,3,false)} K</text>`+
+      `<text x="290" y="18" fill="${ex.valid?ink:red}" text-anchor="middle" font-size="15">${slot(header,3,false)}</text>`+
+      `<text x="496" y="18" fill="${blue}" text-anchor="middle" font-size="15">b = ${slot(b,3,false)} K</text>`+
       run("M24 44H556M24 80H556",15)+rect(75,27,430,70,rim,dark,20)+
       rect(116,32,348,60,ice,trim,3)+
       many(2,i=>{const x=i?459:107;return rect(x,22,14,80,steel)+many(4,j=>bolt(x+7,29+22*j,.78))})+
@@ -180,8 +179,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       pipe(50,84,176)+stream("feed","M51 84H222",6)+flange(197,84,.92)+arrow(156,84,172,84)+label(123,59,"Inflow")+
       label(455,78,"Ideal mixing "+pct(u),blue)+label(455,102,"Cross-section "+pct(100*transportField.pulse(a/b)),dyeInk)+part("drive",288,31,.78));
   }
-  case "grid":return many(3,i=>cover(55+163*i,70,144,64)+label(127+163*i,108,fmt(i===1?w:u),i===1&&w<0?red:ink)+label(127+163*i,54,["왼쪽","가운데","오른쪽"][i]))+
-    label(290,166,u<=.5?"안정 범위  r ≤ 0.5":"불안정  r > 0.5",u<=.5?blue:red);
+  case "grid":return many(3,i=>cover(55+163*i,70,144,64)+signed(127+163*i,108,fmt(i===1?w:u),i===1&&w<0?red:ink,4)+label(127+163*i,54,["왼쪽","가운데","오른쪽"][i]))+
+    note(290,166,u<=.5?"안정 범위  r ≤ 0.5":"불안정  r > 0.5",u<=.5?blue:red);
   case "pump":{
     const blades=many(7,i=>`<path d="M7-9Q34-32 45-8Q28-22 10-3Z" transform="rotate(${i*360/7})" fill="${steel}" stroke="${dark}" stroke-width="1"/>`);
     return shadow(275,161,120)+rect(226,143,99,12,steel)+rail(208,151,134,10)+
@@ -206,7 +205,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   case "saturation":return title("Competitive inhibition","Uninhibited")+many(2,j=>many(10,i=>{
     const x=54+224*j+(i%5)*48,y=78+50*Math.floor(i/5);
     return path(`M${x-16} ${y-8}v17q16 17 32 0v-17`,ink,3,ice)+dot(x,y,8,j?red:blue,10*(j?v:u)/12-i);
-  }))+label(290,182,"Rate / max rate · 10칸 근사");
+  }))+note(290,182,"Rate / max rate · 10칸 근사");
   case "pipe":{
     const prof=transferField.solvePipe(a,b);
     const x0=88,cy=95,halfH=33,kx=370;
@@ -257,7 +256,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     path("M42 95H538",ink,2)+path(`M42 95h${b*4}`,red,6)+path(`M${42+b*4} 95h${c*4}`,blue,6)+
     dot(42+a*4,95,10)+label(122,142,"Dead time "+b+" s",red)+label(438,142,"Time constant "+c+" s",blue)+label(290,183,a<=b?"Response 대기":"진행률 "+pct(u));
   case "fit":return path("M106 24v128h365")+path(`M106 152l355 -${8*b*4}`,red,3)+path(`M106 152l355 -${8*u*4}`,blue,3,"none",'stroke-dasharray="7 4"')+
-    many(4,i=>dot(106+355*(i+1)/4,152-8*[2,4,6,a][i],6,ink)+label(106+355*(i+1)/4,184,(i+1)+" V"))+label(75,35,"cm")+label(192,35,"최적",blue)+label(310,35,"내 직선",red);
+    many(4,i=>dot(106+355*(i+1)/4,152-8*[2,4,6,a][i],6,ink)+note(106+355*(i+1)/4,184,(i+1)+" V"))+label(75,35,"cm")+label(192,35,"최적",blue)+label(310,35,"내 직선",red);
   case "spring":{
     const x=224+w*.77;
     const coil="M89 94"+many(16,i=>` L${89+(x-89)*(i+1)/17} ${i%2?70:118}`)+` L${x} 94`;
@@ -266,7 +265,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path(coil,dark,6)+path(coil,"#61acde",3)+rect(313,58,108,72,steel)+rect(321,65,91,58,ice)+
       stream("oil",`M${x+93} 82Q${x+93} 66 ${x+102} 66T${x+110} 82M${x+93} 106Q${x+93} 122 ${x+102} 122T${x+110} 106`,3,"#068bc6",8,.06)+
       rect(x,90,102,8,rim)+rect(x+98,69,10,50,"url(#m-amber)")+rail(309,54,117,10)+rail(309,124,117,10)+
-      label(163,37,"Spring",blue)+label(392,37,"Dashpot",red)+label(290,174,"Strain 1% 고정");
+      label(163,37,"Spring",blue)+label(392,37,"Dashpot",red)+note(290,174,"Strain 1% 고정");
   }
   case "cell":case "charge":{
     const cell=(x,i)=>shadow(x,166,103)+rect(x-75,74,150,88,"url(#m-panel)",dark,10)+rect(x-67,95,134,59,ice,trim,4)+
@@ -282,7 +281,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return shadow(290,150,271,9)+run("M26 94H554",16)+stream("first","M168 94H223",6)+stream("second","M352 94H408",6)+many(3,i=>{
       const x=34+i*184,slow=line&&q[i]===u,color=slow?red:blue,h=17*q[i]/max;
       return foot(x+18,131)+foot(x+120,131)+cover(x,49,140,86)+rect(x+12,59,116,65,bg,trim,2)+rect(x+14,121-h,112,h,slow?"#f1b193":ice,"none")+
-        path(`M${x+14} ${121-h}h112`,color,2)+label(x+70,33,(i+1)+"단계"+(slow?" · Bottleneck":""),color)+label(x+70,92,fmt(q[i])+(line?" 개/h":" g"),dark)+
+        path(`M${x+14} ${121-h}h112`,color,2)+note(x+70,33,(i+1)+"단계",color)+(slow?`<text x="${x+70}" y="71" fill="${red}" text-anchor="middle" font-size="13">Bottleneck</text>`:"")+label(x+70,92,fmt(q[i])+(line?" 개/h":" g"),dark)+
         dot(x+9,49,5,slow?red:trim)+(i<2?arrow(x+150,94,x+176,94):"");
     })+label(290,178,line?"최대 "+fmt(u)+" 개/h":"Cumulative recovery "+pct(u),blue);
   }

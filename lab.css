@@ -137,7 +137,7 @@ input::-moz-range-thumb{width:14px;height:14px;border:3px solid var(--blue);bord
 .amountLine,.actions{display:flex;align-items:center;gap:12px}
 .amountLine{margin-block:16px 8px}
 #amount{font:500 20px var(--digits);cursor:text;min-width:0;flex:1;border:1px solid var(--quiet);border-radius:0;color:inherit;background:inherit;padding:8px 12px;min-height:48px}
-#amount:focus{outline:3px solid var(--ink);outline-offset:1px}
+#amount:focus{outline:3px solid var(--ink);outline-offset:-3px}
 #amount[aria-invalid=true]{border-color:var(--orange);outline-color:var(--orange)}
 #limits,#issue{font-size:14px;color:var(--quiet)}
 #limits{white-space:pre-line}

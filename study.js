@@ -106,7 +106,7 @@ const study = (()=>{
     graph(visible,result,final);
     if(final){
       const desc=lesson.outputs.map(([t,z],i)=>t+" "+val(result[i],z)).join(", ");
-      drawing.setAttribute("aria-label",lesson.title+". "+[...drawing.querySelectorAll("text")].map(t=>t.textContent).join(", ")+". "+desc);
+      drawing.setAttribute("aria-label",lesson.title+". "+[...drawing.querySelectorAll("text")].map(t=>t.textContent.replace(/[\u2007\u2008]/g,"")).join(", ")+". "+desc);
       readings.removeAttribute("aria-busy");
     }
   }

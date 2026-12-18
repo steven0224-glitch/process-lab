@@ -22,11 +22,13 @@
 .problem .ask{font-size:17px;color:var(--quiet)}
 .problem .meta{margin-top:8px;font-size:14px;color:var(--quiet)}
 .visual{grid-area:pic;min-width:0;background:var(--sheet);border:1px solid var(--grid);border-radius:0;padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:auto 1fr auto auto;align-items:center}
-#plate{width:100%;display:block;max-height:236px;font:600 18px var(--sans);stroke-linejoin:round;scroll-margin-top:12px}
+#plate{width:100%;display:block;max-height:236px;font:600 18px var(--sans);stroke-linejoin:round;scroll-margin-top:12px;font-variant-numeric:tabular-nums}
 #values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--grid);padding-top:16px}
 #values dd{font-size:clamp(17px,1.6vw,22px);overflow-wrap:anywhere}
 #values div:first-child dd{color:var(--blue)}
 #values small{font-size:13px;display:inline-block}
+/* Right-align the number in a fixed slot so the unit after it never moves. */
+#values dd span{display:inline-block;min-width:min(10ch,100%);text-align:right}
 .variables{grid-area:knobs;min-width:0}
 .variables .heading{margin-top:-8px}
 .studyField{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;margin-top:8px;font-size:15px}
@@ -131,3 +133,5 @@
 }
 @media(max-width:425px){.utilities svg,.utilities a svg{display:none}.utilities{gap:12px}.utilities a{font-size:13px}.bar .brand{font-size:17px;gap:8px}.bar .brand svg{width:20px}#values dd{font-size:16px}#values small{display:block}}
 @media(max-width:355px){.bar .brand svg{display:none}.utilities{gap:8px}.utilities a,#save{font-size:13px}}
+/* Typed answers: thicken the box's own edge instead of drawing a ring outside it. */
+.quiz input:focus-visible{outline-offset:-3px}
