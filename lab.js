@@ -109,39 +109,69 @@ const experiments = {
   }
 };
 const text=(x,y,str,cls="",anchor="middle")=>`<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${str}</text>`;
-const pipe=d=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="11" stroke-linejoin="round"/><path d="${d}" class="pipeInside" stroke-linejoin="round"/>`;
+const {pipe,part,bolt,flange,shadow,repeat,steel,rim,dark,trim}=metalwork;
 const arrow=(x,y,angle=0)=>`<path transform="translate(${x} ${y}) rotate(${angle})" d="M-7 -6L5 0 -7 6Z" fill="var(--ink)"/>`;
-const valve=(x,y)=>`<g transform="translate(${x},${y})" class="pipe"><path d="M-16 -11L16 11V-11L-16 11Z" fill="var(--paper)"/><path d="M0 0V-16M-11 -16a11 10 0 0 1 22 0Z" fill="var(--ink)"/></g>`;
+function valve(x,y){
+  return `<g transform="translate(${x} ${y})" stroke="${dark}" stroke-width="1.4" stroke-linejoin="round">
+    <path d="M-18-10L0-6 18-10V10L0 6 -18 10Z" fill="${rim}"/>
+    <circle r="11" fill="${steel}"/><path d="M-8-8V-17H8V-8Z" fill="${rim}"/>
+    <path d="M-8-17L-12-35H12L8-17Z" fill="${steel}"/><rect x="-6" y="-33" width="12" height="14" rx="1" fill="${dark}"/>
+    <path id="valveStem" d="M0-19V-27" stroke="#ffbe75" stroke-width="4"/>
+    <rect x="-6" y="-53" width="12" height="7" rx="2" fill="${steel}"/>
+    <path d="M-21-36Q-20-48 0-48T21-36V-33H-21Z" fill="url(#m-amber)"/>
+    <path d="M-23-35H23" stroke-width="3"/>
+    ${bolt(-16,-35,.55)}${bolt(16,-35,.55)}
+    ${flange(-24,0)}${flange(24,0)}
+  </g>`;
+}
 const defs=`<defs>
-<linearGradient id="liquid"><stop stop-color="var(--blue)"/><stop offset=".19" stop-color="var(--water)"/><stop offset=".76" stop-color="var(--water)"/><stop offset="1" stop-color="var(--blue)"/></linearGradient>
-<linearGradient id="glass"><stop stop-color="var(--ink)" stop-opacity=".16"/><stop offset=".09" stop-color="var(--bright)" stop-opacity=".7"/><stop offset=".6" stop-color="var(--glass)" stop-opacity=".4"/><stop offset="1" stop-color="var(--ink)" stop-opacity=".16"/></linearGradient>
-<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="var(--quiet)" opacity=".27"/></pattern>
+<linearGradient id="glass">${["#849eaf","#f9fcff","#c0d4e2","#f1f8fb","#869fac"].map((k,i)=>`<stop offset="${i/4}" stop-color="${k}"/>`).join("")}</linearGradient>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".75" fill="var(--quiet)" opacity=".17"/></pattern>
 </defs><rect width="680" height="268" fill="url(#dots)"/>`;
 function vesselPath(x,b,w,top) {
   const rx=w/2,ry=w*.073;
   return `M${x} ${top}V${b}a${rx} ${ry} 0 0 0 ${w} 0V${top}a${rx} ${ry} 0 0 0 -${w} 0Z`;
 }
 function vessel(x,y,w,h,fraction,liquid) {
-  const b=y+h, rx=w/2, cx=x+rx, ry=w*.073, level=b-h*fraction;
+  const b=y+h,rx=w/2,cx=x+rx,ry=w*.073,level=b-h*fraction;
   const path=top=>vesselPath(x,b,w,top);
-  return `<path d="${path(y)}" fill="url(#glass)" stroke="var(--ink)" stroke-width="2"/>
-    <path id="fluidBody" d="${path(level)}" fill="${liquid||"url(#liquid)"}" opacity="${liquid?1:.89}"/>
-    <ellipse id="surface" cx="${cx}" cy="${level}" rx="${rx}" ry="${ry}" fill="${liquid||"var(--water)"}" stroke="var(--blue)" stroke-width="1.3"/>
-    <ellipse id="glint" cx="${cx}" cy="${level}" rx="${rx}" ry="${ry}" fill="var(--bright)" opacity=".26"/>
-    <ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" class="outline"/>
-    <path d="M${x+w*.13} ${y+ry+7}V${b-4}" stroke="var(--bright)" stroke-width="7" opacity=".5"/>
-    <path d="${path(y)}" class="outline"/>`;
+  const band=(base,height)=>{
+    const X=x-3,W=w+6;
+    return `<path d="M${X} ${base}a${W/2} ${ry} 0 0 0 ${W} 0v${height}a${W/2} ${ry} 0 0 1 -${W} 0Z" stroke="${dark}" stroke-width="1.6" fill="${steel}"/>
+      ${repeat(9,i=>{const phi=(i+1)*Math.PI/10;return bolt(cx+rx*Math.cos(phi),base+height/2+ry*Math.sin(phi),.57)})}`;
+  };
+  const right=x+w;
+  return `<g stroke-linejoin="round">
+    <path d="${path(y)}" fill="url(#glass)" stroke="${dark}" stroke-width="2"/>
+    <ellipse cx="${cx}" cy="${y}" rx="${rx+3}" ry="${ry+2}" fill="${steel}" stroke="${dark}" stroke-width="1.7"/>
+    <ellipse cx="${cx}" cy="${y}" rx="${rx-5}" ry="${ry-2}" fill="${liquid?"#c1d2df":"url(#m-casing)"}" stroke="${trim}"/>
+    <path id="fluidBody" d="${path(level)}" fill="${liquid||"url(#m-liquid)"}"/>
+    <ellipse id="surface" cx="${cx}" cy="${level}" rx="${rx}" ry="${ry}" fill="${liquid||"#4bbff5"}" stroke="#2169a7" stroke-width="1.2"/>
+    <ellipse id="glint" cx="${cx}" cy="${level}" rx="${rx-1}" ry="${ry-1}" fill="#fff" opacity=".25"/>
+    <path d="${path(y)}" fill="url(#m-clear)" stroke="${dark}" stroke-width="1.6"/>
+    <path d="M${x+22} ${y+ry+4}V${b-6}M${right-27} ${y+ry+5}V${b-12}" stroke="#fff" stroke-width="5" opacity=".4"/>
+    ${[x-2,right-11].map((X,i)=>`<rect x="${X}" y="${y+4}" width="13" height="${h-8}" rx="2" fill="${steel}" stroke="${trim}"/>
+      <path d="M${X+(i?0:13)} ${y+10}v${h-18}" stroke="${dark}" stroke-width="2"/>
+      ${repeat(4,j=>bolt(X+6.5,y+18+(h-36)*j/3,.67))}`).join("")}
+    ${band(b-8,9)}${band(y,9)}
+    ${liquid?"":repeat(9,i=>`<path d="M${right-15} ${b-(i+1)*h/10}h-${i===4?23:13}" stroke="#f8fcff" opacity=".9" stroke-width="2"/>`)}
+    </g>`;
 }
 const concentration=f=>`color-mix(in srgb, var(--water) ${fmt(f*100,3)}%, var(--bright))`;
 const remaining=x=>x>=99.95?"0.1% 미만":fmt(100-x)+"%";
 function tube(d){
-  // Back to front, with finer steps near the inlet where A falls fastest.
-  const bands=Array.from({length:40},(_,i)=>{
+  const bands=repeat(40,i=>{
     const end=((40-i)/40)**2;
     return `<use href="#tube" stroke="${concentration(Math.exp(-d*end))}" stroke-dasharray="${end} 2"/>`;
   });
   return `<defs><path id="tube" pathLength="1" d="M413 62H575a31 31 0 0 1 0 62H445a31 31 0 0 0 0 62H601"/></defs>
-    <g fill="none" stroke-width="33"><use href="#tube" stroke="var(--ink)" stroke-width="37"/>${bands.join("")}</g>`;
+    <g fill="none" stroke-width="28"><use href="#tube" stroke="${dark}" stroke-width="38"/>
+    <use href="#tube" stroke="#91aabd" stroke-width="35"/><use href="#tube" stroke="#f8fdff" stroke-width="32"/>${bands}
+    <use href="#tube" stroke="#17476b" opacity=".32" stroke-width="4" transform="translate(0 11)"/>
+    <use href="#tube" stroke="#fff" opacity=".72" stroke-width="3.4" transform="translate(0 -9)"/>
+    <use href="#tube" stroke="#fff" opacity=".28" stroke-width="2" transform="translate(0 -5)"/></g>
+    ${[62,124,186].map(y=>[458,564].map(x=>`<rect x="${x-6}" y="${y-19}" width="12" height="38" rx="2" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>${bolt(x,y,.69)}`).join("")).join("")}
+    ${flange(412,62,1.55)}${flange(603,186,1.55)}`;
 }
 // Project the three horizontal planes from a shared oblique camera.
 function crossflow([,q,w]){
@@ -151,7 +181,7 @@ function crossflow([,q,w]){
   const pitch=.29*c;
   const project=(x,y,z)=>[340+c*x-s*y,z+pitch*(s*x+c*y)];
   const line=(z,points)=>"M"+points.map(([x,y])=>project(x,y,z)).join("L");
-  const path=(d,fill)=>`<path d="${d}" fill="var(--${fill})" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const path=(d,fill)=>`<path d="${d}" fill="${fill==="bright"?"url(#m-panel)":fill==="water"?"url(#m-liquid)":"var(--"+fill+")"}" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>`;
   const plate=(z,h,face,detail,marks="")=>{
     const corners=[[-148,-56],[148,-56],[148,56],[-148,56]];
     const side=(i,color)=>{
@@ -162,9 +192,10 @@ function crossflow([,q,w]){
       ${path(line(z,corners)+"Z",face)}
       <g transform="matrix(${c} ${s*pitch} ${-s} ${c*pitch} 340 ${z})">${detail}</g>${marks}</g>`;
   };
-  const ports=[-131,131].flatMap(x=>[-39,39].map(y=>`<circle cx="${x}" cy="${y}" r="8" fill="var(--ink)" stroke="var(--quiet)" stroke-width="4"/>`)).join("");
+  const ports=[-131,131].flatMap(x=>[-39,39].map(y=>`<circle cx="${x}" cy="${y}" r="8" fill="url(#m-casing)" stroke="#6d8598" stroke-width="4"/>`)).join("");
+  const edgeSeal=`<rect x="-141" y="-50" width="282" height="100" rx="8" fill="none" stroke="#29495b" stroke-width="3"/>`;
   const grooves=Array.from({length:9},(_,i)=>`<path d="M-118 ${8*i-32}h236" stroke="var(--quiet)" stroke-width="3"/>`).join("");
-  const feed=`<rect x="-115" y="-38" width="230" height="76" rx="14" fill="var(--glass)" stroke="var(--quiet)" stroke-width="4"/>`;
+  const feed=`<rect x="-115" y="-38" width="230" height="76" rx="14" fill="var(--glass)" stroke="var(--quiet)" stroke-width="4"/><rect x="-112" y="-35" width="224" height="70" rx="10" fill="url(#m-weave)"/>`;
   const along=`<g class="feed"><path d="${line(52,[[-148,0],[148,0]])}" stroke="var(--water)" stroke-width="3"/>
     ${[-48,48].map(x=>arrow(...project(x,0,52),Math.atan2(s*pitch,c)*180/Math.PI)).join("")}</g>`;
   const name=(z,label)=>{
@@ -178,11 +209,11 @@ function crossflow([,q,w]){
     const [u,v]=project(x,0,z);
     return `<path class="through" d="M${u} ${v}v25m-7-8 7 8 7-8" fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   }).join("");
-  return plate(204,12,"bright",grooves+ports)
+  return plate(204,12,"bright",edgeSeal+grooves+ports)
     +through(155)
     +plate(128,4,"water",`<path d="M-140 -48h280v96h-280Z" fill="none" stroke="var(--bright)" stroke-width="3"/>`)
     +through(83)
-    +plate(52,12,"bright",feed+ports,along)
+    +plate(52,12,"bright",edgeSeal+feed+ports,along)
     +`<g class="parts">${name(52,"공급 유로")}${name(128,"분리막")}${name(204,"지지체")}
       <rect x="522" y="78" width="144" height="10" fill="var(--blue)"/>
       <rect id="retained" x="522" y="78" width="${split}" height="10" fill="var(--orange)"/>
@@ -193,38 +224,67 @@ function apparatus(r) {
   const [,a,b,c]=r;
   if(key==="tank"){
     const target=228-1.8*b;
-    const ticks=Array.from({length:21},(_,i)=>`<path d="M448 ${228-i*9}h${i%5?6:13}" class="outline"/>${i%5?"":text(470,233-i*9,i*5,"","start")}`).join("");
-    return `${pipe("M32 91H195V63Q195 48 210 48H268V79")}${arrow(67,91)}${valve(132,91)}
-      ${text(69,125,"유입","label")}
-      <path d="M132 65V26H550V81" class="signal"/>
-      <circle cx="550" cy="104" r="23" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.8"/>
-      ${text(550,110,"PID","label")}<path d="M550 127V155H513V${target}H498" class="signal"/>
-      ${text(623,88,"목표","label set")}${text(623,112,b+" cm","set")}
-      <path d="M264 224v21h-13m150-21v21h13" class="pipe"/>
+    const ticks=repeat(21,i=>`<path d="M448 ${228-i*9}h${i%5?6:13}" class="outline"/>${i%5?"":text(470,233-i*9,i*5,"","start")}`);
+    return `${shadow(333,246,142,12)}
+      <path d="M132 44V16H550V74" class="signal"/>
+      ${[264,402].map(x=>part("foot",x,224)).join("")}
+      ${pipe("M333 234V246Q333 257 345 257H650",13)}${flange(426,257,.75)}${flange(558,257,.75)}${arrow(648,257)}
       ${vessel(233,48,201,180,a/100)}
-      <path id="inlet" stroke="var(--water)" opacity=".5"/>
+      <path id="inlet" stroke="#199de4" opacity=".78" stroke-linecap="round"/>
+      ${pipe("M32 91H176Q194 91 194 73V57Q194 43 209 43H258Q268 43 268 54V74")}
+      ${flange(194,66,.83,90)}${flange(268,68,.72,90)}${valve(132,91)}${arrow(62,91)}
+      ${text(69,125,"유입","label")}
+      <rect x="521" y="73" width="58" height="60" rx="9" fill="url(#m-panel)" stroke="${dark}" stroke-width="1.6"/>
+      <rect x="526" y="78" width="48" height="48" rx="6" fill="#f8fdff" stroke="${trim}" stroke-width="1.4"/>
+      <path d="M535 117h9m4 0h4m4 0h8" stroke="#2071db" stroke-width="3"/>
+      ${text(550,106,"PID","label")}<path d="M550 133V155H513V${target}H499" class="signal"/>
+      ${text(625,88,"목표","label set")}${text(625,114,b+" cm","set")}
       <path d="M229 ${target}H440" class="signal"/>${ticks}
-      <g id="spillState"></g>
-      ${pipe("M333 243V249Q333 258 342 258H649")}${arrow(649,258)}
-      ${text(615,237,"유출","label")}`;
+      <path d="M230 ${target}l-10-6v12Z" fill="var(--orange)"/>
+      <g id="spillState"></g>${text(615,237,"유출","label")}`;
   }
   if(key==="reactor")return `
-    ${pipe("M28 95H105")}${arrow(63,95)}${pipe("M265 163H316")}${arrow(317,163)}
+    ${shadow(185,211,115,9)}${shadow(512,210,146,9)}
+    ${part("foot",133,189,.88)}${part("foot",237,189,.88)}
+    ${pipe("M28 95H107M265 163H320")}${arrow(52,95)}${flange(86,95)}${flange(283,163)}${arrow(317,163)}
     ${vessel(105,69,160,123,.73,concentration(1-a/100))}
-    <g class="pipe"><path d="M185 53V176M154 172l62 8M154 180l62-8" stroke-width="5"/>
-    <rect x="166" y="27" width="38" height="31" rx="4" fill="var(--paper)"/><path d="M173 33v19m8-19v19m8-19v19m8-19v19"/></g>
-    ${text(185,237,"CSTR 완전혼합형 · A "+remaining(a),"label outlet")}
-    ${pipe("M359 62H413M601 186H650")}${arrow(381,62)}${arrow(650,186)}
-    ${tube(c*r[0])}
-    ${arrow(520,62)}${arrow(504,124,180)}${arrow(520,186)}
-    ${text(502,237,"PFR 관형 · A "+remaining(b),"label outlet")}`;
+    <path d="M102 69C106 42 264 42 268 69C236 83 136 83 102 69Z" stroke="${dark}" fill="${steel}" stroke-width="1.6"/>
+    <path d="M126 65q27-12 58-10" stroke="white" stroke-width="2" opacity=".88" fill="none"/>
+    <g stroke="${dark}" stroke-width="1.3">
+     <rect x="181" y="61" width="8" height="119" fill="${steel}"/>
+     <path d="M145 160l35 9v9l-35-5Zm80 21-36-5v-10l36 3Z" fill="${rim}"/>
+     <ellipse cx="185" cy="172" rx="9" ry="7" fill="${steel}"/>
+     <path d="M142 163L130 157V109L142 105Z M228 163L240 157V109L228 105Z" fill="url(#m-steel)" opacity=".46"/>
+     <path d="M137 60v77M225 60h11v96" fill="none" stroke-width="3"/>
+    </g>
+    ${part("drive",185,48)}${flange(137,58,.6,90)}
+    <path d="M340 32V209" stroke="var(--grid)" stroke-width="1.3"/>
+    ${[458,564].map(x=>`<rect x="${x-7}" y="34" width="14" height="171" rx="2" stroke="${dark}" fill="${steel}"/>${part("foot",x,195,.68)}`).join("")}
+    ${pipe("M359 62H413M601 186H654")}${arrow(380,62)}${arrow(651,186)}
+    ${tube(c*r[0])}${arrow(520,62)}${arrow(504,124,180)}${arrow(520,186)}
+    ${text(185,241,"CSTR 완전혼합형 · A "+remaining(a),"label outlet")}
+    ${text(502,241,"PFR 관형 · A "+remaining(b),"label outlet")}`;
+  const permeate=repeat(Math.ceil(a/24),i=>`<path d="M${188+(i+.5)*304/Math.ceil(a/24)} 137v26m-5-6 5 6 5-6" fill="none" stroke="var(--blue)" stroke-width="2.25"/>`);
+  const rail=(y)=>`<rect x="149" y="${y}" width="378" height="21" rx="4" stroke="${dark}" stroke-width="1.6" fill="${rim}"/>
+    ${repeat(11,i=>bolt(165+i*34.5,y+10.5,.93))}`;
   return `
-    ${pipe("M22 96H154M522 96H651M338 189V230H539")}${arrow(88,96)}${arrow(650,96)}${a>0?arrow(542,230):""}
-    <rect x="154" y="51" width="368" height="140" rx="16" stroke="var(--ink)" stroke-width="2" fill="url(#glass)"/>
-    <path d="M155 67Q155 52 170 52H506Q521 52 521 67V119H155Z" fill="var(--water)" opacity=".15"/>
-    <path d="M154 122H522" stroke="var(--ink)" stroke-width="9" stroke-dasharray="7 4"/>
-    ${Array.from({length:14},(_,i)=>`<circle r="${4+i*.18}" cx="${193+i*22}" cy="${74+((i*27)%34)}" fill="var(--blue)"/>`).join("")}
-    ${Array.from({length:Math.ceil(a/24)},(_,i)=>`<path d="M${198+i*27} 135v36m-5-6 5 6 5-6" fill="none" stroke="var(--blue)" stroke-width="2"/>`).join("")}
+    ${shadow(338,201,216,12)}
+    ${pipe("M22 96H166M514 96H651M338 184V219Q338 231 351 231H544")}
+    ${flange(130,96,1.12)}${flange(546,96,1.12)}${flange(338,207,.8,90)}
+    ${arrow(76,96)}${arrow(649,96)}${a>0?arrow(541,231):""}
+    <rect x="154" y="51" width="368" height="140" rx="10" stroke="${dark}" stroke-width="2" fill="${steel}"/>
+    <rect x="178" y="69" width="320" height="110" rx="7" fill="#f7fcff" stroke="${dark}" stroke-width="2"/>
+    <path d="M173 69H503V120H173Z" fill="url(#m-liquid)" opacity=".23"/>
+    <path d="M179 71h318M180 115h316" stroke="#eaffff" opacity=".94" stroke-width="3"/>
+    <path d="M175 120H501" stroke="#163c59" stroke-width="4"/>
+    <path d="M175 123H501" stroke="#138bcf" stroke-width="3"/>
+    <rect x="176" y="125" width="326" height="8" fill="url(#m-weave)" stroke="${dark}"/>
+    ${repeat(14,i=>`<circle r="${4+i*.18}" cx="${193+i*22}" cy="${78+((i*19+i*i*7)%31)}" fill="url(#m-bead)"/>`)}
+    ${permeate}
+    ${repeat(10,i=>`<path d="M${188+i*32} 173v-5h14v5" fill="url(#m-rim)" stroke="${trim}"/>`)}
+    ${[164,512].map(x=>`<rect x="${x-6}" y="43" width="12" height="156" rx="1" fill="${steel}" stroke="${trim}"/>
+    ${[46,194].map(y=>`<rect x="${x-10}" y="${y-4}" width="20" height="8" rx="2" fill="${steel}" stroke="${dark}"/>`).join("")}`).join("")}
+    ${rail(48)}${rail(173)}
     ${text(80,75,"공급액","label")}${text(600,75,"농축액","label")}${text(595,237,"투과액","label")}
     ${text(340,33,"용질 100% 차단","label")}${text(80,128,fmt(p[2])+" L/h","rate")}
     ${text(600,128,balanceRate(b,a)+" L/h","rate")}${text(434,216,balanceRate(a)+" L/h","rate")}`;
@@ -430,6 +490,7 @@ function updateTank([,h,,flow,,rate,total]){
   $("glint").setAttribute("cy",top);
   $("inlet").setAttribute("d","M268 62V"+Math.max(78,228-1.8*h));
   $("inlet").setAttribute("stroke-width",flow/2);
+  $("valveStem").setAttribute("d","M0-19V"+(-21-10*flow/24));
   const layer=$("spillState"),diagram=$("diagram");
   if(!total){
     if(layer.hasChildNodes()){

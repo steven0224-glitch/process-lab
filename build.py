@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 root=Path(__file__).parent
 page=(root/'index.html').read_text()
-for name in ('lab.css','study.css','models.js','lessons.js','plates.js','study.js','lab.js'):
+for name in ('lab.css','study.css','models.js','hardware.js','lessons.js','plates.js','study.js','lab.js'):
     css=name.endswith('.css')
     needle=f'<link rel="stylesheet" href="{name}">' if css else f'<script src="{name}"></script>'
     tag='style' if css else 'script'
