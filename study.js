@@ -32,50 +32,82 @@ const study = (()=>{
   const val=(x,unit)=>number(x)+(unit?" "+unit:"");
   const defaults=l=>l.fields.map(f=>f[5]);
   const url=l=>"#study/"+l.id;
-  let lesson,params,axis;
-  function graph(result){
-    const el=byId("sweep"),width=el.clientWidth,height=el.clientHeight;
-    if(!width || !height)return;
+  let lesson,params,axis,visible;
+  function graph(values,result,final,resize=false){
+    const el=byId("sweep");
     const [name,unit,lo,hi,step]=lesson.fields[0],count=Math.round((hi-lo)/step);
-    const points=Array.from({length:count+1},(_,i)=>lesson.calc(lo+i*step,...params.slice(1)));
-    const n=lesson.pair?2:1,all=points.flatMap(p=>p.slice(0,n));
-    const max=Math.max(...all),min=Math.min(...all);
-    let upper=max,lower=min;
-    if(max===min){upper+=1;lower-=1}
-    else if(min>0 && min<.65*max)lower=0;
-    const labels=[upper,(upper+lower)/2,lower].map(number);
-    const left=Math.max(42,...labels.map(t=>t.length*8+14)),right=width-22,bottom=height-48;
-    const x=i=>left+(right-left)*i/count,y=z=>12+(bottom-12)*(upper-z)/(upper-lower);
-    axis={left,right,lo,hi};
-    el.setAttribute("viewBox",`0 0 ${width} ${height}`);
-    const current=(params[0]-lo)/step;
-    const tick=(a,b,t,anchor="middle")=>`<text x="${a}" y="${b}" text-anchor="${anchor}">${t}</text>`;
-    el.innerHTML=labels.map((t,i)=>{
-      const row=12+(bottom-12)*i/2;
-      return tick(left-9,row+4,t,"end")+`<path class="gridline" d="M${left} ${row}H${right}"/>`;
-    }).join("")+[0,.5,1].map(i=>tick(x(i*count),bottom+19,number(lo+i*(hi-lo)))).join("")+
-    tick((left+right)/2,height-4,name+(unit?" ("+unit+")":""))+
-    `<path d="M${x(current)} 9V${bottom}" stroke="var(--quiet)" stroke-dasharray="3 3"/>`+
-    Array.from({length:n},(_,j)=>`<g stroke="${j?"var(--orange)":"var(--blue)"}" fill="none" stroke-width="2.5">
-    <path d="${points.map((p,i)=>(i?"L":"M")+x(i)+" "+y(p[j])).join("")}" stroke-dasharray="${j?"7 4":"none"}"/>
-    <circle cx="${x(current)}" cy="${y(result[j])}" r="${j?7:4}" fill="${j?"none":"var(--paper)"}"/></g>`).join("");
-    el.setAttribute("aria-label",name+"에 따른 "+lesson.outputs.slice(0,n).map(([t,z],i)=>t+" "+val(result[i],z)).join(", "));
+    const n=lesson.pair?2:1;
+    const others=values.slice(1);
+    if(resize || !axis || others.some((v,i)=>v!==axis.others[i])){
+      const width=resize||!axis?el.clientWidth:axis.width;
+      const height=resize||!axis?el.clientHeight:axis.height;
+      if(!width||!height)return;
+      const points=Array.from({length:count+1},(_,i)=>lesson.calc(lo+i*step,...others));
+      const all=points.flatMap(p=>p.slice(0,n));
+      let upper=Math.max(...all),lower=Math.min(...all);
+      if(upper===lower){upper+=1;lower-=1}
+      else if(lower>0){
+        // Ease the origin into view rather than snapping at a threshold.
+        const t=clamp((lower/upper-.55)/.2,0,1);
+        lower*=t*t*(3-2*t);
+      }
+      const labels=[upper,(upper+lower)/2,lower].map(number);
+      const left=76,right=width-22,bottom=height-48;
+      const x=i=>left+(right-left)*i/count,y=z=>12+(bottom-12)*(upper-z)/(upper-lower);
+      axis={left,right,lo,hi,x,y,others,width,height};
+      if(resize || !el.firstElementChild){
+        el.setAttribute("viewBox",`0 0 ${width} ${height}`);
+        const tick=(a,b,t,anchor="middle")=>`<text x="${a}" y="${b}" text-anchor="${anchor}">${t}</text>`;
+        el.innerHTML=labels.map((t,i)=>{
+          const row=12+(bottom-12)*i/2;
+          return tick(left-9,row+4,t,"end")+`<path class="gridline" d="M${left} ${row}H${right}"/>`;
+        }).join("")+[0,.5,1].map(i=>tick(x(i*count),bottom+19,number(lo+i*(hi-lo)))).join("")+
+        tick((left+right)/2,height-4,name+(unit?" ("+unit+")":""))+
+        `<path id="sweepGuide" d="M0 9V${bottom}" stroke="var(--quiet)" stroke-dasharray="3 3"/>`+
+        Array.from({length:n},(_,j)=>`<g stroke="${j?"var(--orange)":"var(--blue)"}" fill="none" stroke-width="2.5">
+        <path stroke-dasharray="${j?"7 4":"none"}"/>
+        <circle r="${j?7:4}" fill="${j?"none":"var(--paper)"}"/></g>`).join("");
+      }
+      labels.forEach((t,i)=>setReading(el.children[2*i],t));
+      el.querySelectorAll("g path").forEach((path,j)=>{
+        path.setAttribute("d",points.map((p,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(p[j]).toFixed(2)).join(""));
+      });
+    }
+    const current=axis.x((values[0]-lo)/step);
+    byId("sweepGuide").setAttribute("transform",`translate(${current} 0)`);
+    el.querySelectorAll("circle").forEach((dot,j)=>{
+      dot.setAttribute("cx",current);
+      dot.setAttribute("cy",axis.y(result[j]));
+    });
+    if(final)el.setAttribute("aria-label",name+"에 따른 "+lesson.outputs.slice(0,n).map(([t,z],i)=>t+" "+val(result[i],z)).join(", "));
   }
-  function update(){
+  function paint(values,final){
+    // Keep electron counts integral. Limit transient precision in SVG labels.
+    visible=final?values:values.map((x,i)=>{
+      if(i===1 && (lesson.id==="potential"||lesson.id==="charge"))return Math.round(x);
+      return +number(x);
+    });
+    const result=lesson.calc(...visible);
+    visible.forEach((x,i)=>setReading(byId("studyRead"+i),val(x,lesson.fields[i][1])));
+    const drawing=byId("plate"),readings=byId("values");
+    drawing.innerHTML=plate(lesson.art,visible,result,number);
+    readings.querySelectorAll("dd span").forEach((node,i)=>setReading(node,number(result[i])));
+    graph(visible,result,final);
+    if(final){
+      const desc=lesson.outputs.map(([t,z],i)=>t+" "+val(result[i],z)).join(", ");
+      drawing.setAttribute("aria-label",lesson.title+". "+[...drawing.querySelectorAll("text")].map(t=>t.textContent).join(", ")+". "+desc);
+      readings.removeAttribute("aria-busy");
+    }
+  }
+  function update(instant=false){
     params.forEach((x,i)=>{
-      const field=byId("variable"+i),value=val(x,lesson.fields[i][1]);
+      const field=byId("variable"+i);
       field.value=x;
       field.style.setProperty("--pos",100*(x-field.min)/(field.max-field.min)+"%");
-      field.setAttribute("aria-valuetext",value);
-      byId("read"+i).textContent=value;
+      field.setAttribute("aria-valuetext",val(x,lesson.fields[i][1]));
     });
-    const result=lesson.calc(...params);
-    const desc=lesson.outputs.map(([t,z],i)=>t+" "+val(result[i],z)).join(", ");
-    const drawing=byId("plate");
-    drawing.innerHTML=plate(lesson.art,params,result,number);
-    drawing.setAttribute("aria-label",lesson.title+". "+[...drawing.querySelectorAll("text")].map(t=>t.textContent).join(", ")+". "+desc);
-    byId("values").innerHTML=lesson.outputs.map(([t,z],i)=>`<div><dt>${t}</dt><dd>${number(result[i])} <small>${z}</small></dd></div>`).join("");
-    graph(result);
+    byId("values").setAttribute("aria-busy","true");
+    motion.move(params,paint,instant);
   }
   function open(id){
     lesson=lessons.find(l=>l.id===id)||lessons[0];
@@ -103,11 +135,11 @@ const study = (()=>{
         </div>
         <div class="visual">
           <svg id="plate" role="img" viewBox="0 0 580 196"></svg>
-          <dl id="values" aria-live="polite" aria-atomic="true"></dl>
+          <dl id="values" aria-live="polite" aria-atomic="true">${l.outputs.map(([t,z])=>`<div><dt>${t}</dt><dd><span></span> <small>${z}</small></dd></div>`).join("")}</dl>
         </div>
         <div class="variables">
           <div class="heading"><h2>조건 바꾸기</h2><button id="restore" class="textbtn">초기화</button></div>
-          ${l.fields.map(([name,unit,min,max,step],i)=>`<div class="studyField"><label for="variable${i}">${name}</label><strong id="read${i}"></strong>
+          ${l.fields.map(([name,unit,min,max,step],i)=>`<div class="studyField"><label for="variable${i}">${name}</label><strong id="studyRead${i}"></strong>
           <input id="variable${i}" type="range" min="${min}" max="${max}" step="${step}"></div>`).join("")}
           <p class="rule">${l.rule}</p>
         </div>
@@ -156,10 +188,11 @@ const study = (()=>{
       field.value=lo+(hi-lo)*(e.clientX-e.currentTarget.getBoundingClientRect().left-left)/(right-left);
       params[0]=+field.value;update();
     };
-    update();
+    axis=null;
+    update(true);
     window.scrollTo(0,0);
     byId("studyTitle").focus({preventScroll:true});
   }
-  new ResizeObserver(()=>{if(lesson&&!byId("study").hidden)graph(lesson.calc(...params))}).observe(byId("study"));
+  new ResizeObserver(()=>{if(lesson&&!byId("study").hidden)graph(visible,lesson.calc(...visible),!byId("values").hasAttribute("aria-busy"),true)}).observe(byId("study"));
   return {open};
 })();

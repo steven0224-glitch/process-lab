@@ -4,7 +4,7 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
   const ink="var(--ink)",blue="var(--blue)",red="var(--orange)",ice="var(--glass)",bg="var(--paper)";
   const path=(d,color=ink,width=2,fill="none",extra="")=>`<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${width}" ${extra}/>`;
   const rect=(x,y,h,k,fill=bg,stroke=ink,r=4)=>`<rect x="${x}" y="${y}" width="${h}" height="${k}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
-  const dot=(x,y,r=5,color=blue)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
+  const dot=(x,y,r=5,color=blue,amount=1)=>amount<=0?"":`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="${Math.min(amount,1)}"/>`;
   const label=(x,y,s,color=ink)=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle">${s}</text>`;
   const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
   const arrow=(x,y,X,Y,color=blue,width=3)=>{
@@ -33,7 +33,7 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
     </g>`;
   };
   const cover=(x,y,w,h)=>rect(x,y,w,h,steel,dark,8)+rect(x+10,y+8,w-20,h-16,"url(#m-panel)",trim,3)+rail(x-2,y-3,w+4)+rail(x-2,y+h-8,w+4);
-  const dots=(x,y,count,color,cols=6)=>many(count,i=>dot(x+16*(i%cols),y+14*Math.floor(i/cols),4,color));
+  const dots=(x,y,count,color,cols=6)=>many(Math.ceil(count),i=>dot(x+16*(i%cols),y+14*Math.floor(i/cols),4,color,count-i));
   const title=(left,right)=>label(132,35,left,blue)+label(448,35,right,red);
   const pct=x=>fmt(x)+"%";
   switch(type){
@@ -45,7 +45,7 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
     const bottom=split?fmt(v)+" kg/h":flash?pct(100-u):fmt(v)+" mmol/(L·s)";
     const internals=flash?many(12,i=>{
       const y=68+13*Math.floor(i/4);
-      return y<141-86*(1-flow)-6?dot(236+20*(i%4),y,3,blue):"";
+      return dot(236+20*(i%4),y,3,blue,(141-86*(1-flow)-y-3)/6);
     }):many(3,i=>`<path d="M216 ${81+i*19}h98" stroke="${trim}" stroke-width="3" stroke-dasharray="7 3"/>`);
     return pipe(27,97,182)+flange(179,97,.9)+arrow(45,97,151,97)+label(106,74,input)+label(106,135,split?"A "+a+"%":flash?"A "+b+"%":"친핵체 "+a+" M",blue)+
       many(2,i=>{
@@ -61,10 +61,13 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
     arrow(365,146,147,146,red)+label(252,132,"재순환 "+fmt(v-100),red)+arrow(408,146,545,146)+label(488,130,"퍼지 "+fmt(w),blue)+
     dot(395,146,6,trim)+label(278,185,"유량 (mol/h)");
   case "gas": case "vapor":{
-    const gas=type==="gas",count=gas?30:Math.min(30,Math.round(u/8));
-    const beads=many(count,i=>dot(245+18*(i%6),69+(gas?15:8)*Math.floor(i/6),gas?5:3,(i*13)%30<Math.round(.3*a)&&gas?"url(#m-bead)":red));
+    const gas=type==="gas";
+    const beads=many(30,i=>{
+      const x=245+18*(i%6),y=69+(gas?15:8)*Math.floor(i/6);
+      return gas?dot(x,y,5,red)+dot(x,y,5,"url(#m-bead)",.3*a-(i*13)%30):dot(x,y,3,red,u/8-i);
+    });
     return tank(290,gas?0:.39,beads,false)+gauge(290,19,gas?w/350:Math.min(1,u/200),.92)+
-      label(109,85,gas?"A "+a+"%":"포화증기압",blue)+label(109,116,fmt(u)+" kPa",blue)+label(466,85,gas?"B "+(100-a)+"%":"외부 압력",red)+label(466,116,fmt(v)+" kPa",red)+
+      label(109,85,gas?"A "+a+"%":"포화증기압",blue)+label(109,116,fmt(u)+" kPa",blue)+label(466,85,gas?"B "+fmt(100-a)+"%":"외부 압력",red)+label(466,116,fmt(v)+" kPa",red)+
       label(290,182,gas?b+" K · "+c+" L":a+" °C");
   }
   case "piston":{
@@ -87,11 +90,16 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
     rect(116,57,348,78,ice,trim,3)+many(6,i=>rect(118,62+11*i,344,7,rim,trim,1))+
     many(7,i=>rect(156+i*43,57+i%2*20,6,58,steel,trim,1))+
     many(2,i=>{const x=i?459:107;return rect(x,44,14,104,steel)+many(5,j=>bolt(x+7,51+22*j,.84))})+
+    many(6,i=>{
+      const x=180+i*43,heat=Math.sqrt(u/640);
+      return `<g opacity="${.38+.62*heat}" transform="translate(${x} 95) scale(${.58+.49*heat})">
+        <path d="M-3 -12H3V2H8L0 12 -8 2H-3Z" fill="${red}" stroke="#fff" stroke-width="1.4"/></g>`;
+    })+
     arrow(30,73,545,73,red,4)+arrow(545,119,30,119,blue,4)+
     label(126,29,"a = "+a+" K",red)+label(459,29,"b = "+b+" K",blue)+label(290,180,"역류 · "+fmt(u)+" kW",blue);
   case "drain":case "mixer":{
     const drain=type==="drain";
-    const mixing=drain?many(8,i=>path(`M327 ${67+i*9}h${i%2?9:15}`,"#42627b",1.5)):dots(246,66,Math.round(v*.3),red)+rect(285,40,6,88,steel)+path("M258 113l60 13M258 126l60-13",dark,4);
+    const mixing=drain?many(8,i=>path(`M327 ${67+i*9}h${i%2?9:15}`,"#42627b",1.5)):dots(246,66,v*.3,red)+rect(285,40,6,88,steel)+path("M258 113l60 13M258 126l60-13",dark,4);
     return pipe(345,129,171)+flange(384,129,.93)+(!drain||u>0?arrow(401,129,510,129):"")+
       tank(288,drain?u/3:1,mixing)+
       (drain?label(112,89,"수위 "+fmt(u)+" m",blue)+label(111,122,a+" s")+label(452,103,"지름 "+b+" mm"):
@@ -114,13 +122,13 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
     const osm=type==="osmosis",flow=osm?w:u;
     return shadow(290,148,239)+cover(65,49,450,94)+rect(85,61,410,70,ice,trim,2)+rect(280,56,20,80,steel,dark,1)+
       rect(286,59,8,74,"url(#m-weave)",trim,1)+
-      dots(105,68,Math.round(a*.4),"url(#m-bead)",8)+dots(338,68,osm?0:Math.round(.4*b),red,8)+title(osm?"진한 쪽":"왼쪽 "+a,osm?"묽은 쪽":"오른쪽 "+b)+
+      dots(105,68,a*.4,"url(#m-bead)",8)+dots(338,68,osm?0:.4*b,red,8)+title(osm?"진한 쪽":"왼쪽 "+a,osm?"묽은 쪽":"오른쪽 "+b)+
       (Math.abs(flow)>1e-10?arrow(flow>0?194:386,171,flow>0?386:194,171,flow>0?blue:red,4):label(290,177,"순이동 없음"));
   }
 
   case "saturation":return title("경쟁 저해","무저해")+many(2,j=>many(10,i=>{
     const x=54+224*j+(i%5)*48,y=78+50*Math.floor(i/5);
-    return path(`M${x-16} ${y-8}v17q16 17 32 0v-17`,ink,3,ice)+(i<Math.round(10*(j?v:u)/12)?dot(x,y,8,j?red:blue):"");
+    return path(`M${x-16} ${y-8}v17q16 17 32 0v-17`,ink,3,ice)+dot(x,y,8,j?red:blue,10*(j?v:u)/12-i);
   }))+label(290,182,"속도 / 한계 속도 · 10칸 근사");
   case "pipe":return shadow(290,138,255)+rect(53,65,474,68,rim)+rect(55,72,470,53,ice,trim,1)+flange(59,99,2.7)+flange(521,99,2.7)+many(7,i=>arrow(91,77+7*i,88+(1-((i-3)/3.5)**2)*a*1190,77+7*i,blue,2))+
      path("M76 65V38h396v27",ink,1)+label(274,28,b+" m")+label(411,106,"Re "+fmt(a*1e4))+label(291,173,"두 식 모두 "+fmt(u)+" Pa");
@@ -139,7 +147,7 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
   }))+label(290,110,"φ = "+a)+label(290,187,"진할수록 높은 농도");
   case "chain":return title("실제 비율","완전 균형")+many(2,i=>{
     const x=i?335:18,l=Math.log(i?v:u)/Math.log(200)*209;
-    return path(`M${x} 95h220`,"var(--grid)",3)+path(`M${x} 95h${l}`,i?red:blue,5)+many(Math.floor(l/17)+1,j=>dot(x+j*17,95,7,i?red:blue))+label(x+111,142,fmt(i?v:u));
+    return path(`M${x} 95h220`,"var(--grid)",3)+path(`M${x} 95h${l}`,i?red:blue,5)+many(Math.ceil(l/17)+1,j=>dot(x+j*17,95,7,i?red:blue,1+l/17-j))+label(x+111,142,fmt(i?v:u));
   })+label(290,184,"사슬 길이 · 로그 눈금");
   case "delay":return label(290,30,"입력부터 지난 시간 "+a+" s")+
     path("M42 95H538",ink,2)+path(`M42 95h${b*4}`,red,6)+path(`M${42+b*4} 95h${c*4}`,blue,6)+
@@ -171,7 +179,7 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
       return foot(x+18,131)+foot(x+120,131)+cover(x,49,140,86)+rect(x+12,59,116,65,bg,trim,2)+rect(x+14,121-h,112,h,slow?"#f1b193":ice,"none")+
         path(`M${x+14} ${121-h}h112`,color,2)+label(x+70,33,(i+1)+"단계"+(slow?" · 병목":""),color)+label(x+70,92,fmt(q[i])+(line?" 개/h":" g"),dark)+
         dot(x+9,49,5,slow?red:trim)+(i<2?arrow(x+150,94,x+176,94):"");
-    })+label(290,178,line?"최대 "+u+" 개/h":"누적 회수율 "+pct(u),blue);
+    })+label(290,178,line?"최대 "+fmt(u)+" 개/h":"누적 회수율 "+pct(u),blue);
   }
   default: throw Error("Unknown diagram "+type);
   }

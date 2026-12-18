@@ -43,3 +43,43 @@ for(const area of [.5,4])for(const r of [1,4])for(const feed of [300,600]){
   }
 }
 console.log("PASS · level equilibrium, mass balances, convergence, analytical reactor and membrane limits");
+
+// Drive the animation clock deterministically without installing a browser.
+{
+  let now=0,callback,last,completed,onVisibility,onPreference;
+  const document={hidden:false,addEventListener:(_,fn)=>onVisibility=fn};
+  const reduced={matches:false,addEventListener:(_,fn)=>onPreference=fn};
+  const source=require("node:fs").readFileSync(__dirname+"/motion.js","utf8");
+  const motion=require("node:vm").runInNewContext(source+"\nmotion",{
+    performance:{now:()=>now},document,matchMedia:()=>reduced,
+    requestAnimationFrame:fn=>{assert.equal(callback,undefined);callback=fn;return 1},
+    cancelAnimationFrame:()=>{callback=undefined}
+  });
+  const tick=ms=>{now+=ms;const fn=callback;callback=undefined;fn()};
+  const render=([value],final)=>{last=value;completed=final};
+  motion.move([0],render);
+  motion.move([100],render);
+  tick(40);
+  assert(last>0&&last<100&&!completed);
+  const before=last;
+  const target=[-3];
+  motion.move(target,render);
+  target[0]=99;
+  tick(16);
+  assert(last<before&&last>-3&&!completed);
+  tick(250);
+  assert(last===-3&&completed&&!callback);
+  motion.move([50],render);
+  motion.move([30],render,true);
+  assert(last===30&&!callback);
+  motion.move([10],render);
+  reduced.matches=true;onPreference();
+  assert(last===10&&completed&&!callback);
+  motion.move([5],render);
+  assert(last===5&&!callback);
+  reduced.matches=false;
+  motion.move([0],render);
+  document.hidden=true;onVisibility();
+  assert(last===0&&completed&&!callback);
+  console.log("PASS · motion retargeting, exact endpoints, navigation, reduced motion and hidden tabs");
+}

@@ -53,7 +53,7 @@ const lessons = [
   outputs:[["열전달률","kW"],["로그평균 온도차","K"],["산술평균 온도차","K"]],
   calc:(a,b,u)=>{const m=a===b?a:(a-b)/Math.log(a/b);return [u*m,m,(a+b)/2]},
   rule:"ΔTₗₘ = (a − b)/ln(a/b)　·　Q̇ = UA ΔTₗₘ",
-  why:"역류형에서 두 끝의 고온·저온 유체 사이 온도차를 각각 a, b로 둔다. a = b일 때는 극한값 a를 쓴다.",
+  why:"역류형에서 두 끝의 고온·저온 유체 사이 온도차를 각각 a, b로 둔다. a = b일 때는 극한값 a를 쓴다. 아래로 향한 화살표는 열이 이동하는 방향을 나타내며, 열전달률이 커질수록 진해진다.",
   limit:"정상상태에서 총 열전달계수와 두 유체의 열용량 유량이 일정하다. 외부로 열을 잃지 않는다.",
   check:20, hint:"두 끝이 같으면 0/0을 계산할 필요가 없습니다." },
 { id:"drain", year:2, course:"화공수학", title:"물탱크가 비는 시간", book:"kreyszig1", art:"drain", lab:"tank",
