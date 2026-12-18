@@ -90,24 +90,25 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
       label(480,84,"일 "+a+" kJ",blue)+(a?arrow(a>0?391:546,115,a>0?546:391,115):"");
   }
   case "wall":{
-    const x=385-a*2;
-    return shadow(245,137,182)+rect(103,55,x-103,80,"url(#m-panel)")+rect(103,55,x-103,80,"url(#m-hatch)",dark)+
-      rect(x,55,386-x,80,bg)+rect(x,55,386-x,80,"url(#m-weave)",dark)+
-      path(`M104 62L${x} ${62+(80-v)}L386 122`,red,4)+dot(x,62+(80-v),5,red)+
-      label(110,39,"80 °C",red)+label(418,39,"20 °C",blue)+label(254,169,"접점 "+fmt(v)+" °C")+arrow(396,94,532,94,red,2+u/130)+label(468,133,"열 이동");
+    const x=220,end=x+2*a;
+    return shadow((103+end)/2,137,(end-103)/2+20)+rect(103,55,x-103,80,"url(#m-panel)")+rect(103,55,x-103,80,"url(#m-hatch)",dark)+
+      (a?rect(x,55,end-x,80,bg)+rect(x,55,end-x,80,"url(#m-weave)",dark):"")+
+      path(`M104 62L${x} ${62+(80-v)}L${end} 122`,red,4)+dot(x,62+(80-v),5,red)+
+      label(106,36,"80 °C",red)+label(end,36,"20 °C",blue)+
+      label(240,173,"경계 온도 "+fmt(v)+" °C")+arrow(end+10,94,528,94,red,2+u/130)+label(471,133,"열 이동");
   }
   case "counter":{
     const warm=t=>`hsl(${33-t*.32} 85% ${56-t*.11}%)`;
     const cool=t=>`hsl(${192+t*.35} 84% ${47-t*.06}%)`;
     const tint=(name,fn)=>`<linearGradient id="${name}" gradientUnits="userSpaceOnUse" x1="30" x2="545">
-      <stop stop-color="${fn(a)}"/><stop offset="1" stop-color="${fn(b)}"/></linearGradient>`;
+      ${many(17,i=>`<stop offset="${i/16}" stop-color="${fn(a*(b/a)**(i/16))}"/>`)}</linearGradient>`;
     return `<defs>${tint("hotTube",warm)}${tint("coldTube",cool)}</defs>`+shadow(290,147,238,10)+foot(138,132)+foot(444,132)+
     run("M24 73H556M24 119H556",17)+rect(75,51,430,90,rim,dark,26)+
     rect(116,57,348,78,ice,trim,3)+many(6,i=>rect(118,62+11*i,344,7,rim,trim,1))+
     many(7,i=>rect(156+i*43,57+i%2*20,6,58,steel,trim,1))+
     many(2,i=>{const x=i?459:107;return rect(x,44,14,104,steel)+many(5,j=>bolt(x+7,51+22*j,.84))})+
     many(6,i=>{
-      const x=180+i*43,heat=Math.sqrt(u/640);
+      const x=180+i*43,heat=Math.sqrt(c*a*(b/a)**((x-30)/515)/640);
       return `<g opacity="${.38+.62*heat}" transform="translate(${x} 95) scale(${.58+.49*heat})">
         <path d="M-3 -12H3V2H8L0 12 -8 2H-3Z" fill="${red}" stroke="#fff" stroke-width="1.4"/></g>`;
     })+
@@ -118,8 +119,7 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
   case "drain":case "mixer":{
     const drain=type==="drain";
     const mixing=drain?many(8,i=>path(`M327 ${67+i*9}h${i%2?9:15}`,"#42627b",1.5)):dots(246,66,v*.3,red)+rect(285,40,6,88,steel)+path("M258 113l60 13M258 126l60-13",dark,4);
-    const inner=drain?(u>.08?stream("out",`M247 ${141-20*u}Q284 138 342 136`,4,"#9ce6ff",5,.1):""):
-      stream("feed","M242 85C302 57 330 110 296 123S237 114 264 98M295 120Q318 136 340 129",4,"#8ae6ff",12,.12);
+    const inner=transportField.markup("#ecfcff","studyTracks");
     return pipe(345,129,171)+stream(drain?"out":"feed","M349 129H514",6)+flange(384,129,.93)+(!drain||u>0?arrow(495,129,510,129):"")+
       tank(288,drain?u/3:1,inner+mixing)+
       (drain?label(112,89,"수위 "+fmt(u)+" m",blue)+label(111,122,a+" s")+label(452,103,"지름 "+b+" mm"):

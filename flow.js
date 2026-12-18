@@ -8,20 +8,23 @@ const flow=(()=>{
   bar.id="flowBar";
   bar.innerHTML='<span></span><button class="textbtn" type="button"></button>';
   const hint=bar.firstChild,button=bar.lastChild;
+  const vectorLabel=document.createElement("label");
+  vectorLabel.innerHTML='<input type="checkbox">속도 벡터';
+  vectorLabel.className="vectors";
+  vectorLabel.firstChild.onchange=()=>transportField.vectors(vectorLabel.firstChild.checked);
+  bar.insertBefore(vectorLabel,button);
   let root,scene,items=[],rates={},phase={},last,frame,inView=false,paused=reduced.matches;
   const observer=new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.target===root)inView=entry.isIntersecting;
     schedule();
   });
   function draw(dt){
+    transportField.draw(dt);
     for(const key in rates)phase[key]=(phase[key]||0)+rates[key]*dt;
     for(const {node,key,kind,seed} of items){
       const d=phase[key]||0;
       if(kind==="rotor")node.setAttribute("transform",`rotate(${d%360})`);
-      else if(kind==="solute"){
-        // Solute travels along the feed channel, never through the membrane.
-        node.setAttribute("transform",`translate(${171+(d+seed)%334} ${2.3*Math.sin(d/29+seed)})`);
-      }else if(kind==="ripple"){
+      else if(kind==="ripple"){
         const t=((d+seed)%104)/104;
         node.setAttribute("rx",3+24*t);
         node.setAttribute("ry",1+4*t);
@@ -55,7 +58,9 @@ const flow=(()=>{
   reduced.addEventListener("change",()=>toggle(reduced.matches));
   document.addEventListener("visibilitychange",schedule);
   toggle(paused);
-  function show(host,id,speeds,caption){
+  function show(host,id,speeds,caption,field){
+    transportField.bind(host,field);
+    vectorLabel.hidden=!field||host.id!=="diagram"||!host.querySelector("#tracks");
     if(scene!==id || root!==host){
       observer.disconnect();
       inView=false;phase={};items=[];root=host;scene=id;
@@ -78,7 +83,7 @@ const flow=(()=>{
     }
     rates=speeds;
     button.disabled=!items.some(item=>rates[item.key]);
-    if(changed)draw(0);
+    if(changed||field)draw(0);
     schedule();
   }
   // Rounded highlights run inside a translucent fluid core. Keep the two
@@ -95,48 +100,50 @@ const flow=(()=>{
   // Quantities with different units each have a visual scale. No speed is
   // inferred from a temperature difference when the model has no flow rate.
   function lesson(host,type,[a,b,c],[u,v,w]){
-    let speeds={},caption="";
+    let speeds={},caption="",field;
     switch(type){
       case "separator":
         speeds={feed:b*.8,top:u*.8,bottom:v*.8};caption="유량에 따른 두 출구의 흐름";break;
       case "flash":
         speeds={feed:90,top:u*1.25,bottom:(100-u)*1.25};caption="위로 증기 · 아래로 액체";break;
       case "paths":
-        speeds={feed:54*Math.sqrt(w),top:54*Math.sqrt(u),bottom:54*Math.sqrt(v)};caption="경로별 반응 속도";break;
+        speeds={feed:54*w,top:54*u,bottom:54*v};caption="경로별 반응 속도";break;
       case "loop":
-        speeds={feed:66,combined:6.6*Math.sqrt(v),product:6.6*Math.sqrt(u),recycle:6.6*Math.sqrt(v-100),purge:6.6*Math.sqrt(w)};
+        speeds={feed:66,combined:.66*v,product:.66*u,recycle:.66*(v-100),purge:.66*w};
         caption="위쪽 공급 · 아래쪽 재순환과 퍼지";break;
       case "gas":case "vapor":
-        speeds={gas:3*Math.sqrt(type==="gas"?b:a+273.15)};caption="온도에 따른 입자 운동";break;
+        speeds={gas:3*Math.sqrt(type==="gas"?b:a+273.15)};caption="온도에 따른 입자 운동 예시";break;
       case "piston":
-        speeds={inside:31};caption="닫힌계 내부의 입자 운동";break;
+        speeds={inside:31};caption="닫힌계 내부의 입자 운동 예시";break;
       case "counter":
-        speeds={hot:84,cold:84};caption="고온 유체 →　← 저온 유체";break;
+        speeds={hot:84,cold:84};caption="고온 →　← 저온 · 색은 두 유체의 온도차";break;
       case "drain":
-        speeds={out:80*(b/40)**2*Math.sqrt(u)};caption=u?"물높이와 구멍 크기에 따른 배수":"배수 완료";break;
+        field=transportField.solve("drain",[u,.6*(b/1000)**2*Math.sqrt(2*9.81*u)]);
+        speeds={out:80*(b/40)**2*Math.sqrt(u)};caption=u?"수위 하강률을 적용한 단면 예시 · 60배속":"배수 완료";break;
       case "mixer":
-        speeds={feed:140/Math.sqrt(b)};caption="추적자의 혼합과 유출";break;
+        field=transportField.solve("mixer",[b]);
+        speeds={feed:240/b};caption="평균 체류시간에 따른 교반 단면 · 24배속";break;
       case "pump":
         speeds={feed:b*7,rotor:36*Math.sqrt(b)};caption="유량에 따른 입구와 출구의 흐름";break;
       case "osmosis":case "diffusion":{
         const net=type==="osmosis"?w:u;
-        const transfer=Math.abs(net)<1e-10?0:Math.sign(net)*Math.sqrt(Math.abs(net))*(type==="osmosis"?72:11);
+        const transfer=Math.abs(net)<1e-10?0:net*(type==="osmosis"?47:2.3);
         speeds={transfer};caption=transfer?(transfer>0?"오른쪽으로 순이동":"왼쪽으로 순이동"):"평형 · 순이동 없음";break;
       }
       case "pipe":
         for(let i=0;i<7;i++)speeds["lane"+i]=(1-((i-3)/3.5)**2)*a*940;
-        caption="관 중심에서 가장 빠른 층류";break;
+        caption=`층류 · 중심 유속 ${+(2*a).toPrecision(4)} m/s`;break;
       case "pellet":
-        speeds={inward:48*Math.min(1,a)};caption=a?"표면에서 입자 안쪽으로 확산":"균일 농도 극한";break;
+        speeds={inward:a?14*w:0};caption=a?"표면에서 입자 안쪽으로 확산":"균일 농도 극한";break;
       case "spring":
-        speeds={oil:u/c<1e-5?0:92*Math.sqrt(u/c)};caption="대시폿 내부의 점성 흐름";break;
+        speeds={oil:u/c<1e-5?0:92*u/c};caption="대시폿 내부의 점성 흐름";break;
       case "cell":case "charge":
-        speeds={ions:type==="cell"?2*Math.sqrt(c):34};caption="용액 속 이온의 열운동";break;
+        speeds={ions:type==="cell"?2*Math.sqrt(c):34};caption="용액 속 이온의 열운동 예시";break;
       case "yield":case "line":
         speeds={first:type==="line"?u:1.5*a,second:type==="line"?u:1.5*a*b/100};
         caption=type==="line"?"병목이 정하는 처리량":"단계 사이에 남은 물질의 양";break;
     }
-    show(host,type,speeds,caption);
+    show(host,type,speeds,caption,field);
   }
   return {show,line,drift,lesson};
 })();

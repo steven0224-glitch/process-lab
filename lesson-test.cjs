@@ -4,11 +4,11 @@ const list=require("./lessons.js");
 const byId=Object.fromEntries(list.map(l=>[l.id,l]));
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6*Math.max(1,Math.abs(y)),x+" != "+y);
 // Reference results use each exercise's given conditions, independently of UI grading.
-const checks={split:62.5,recycle:100*40/46,gas:64.8492,work:-20,wall:100,exchanger:60,
-  drain:(Math.SQRT2-.6*.03**2*Math.sqrt(19.62)*150)**2,heat:.5,pump:1.5,
-  vapor:64.5242,osmosis:.99768,rate:.4,enzyme:6,flash:800/9,friction:480,volume:32,
+const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchanger:60,
+  drain:(Math.SQRT2-.6*.03**2*Math.sqrt(19.62)*150)**2,heat:.4,pump:1.5,
+  vapor:64.5242,osmosis:1.49652,rate:.48,enzyme:6,flash:800/9,friction:480,volume:32,
   diffusion:-5,catalyst:80.597208,polymer:1.99/.109,residence:86.4664717,delay:86.4664717,
-  fit:2.4,maxwell:13.5335283,potential:.41131,charge:772000/96485,yield:64.8,capacity:65};
+  fit:2.4,maxwell:150*Math.exp(-3),potential:.41131,charge:772000/96485,yield:64.8,capacity:50};
 assert.equal(list.length,Object.keys(checks).length);
 assert.equal(list.length,Object.keys(byId).length);
 let visited=0;
@@ -64,3 +64,26 @@ near(byId.potential.calc(0,2,298)[0],.5);
 near(byId.delay.calc(10,10,5)[0],0);
 near(byId.capacity.calc(90,90,105)[0],90);
 console.log("PASS",list.length,"exercises,",visited,"slider samples, all input corners, balances, inverses and physical limits");
+
+const practice=require("./practice.js");
+const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchanger:180/Math.log(4),
+  drain:295.625396673,heat:3,pump:.5,vapor:61.36297,osmosis:.50232,rate:.8,enzyme:9,flash:400/7,
+  friction:.02,volume:20*Math.log(4),diffusion:20,catalyst:1.5*(4/Math.tanh(4)-1),polymer:50,
+  residence:Math.exp(-1)/4,delay:40,fit:19.5,maxwell:25,potential:1000*2*Math.log(10)*8.314*300/96485,
+  charge:600,yield:92,capacity:80};
+for(const {id,fields,calc} of list){
+  const {basic,extra,compare}=practice[id];
+  assert.notDeepEqual(compare[0].slice(1),compare[1].slice(1));
+  for(const a of [extra[0],...compare.map(v=>v.slice(1))]){
+    assert.equal(a.length,fields.length,id);
+    a.forEach((x,i)=>assert(x>=fields[i][2] && x<=fields[i][3],id));
+    assert(calc(...a).every(Number.isFinite),id);
+  }
+  near(calc(...extra[0])[extra[1]],extraExpected[id]);
+  for(const [answer,wrong] of [[checks[id],basic[1]],[extraExpected[id],extra[3]]]){
+    assert(Math.abs(answer-wrong)>.005*Math.abs(answer),id);
+  }
+}
+near(byId.osmosis.calc(...practice.osmosis.compare[1].slice(1))[2],0);
+near(byId.drain.calc(...practice.drain.compare[1].slice(1))[0],0);
+console.log("PASS 54 questions, incorrect-answer cases and 54 comparison presets");

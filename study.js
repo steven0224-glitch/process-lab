@@ -27,9 +27,10 @@ const study = (()=>{
     faraday:'<a href="https://openstax.org/books/chemistry-2e/pages/17-7-electrolysis" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 17.7절</a>',
     capacity:"설계 응용 · 단계별 정상상태 수지에서 유도한 처리량 상한"
   };
-  const byId=id=>document.getElementById(id),drafts=new Map(),done=new Set();
+  const byId=id=>document.getElementById(id),drafts=new Map();
   const number=x=>String(Math.abs(x)<1e-12?0:Number(x.toPrecision(4)));
   const val=(x,unit)=>number(x)+(unit?" "+unit:"");
+  const inputLabel=(x,unit)=>String(+x.toPrecision(8))+(unit?" "+unit:"");
   const defaults=l=>l.fields.map(f=>f[5]);
   const url=l=>"#study/"+l.id;
   let lesson,params,axis,visible;
@@ -88,11 +89,14 @@ const study = (()=>{
       return +number(x);
     });
     const result=lesson.calc(...visible);
-    visible.forEach((x,i)=>setReading(byId("studyRead"+i),val(x,lesson.fields[i][1])));
+    visible.forEach((x,i)=>setReading(byId("studyRead"+i),inputLabel(x,lesson.fields[i][1])));
     const drawing=byId("plate"),readings=byId("values");
     drawing.innerHTML=plate(lesson.art,visible,result,number);
     flow.lesson(drawing,lesson.art,visible,result);
-    readings.querySelectorAll("dd span").forEach((node,i)=>setReading(node,number(result[i])));
+    readings.querySelectorAll("dd span").forEach((node,i)=>{
+      const x=result[i],value=number(x);
+      setReading(node,value.length>9&&!final?x.toExponential(2):value);
+    });
     graph(visible,result,final);
     if(final){
       const desc=lesson.outputs.map(([t,z],i)=>t+" "+val(result[i],z)).join(", ");
@@ -103,38 +107,57 @@ const study = (()=>{
   function update(instant=false){
     params.forEach((x,i)=>{
       const field=byId("variable"+i);
+      const [,,min,,step]=lesson.fields[i];
+      const position=(x-min)/step;
+      // Presets can show an exact equilibrium or a time between ordinary ticks.
+      field.step=Math.abs(position-Math.round(position))<1e-7?step:"any";
       field.value=x;
       field.style.setProperty("--pos",100*(x-field.min)/(field.max-field.min)+"%");
-      field.setAttribute("aria-valuetext",val(x,lesson.fields[i][1]));
+      field.setAttribute("aria-valuetext",inputLabel(x,lesson.fields[i][1]));
+    });
+    document.querySelectorAll(".presets button").forEach((button,i)=>{
+      const preset=practice[lesson.id].compare[i];
+      button.setAttribute("aria-pressed",String(params.every((v,j)=>v===preset[j+1])));
     });
     byId("values").setAttribute("aria-busy","true");
     motion.move(params,paint,instant);
   }
+  const years=["","물질수지와 에너지","전달 현상과 반응 속도","분리와 반응기 설계","공정 응답과 설계 판단"];
+  const modes=["기본","응용"];
+  const stage=(l,i)=>drafts.get(l.id)?.attempts[i].status;
   function open(id){
     lesson=lessons.find(l=>l.id===id)||lessons[0];
     const l=lesson,group=lessons.filter(item=>item.year===l.year),index=lessons.indexOf(l),next=lessons[index+1];
-    const state=drafts.get(l.id)||{values:defaults(l),answer:"",message:""};
+    const guide=practice[l.id];
+    const [method,...results]=benchmarks[l.id];
+    const state=drafts.get(l.id)||{values:defaults(l),mode:0,attempts:[{},{}]};
     drafts.set(l.id,state);params=state.values;
-    const target=defaults(l);target[0]=l.check;
-    const correct=l.calc(...target)[0],[goal,unit]=l.outputs[0];
     const link=(item,text)=>`<a href="${url(item)}" ${item===l?'aria-current="page"':""}>${text}</a>`;
     document.title=l.title+" | Process Lab";
     byId("learn").dataset.lesson=l.id;
     byId("study").innerHTML=`
-      <div class="syllabus">
+      <aside class="syllabus" aria-label="학년별 실습 선택">
         <h2>학년별 실습</h2>
         <div class="years" aria-label="학년 선택">${[1,2,3,4].map(y=>link(y===l.year?l:lessons.find(item=>item.year===y),y+"학년")).join("")}</div>
-        <div class="topics">${group.map((item,i)=>link(item,`<span>${String(i+1).padStart(2,"0")}</span>${item.title}`)).join("")}</div>
-        <select id="topic" aria-label="실습 선택">${group.map((item,i)=>`<option value="${url(item)}" ${item===l?"selected":""}>${i+1}. ${item.title}</option>`).join("")}</select>
-        <p id="progress"></p>
-      </div>
+        <div class="topics">${group.map((item,i)=>link(item,`<span>${String(i+1).padStart(2,"0")}</span>${item.title}<i></i>`)).join("")}</div>
+        <select id="topic" aria-label="실습 선택">${group.map(item=>`<option value="${url(item)}" ${item===l?"selected":""}>${item.title}</option>`).join("")}</select>
+        <div class="track">
+          <div><span>이번에 맞힌 문제</span><strong id="progress"></strong></div>
+          <progress id="meter" aria-label="현재 학년에서 맞힌 문제" max="${2*group.length}" value="0"></progress>
+          <button id="review" class="textbtn" type="button" hidden></button>
+        </div>
+      </aside>
       <div class="lesson">
         <div class="problem">
-          <p>${l.year}학년　/　${l.course}</p>
+          <p>${l.year}학년 · ${years[l.year]}　/　${l.course}</p>
           <h1 id="studyTitle" tabindex="-1">${l.title}</h1>
           <p>${l.ask}</p>
         </div>
         <div class="visual">
+          <div class="presets" role="group" aria-label="두 조건을 번갈아 적용해 비교하기">
+            <strong>조건 비교</strong>
+            ${guide.compare.map(([name])=>`<button type="button" aria-pressed="false" aria-controls="plate values sweep">${name}</button>`).join("")}
+          </div>
           <svg id="plate" role="img" viewBox="0 0 580 196"></svg>
           <dl id="values" aria-live="polite" aria-atomic="true">${l.outputs.map(([t,z])=>`<div><dt>${t}</dt><dd><span></span> <small>${z}</small></dd></div>`).join("")}</dl>
         </div>
@@ -147,52 +170,146 @@ const study = (()=>{
         <div class="curve">
           <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span>${n}${z?" ("+z+")":""}</span>`).join("")}</div>
           <svg id="sweep" role="img"></svg>
+          <details class="insight"><summary>두 조건의 계산 결과와 해설</summary>
+            <table aria-label="두 비교 조건의 계산 결과"><thead><tr><th scope="col">계산량</th>${guide.compare.map(([name])=>`<th scope="col">${name}</th>`).join("")}</tr></thead>
+            <tbody>${l.outputs.map(([name,unit],i)=>`<tr><th scope="row">${name}${unit?` <small>(${unit})</small>`:""}</th>${results.map(([,row])=>`<td>${number(row[i])}</td>`).join("")}</tr>`).join("")}</tbody></table>
+            <p>${guide.insight}</p><p class="book">표의 계산 기준　${method}</p></details>
         </div>
         <form class="quiz" id="quiz" novalidate>
-          <h2>직접 계산하기</h2>
-          <p>${target.map((x,i)=>l.fields[i][0]+" "+val(x,l.fields[i][1])).join(", ")} 조건에서 <b>${goal}</b> 값을 구하세요.</p>
-          <div><input id="prediction" type="text" autocomplete="off" inputmode="decimal" aria-label="${goal} ${unit}" aria-describedby="tolerance"> <span>${unit}</span>
-          <button type="submit">확인</button></div>
-          <small id="tolerance">유효숫자 3자리 이상 · 허용 오차 0.5%</small>
+          <div class="heading"><h2>직접 계산하기</h2>
+            <div class="modes" role="group" aria-label="문제 선택">${modes.map(label=>`<button type="button">${label}</button>`).join("")}</div>
+          </div>
+          <p id="question"></p>
+          <div class="entry"><button id="sign" type="button" aria-label="입력값 부호 바꾸기">±</button><input id="prediction" type="text" autocomplete="off" inputmode="decimal" aria-describedby="question tolerance verdict">
+            <span id="answerUnit"></span><button type="submit">채점</button></div>
+          <small id="tolerance">유효숫자 3자리 이상 권장 · 허용 오차 0.5%</small>
           <p id="verdict" role="status"></p>
-          <button id="applyTarget" type="button">문제 조건을 그림에 적용</button>
+          <div id="afterCheck" hidden>
+            <details id="worked"><summary>계산 과정 보기</summary><p id="steps"></p><strong id="result"></strong></details>
+            <button id="applyTarget" type="button">문제 조건을 그림에 적용</button>
+          </div>
         </form>
         <div class="reasoning">
-          <h2>풀이와 가정</h2><div class="explanation"><p>${l.why}</p><p>${l.limit}</p></div>
+          <div class="explanation"><section><h2>식을 세우는 법</h2><p>${l.why}</p></section>
+          <section><h2>적용 조건과 한계</h2><p>${l.limit}</p></section></div>
           <p class="book">참고　${books[l.book]}</p>
           <p class="book">숫자는 연습용이며 그림은 원리를 보여 주는 모식도입니다.</p>
           <div class="more"><a href="#${l.lab}">${{tank:"수위 제어",reactor:"반응기",membrane:"막 여과"}[l.lab]} 실험 열기</a>
           ${next?link(next,"다음 실습　"+next.title+" →"):link(lessons[0],"첫 실습으로 돌아가기")}</div>
         </div>
       </div>`;
-    const progress=()=>{byId("progress").textContent="이번에 맞힌 문제　"+group.filter(i=>done.has(i.id)).length+" / "+group.length};
-    progress();
+    const presets=document.querySelectorAll(".presets button"),tabs=document.querySelectorAll(".modes button");
+    const answer=byId("prediction"),verdict=byId("verdict"),review=byId("review");
+    const basic=defaults(l);basic[0]=l.check;
+    const tasks=[[basic,0,...guide.basic],guide.extra];
+    let target,correct,goal,unit,attempt;
+    function progress(){
+      let count=0;
+      const wrong=[];
+      group.forEach((item,i)=>{
+        const status=modes.map((_,j)=>stage(item,j));
+        const solved=status.filter(x=>x==="right").length;
+        count+=solved;
+        status.forEach((v,j)=>{if(v==="retry")wrong.push([item,j])});
+        const mark=status.includes("retry")?"복습":solved===2?"완료":solved?"1/2":"";
+        const badge=document.querySelectorAll(".topics i")[i];
+        badge.textContent=mark;
+        badge.classList.toggle("retry",mark==="복습");
+        byId("topic").options[i].textContent=(i+1)+". "+item.title+(mark?" · "+mark:"");
+      });
+      byId("progress").textContent=count+" / "+group.length*2;
+      byId("meter").value=count;
+      review.hidden=!wrong.length;
+      review.textContent="다시 풀기 ("+wrong.length+")";
+      review.onclick=()=>{
+        const [item,j]=wrong.find(([q,k])=>q!==l||k!==state.mode)||wrong[0];
+        const retry=drafts.get(item.id);
+        retry.mode=j;
+        retry.attempts[j]={status:"retry"};
+        if(item!==l){retry.focus=true;location.hash=url(item)}
+        else{question(j);answer.focus()}
+      };
+      tabs.forEach((tab,j)=>{
+        tab.setAttribute("aria-pressed",String(state.mode===j));
+        tab.textContent=modes[j]+(stage(l,j)==="right"?" ✓":"");
+      });
+    }
+    function feedback(){
+      verdict.textContent=attempt.message||"";
+      verdict.dataset.status=attempt.status||"";
+      byId("afterCheck").hidden=!attempt.tried;
+      answer.setAttribute("aria-invalid",String(!!attempt.message && !attempt.success));
+    }
+    function question(mode){
+      state.mode=mode;attempt=state.attempts[mode];
+      const [conditions,column,steps]=tasks[mode];
+      target=conditions;[goal,unit]=l.outputs[column];
+      correct=l.calc(...target)[column];
+      byId("question").innerHTML=target.map((x,i)=>l.fields[i][0]+" "+val(x,l.fields[i][1])).join(", ")+
+        ` 조건에서 <b>${goal}</b> 값을 구하세요.`;
+      byId("answerUnit").textContent=unit;
+      byId("answerUnit").hidden=!unit;
+      byId("sign").hidden=!["work","diffusion","osmosis","potential"].includes(l.id);
+      answer.setAttribute("aria-label",modes[mode]+" 문제 "+goal+" "+unit);
+      answer.value=attempt.answer||"";
+      byId("worked").open=false;
+      byId("steps").textContent=steps;
+      byId("result").textContent=goal+" = "+val(correct,unit);
+      feedback();progress();
+    }
+    const apply=values=>{params=state.values=values.slice();update()};
+    question(state.mode);
     byId("topic").onchange=e=>{location.hash=e.target.value};
-    l.fields.forEach((f,i)=>{byId("variable"+i).oninput=e=>{params[i]=+e.target.value;update()}});
-    byId("restore").onclick=()=>{params=state.values=defaults(l);update()};
-    byId("applyTarget").onclick=()=>{params=state.values=target.slice();update();byId("variable0").focus({preventScroll:true});byId("plate").scrollIntoView({block:"start"})};
-    const answer=byId("prediction"),verdict=byId("verdict");
-    answer.value=state.answer;verdict.textContent=state.message;
-    answer.oninput=()=>{state.answer=answer.value;verdict.textContent=state.message=""};
+    l.fields.forEach((f,i)=>{byId("variable"+i).oninput=e=>{
+      if(e.target.step==='any'){e.target.step=f[4];e.target.value=String(f[2]+Math.round((+e.target.value-f[2])/f[4])*f[4])}
+      params[i]=+e.target.value;update();
+    }});
+    presets.forEach((button,i)=>button.onclick=()=>apply(guide.compare[i].slice(1)));
+    tabs.forEach((button,i)=>button.onclick=()=>question(i));
+    byId("restore").onclick=()=>apply(defaults(l));
+    byId("applyTarget").onclick=()=>{
+      apply(target);byId("variable0").focus({preventScroll:true});byId("plate").scrollIntoView({block:"center"});
+    };
+    answer.oninput=()=>{
+      attempt.answer=answer.value;attempt.message="";
+      byId("worked").open=false;feedback();
+    };
+    byId("sign").onclick=()=>{
+      answer.value=/^[−-]/.test(answer.value)?answer.value.slice(1):"-"+answer.value.replace(/^\+/,"");
+      answer.oninput();answer.focus();
+    };
     byId("quiz").onsubmit=e=>{
       e.preventDefault();
       const raw=answer.value.trim().replace("−","-"),x=Number(raw);
-      if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)||!Number.isFinite(x))state.message="단위를 빼고 숫자를 입력하세요.";
-      else if(Math.abs(x-correct)<=.005*Math.abs(correct)+1e-10){
-        state.message="맞았습니다. "+goal+" 값은 "+val(correct,unit)+"입니다.";done.add(l.id);progress();
-      }else state.message=(x>correct?"계산값보다 큽니다. ":"계산값보다 작습니다. ")+l.hint;
-      verdict.textContent=state.message;
+      const [,,,trap,reason]=tasks[state.mode];
+      attempt.success=false;
+      if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)||!Number.isFinite(x)){
+        attempt.message="단위를 빼고 숫자만 입력하세요.";
+      }else{
+        attempt.tried=true;
+        attempt.success=Math.abs(x-correct)<=.005*Math.abs(correct)+1e-10;
+        attempt.status=attempt.success?"right":"retry";
+        if(attempt.success)attempt.message="맞았습니다. "+goal+" = "+val(correct,unit);
+        else{
+          const common=Math.abs(x-trap)<=.005*Math.abs(trap)+1e-10;
+          const hint=common?reason:state.mode?"아래 계산 과정에서 대입한 값과 단위를 확인하세요.":l.hint;
+          attempt.message=(x>correct?"계산값보다 큽니다. ":"계산값보다 작습니다. ")+hint;
+        }
+        progress();
+      }
+      feedback();
     };
     byId("sweep").onclick=e=>{
       if(!axis)return;
       const {left,right,lo,hi}=axis,field=byId("variable0");
+      field.step=l.fields[0][4];
       field.value=lo+(hi-lo)*(e.clientX-e.currentTarget.getBoundingClientRect().left-left)/(right-left);
       params[0]=+field.value;update();
     };
     axis=null;
     update(true);
-    window.scrollTo(0,0);
-    byId("studyTitle").focus({preventScroll:true});
+    if(state.focus){delete state.focus;answer.focus()}
+    else{window.scrollTo(0,0);byId("studyTitle").focus({preventScroll:true})}
   }
   new ResizeObserver(()=>{if(lesson&&!byId("study").hidden)graph(visible,lesson.calc(...visible),!byId("values").hasAttribute("aria-busy"),true)}).observe(byId("study"));
   return {open};
