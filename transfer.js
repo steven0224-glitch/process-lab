@@ -139,12 +139,12 @@ const transferField = (() => {
     if (parallel) {
       if (a <= b) {
         valid = false;
-        reason = "병류는 a > b 필요";
+        reason = "co-current는 a > b 필요";
       } else {
         const invCc = (a - b) / q - 1 / ch;
         if (invCc <= 1e-12) {
           valid = false;
-          reason = `병류는 Cₕ > ${Number(cCrit.toPrecision(3))} kW/K 필요`;
+          reason = `co-current는 Cₕ > ${Number(cCrit.toPrecision(3))} kW/K 필요`;
         } else {
           cc = 1 / invCc;
         }
@@ -153,7 +153,7 @@ const transferField = (() => {
       const invCc = 1 / ch - (a - b) / q;
       if (invCc <= 1e-12) {
         valid = false;
-        reason = `역류는 Cₕ < ${Number(cCrit.toPrecision(3))} kW/K 필요`;
+        reason = `counter-current는 Cₕ < ${Number(cCrit.toPrecision(3))} kW/K 필요`;
       } else {
         cc = 1 / invCc;
       }

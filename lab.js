@@ -35,73 +35,73 @@ function levelResponse(rows){
   }
   const peak=rows[high][1],error=deviation(worst);
   const height=challengeValue(peak,70)+" cm",gap=challengeValue(error,1)+" cm";
-  return {high,worst,height,gap,passed:peak<=70&&error<=1,summary:`최고 ${height}, 최대 오차 ${gap}`};
+  return {high,worst,height,gap,passed:peak<=70&&error<=1,summary:`최고 ${height}, 최대 error ${gap}`};
 }
 const experiments = {
   tank:{
-    title:"탱크 수위 제어", intro:"유입 밸브를 조절해 수위가 목표에 얼마나 빨리 도달하는지 살펴보세요.",
-    model:tank, plot:"시간에 따른 수위", labels:["수위","목표"], x:"s", y:"cm", ymax:100,
+    title:"Tank level control", intro:"Inlet valve를 조절해 level이 setpoint에 얼마나 빨리 도달하는지 살펴보세요.",
+    model:tank, plot:"시간별 level", labels:["Level","Setpoint"], x:"s", y:"cm", ymax:100,
     fields:[
-      ["목표 수위",25,80,1,68,"cm","초기 수위는 40 cm입니다."],
-      ["비례 이득 Kₚ",0,2,.05,.9,"L/(s·cm)","현재 오차에 얼마나 강하게 반응할지 정합니다."],
-      ["적분 이득 Kᵢ",0,.15,.005,.035,"L/(s²·cm)","오차가 오래 남을수록 더 크게 보정합니다."],
-      ["미분 이득 Kᴅ",0,12,.2,1.8,"L/cm","수위가 빠르게 변할 때 밸브의 반응을 누릅니다."]
+      ["Setpoint",25,80,1,68,"cm","초기 level은 40 cm입니다."],
+      ["Proportional gain Kₚ",0,2,.05,.9,"L/(s·cm)","현재 error에 얼마나 강하게 반응할지 정합니다."],
+      ["Integral gain Kᵢ",0,.15,.005,.035,"L/(s²·cm)","Error가 오래 남을수록 더 크게 보정합니다."],
+      ["Derivative gain Kᴅ",0,12,.2,1.8,"L/cm","Level이 빠르게 변할 때 valve의 반응을 누릅니다."]
     ],
-    metrics:[["현재 수위",1,"cm"],["유입 유량",3,"L/s",2],["배수관 유량",4,"L/s",2]],
-    challenge:"목표를 68 cm로 두고, 수위가 70 cm를 넘지 않으면서 60초 뒤부터 목표의 ±1 cm 안에 머물게 해보세요.",
+    metrics:[["현재 level",1,"cm"],["Inlet flow",3,"L/s",2],["Drain flow",4,"L/s",2]],
+    challenge:"Setpoint를 68 cm로 두고, level이 70 cm를 넘지 않으면서 60초 뒤부터 setpoint의 ±1 cm 안에 머물게 해보세요.",
     required:[0],
     check:(rows,p,_,format=(score,verdict)=>verdict+score.summary)=>{
       const score=levelResponse(rows);
       return format(score,score.passed?"성공! ":"");
     },
     theory:[
-      ["탱크 물수지", "10 dh/dt = qᵢₙ − 4√(h/40) − qₛ", "단면적이 1 m²인 탱크에서는 10 L마다 수위가 1 cm 변합니다. 40 cm에서 유입과 유출은 각각 4 L/s입니다. 수위 h를 cm로 넣습니다."],
-      ["넘침 유량", "qₛ = max(0, qᵢₙ − 4√(h/40))  (h = 100 cm)", "배수관으로 빠져나가는 유량은 4√(h/40)입니다. 탱크가 가득 차면 유입 유량 중 배수관 유량을 초과한 만큼 위로 넘칩니다. qₛ는 이때의 넘침 유량입니다. 각 유량의 단위는 L/s입니다."],
-      ["PID 제어식", "u = 4 + Kₚe + Kᵢ∫e dt − Kᴅ dh/dt", "오차 e는 목표와 실제 수위의 차입니다. 제어기는 측정 수위의 변화율로 미분항을 구합니다. Kₚ, Kᵢ, Kᴅ의 단위는 각각 L/(s·cm), L/(s²·cm), L/cm입니다."],
-      ["밸브와 수치 계산", "", "밸브 명령을 0–24 L/s로 제한하고 포화를 키우는 적분은 멈춥니다. 밸브 시정수는 3초입니다. 수위는 0.2초마다 전진 오일러법으로 계산합니다. 매 단계에서 100 cm를 초과한 부피만 누적합니다. 첫 넘침 기록은 초과한 부피가 처음 계산된 시각이며, 시간 간격에 따라 시각과 누적량이 달라질 수 있습니다. 조건을 바꾸면 처음부터 다시 계산합니다."]
-    ], source:["APMonitor의 수위 제어 수지식","https://apmonitor.com/apps/level/instructions.php"]
+      ["Tank water balance", "10 dh/dt = qᵢₙ − 4√(h/40) − qₛ", "Cross-sectional area가 1 m²인 tank에서는 10 L마다 level이 1 cm 변합니다. 40 cm에서 inflow와 outflow는 각각 4 L/s입니다. Level h를 cm로 넣습니다."],
+      ["Overflow rate", "qₛ = max(0, qᵢₙ − 4√(h/40))  (h = 100 cm)", "Drain pipe로 빠져나가는 flow rate는 4√(h/40)입니다. Tank가 가득 차면 inlet flow 중 drain flow를 초과한 만큼 위로 넘칩니다. qₛ는 이때의 overflow rate입니다. 각 flow rate의 단위는 L/s입니다."],
+      ["PID control law", "u = 4 + Kₚe + Kᵢ∫e dt − Kᴅ dh/dt", "Error e는 setpoint와 실제 level의 차입니다. Controller는 측정 level의 변화율로 derivative term을 구합니다. Kₚ, Kᵢ, Kᴅ의 단위는 각각 L/(s·cm), L/(s²·cm), L/cm입니다."],
+      ["Valve와 numerical calculation", "", "Valve 명령을 0–24 L/s로 제한하고 saturation을 키우는 integral은 멈춥니다. Valve time constant는 3초입니다. Level은 0.2초마다 forward Euler method로 계산합니다. 매 단계에서 100 cm를 초과한 volume만 누적합니다. 첫 overflow 기록은 초과한 volume이 처음 계산된 시각이며, time step에 따라 시각과 cumulative amount가 달라질 수 있습니다. 조건을 바꾸면 처음부터 다시 계산합니다."]
+    ], source:["APMonitor의 level control balance equation","https://apmonitor.com/apps/level/instructions.php"]
   },
   reactor:{
-    title:"두 반응기의 전환율",intro:"파란색이 진할수록 A의 농도가 높습니다. 출구에 남은 A의 비율과 전환율의 합은 100%입니다.",
-    plot:"체류 시간과 전환율",labels:["CSTR","PFR","층류 관형"],x:"min",y:"%",ymax:100,
+    title:"두 reactor의 conversion",intro:"파란색이 진할수록 A의 concentration이 높습니다. Outlet에 남은 A의 비율과 conversion의 합은 100%입니다.",
+    plot:"Residence time과 conversion",labels:["CSTR","PFR","LFR"],x:"min",y:"%",ymax:100,
     // Column 4: segregated laminar-flow reactor at the same tau and k (models.js laminar).
     model:p=>reactor(p).map(r=>[...r,laminar(r[0],r[3])]),
     fields:[
-      ["체류 시간",0,10,.05,2,"min","반응기 부피를 유입 체적 유량으로 나눈 값입니다."],
-      ["반응 온도",10,60,1,25,"°C","두 반응기 내부의 온도를 일정하게 유지합니다."],
-      ["25 °C에서 속도 상수",.05,1,.05,.5,"min⁻¹","온도에 따라 바뀐 값은 장치 그림 아래에 표시됩니다."]
+      ["Residence time",0,10,.05,2,"min","Reactor volume을 inlet volumetric flow rate로 나눈 값입니다."],
+      ["Reaction temperature",10,60,1,25,"°C","두 reactor 내부의 temperature를 일정하게 유지합니다."],
+      ["25 °C에서 rate constant",.05,1,.05,.5,"min⁻¹","Temperature에 따라 바뀐 값은 장치 그림 아래에 표시됩니다."]
     ],
     // The laminar view trades the rate-constant reading (also printed under the drawing) for its conversion.
-    get metrics(){return [["CSTR 전환율",1,"%"],["PFR 전환율",2,"%"],laminarView?["층류 전환율",4,"%"]:["속도 상수",3,"min⁻¹",3]]},
-    challenge:"25 °C, 속도 상수 0.50 min⁻¹에서 PFR 전환율이 80%를 처음 넘는 체류 시간을 0.05분 단위로 찾으세요.",
+    get metrics(){return [["CSTR X",1,"%"],["PFR X",2,"%"],laminarView?["LFR X",4,"%"]:["k(T)",3,"min⁻¹",3]]},
+    challenge:"25 °C, rate constant 0.50 min⁻¹에서 PFR conversion이 80%를 처음 넘는 residence time을 0.05분 단위로 찾으세요.",
     required:[1,2],
-    check:(rows,[t],r)=>(r[2]<80?"시간을 늘려 보세요. ":rows[Math.round(t*20)-1][2]>80?"더 짧게 줄일 수 있어요. ":"성공! ")+ "PFR 전환율 "+fmt(r[2],2)+"%",
+    check:(rows,[t],r)=>(r[2]<80?"시간을 늘려 보세요. ":rows[Math.round(t*20)-1][2]>80?"더 짧게 줄일 수 있어요. ":"성공! ")+ "PFR conversion "+fmt(r[2],2)+"%",
     theory:[
-      ["반응기 가정", "", "일정한 밀도, 정상상태, 등온, 비가역 1차 반응 A → B를 가정합니다. 공간 시간 τ는 반응기 부피를 입구 체적 유량으로 나눈 값입니다. 가로축은 서로 다른 설계 조건을 나타냅니다. 0분은 반응할 시간이 없어 A가 그대로 남는 수학적 한계입니다."],
-      ["완전혼합형 반응기", "CSTR    X = kτ / (1 + kτ)", "완전혼합형 반응기(CSTR)는 내부와 출구의 농도가 같습니다. 공급 몰유량에 전환율을 곱한 값이 반응 속도와 부피의 곱과 같아집니다."],
-      ["관형 반응기", "PFR    X = 1 − exp(−kτ)", "관형 반응기에서 플러그 흐름(PFR)을 가정하면 흐름 방향으로 A의 농도가 감소합니다. dC/dτ = −kC를 입구 농도부터 적분합니다. 예시 활성화 에너지 42 kJ/mol을 사용합니다."],
-      ["층류 관형 반응기", "1 − X = (1 − a)e⁻ᵃ + a²E₁(a)    a = kτ/2", "관 안의 속도가 포물선 분포 u = 2ū(1 − r²/R²)이고 반경 방향 확산이 없으면 각 유선이 따로 반응합니다. 체류시간 분포 E(t) = τ²/(2t³) (t ≥ τ/2)로 출구 농도를 평균하면 위 식이 나옵니다. E₁은 지수 적분입니다. 같은 τ에서 전환율은 항상 PFR보다 낮습니다. kτ가 약 0.17보다 크면 CSTR보다 높고, 그보다 작으면 CSTR보다 0.1%p 이내로 조금 낮습니다. 흐름 막대에서 층류 분포를 고르면 그래프에 회색 점선으로 나타납니다. 실제 관에서는 반경 방향 분자 확산이 층 사이 농도 차를 줄이므로 전환율이 이 값과 PFR 사이에 놓입니다."],
-      ["온도와 속도 상수", "k(T) = k₂₅ exp[(42000/8.314)(1/298.15 − 1/T)]", "온도 T는 K, 속도 상수 k는 min⁻¹입니다. 전환율 X에 100을 곱해 백분율로 표시합니다. 그림에서 출구에 남은 A의 비율은 입구 농도에 대한 출구 농도의 비로, 1 − X입니다. 관을 따라 나타나는 색은 체류 시간에 따른 농도를 단계별로 그린 것입니다. 입자의 이동은 부피가 일정할 때 체류 시간에 따른 상대 속도를 나타내며, 온도가 오르면 입자색이 청록색에서 주황색으로 변합니다."]
-    ], source:["미시간대학교 반응공학 설계식","https://public.websites.umich.edu/~elements/7e/02chap/summary.html"]
+      ["Reactor 가정", "", "일정한 density, steady state, isothermal, irreversible first-order reaction A → B를 가정합니다. Space time τ는 reactor volume을 inlet volumetric flow rate로 나눈 값입니다. 가로축은 서로 다른 설계 조건을 나타냅니다. 0분은 반응할 시간이 없어 A가 그대로 남는 수학적 한계입니다."],
+      ["CSTR", "CSTR    X = kτ / (1 + kτ)", "CSTR은 내부와 outlet의 concentration이 같습니다. Feed molar flow rate에 conversion을 곱한 값이 reaction rate와 volume의 곱과 같아집니다."],
+      ["PFR", "PFR    X = 1 − exp(−kτ)", "PFR에서 plug flow를 가정하면 flow 방향으로 A의 concentration이 감소합니다. dC/dτ = −kC를 inlet concentration부터 적분합니다. 예시 activation energy 42 kJ/mol을 사용합니다."],
+      ["Laminar-flow reactor", "1 − X = (1 − a)e⁻ᵃ + a²E₁(a)    a = kτ/2", "Pipe 안의 velocity가 parabolic profile u = 2ū(1 − r²/R²)이고 radial diffusion이 없으면 각 streamline이 따로 반응합니다. Residence time distribution E(t) = τ²/(2t³) (t ≥ τ/2)로 outlet concentration을 평균하면 위 식이 나옵니다. E₁은 exponential integral입니다. 같은 τ에서 conversion은 항상 PFR보다 낮습니다. kτ가 약 0.17보다 크면 CSTR보다 높고, 그보다 작으면 CSTR보다 0.1%p 이내로 조금 낮습니다. Flow 막대에서 laminar profile을 고르면 그래프에 회색 점선으로 나타납니다. 실제 pipe에서는 radial molecular diffusion이 층 사이 concentration difference를 줄이므로 conversion이 이 값과 PFR 사이에 놓입니다."],
+      ["Temperature와 rate constant", "k(T) = k₂₅ exp[(42000/8.314)(1/298.15 − 1/T)]", "Temperature T는 K, rate constant k는 min⁻¹입니다. Conversion X에 100을 곱해 백분율로 표시합니다. 그림에서 outlet에 남은 A의 비율은 inlet concentration에 대한 outlet concentration의 비로, 1 − X입니다. Pipe를 따라 나타나는 색은 residence time에 따른 concentration을 단계별로 그린 것입니다. Particle의 이동은 volume이 일정할 때 residence time에 따른 상대 speed를 나타내며, temperature가 오르면 particle 색이 청록색에서 주황색으로 변합니다."]
+    ], source:["미시간대학교 Reaction Engineering design equation","https://public.websites.umich.edu/~elements/7e/02chap/summary.html"]
   },
   membrane:{
-    title:"막 여과와 농축",intro:"막을 통과한 물과 남은 농축액의 유량을 비교하세요.",
-    plot:"막간 압력과 유량",labels:["투과액","농축액"],x:"bar",y:"L/h",ymax:600,model:membrane,
+    title:"Membrane filtration과 concentration",intro:"Membrane을 통과한 물과 남은 retentate의 flow rate를 비교하세요.",
+    plot:"Transmembrane pressure와 flow rate",labels:["Permeate","Retentate"],x:"bar",y:"L/h",ymax:600,model:membrane,
     fields:[
-      ["막간 압력",0,1.8,.01,1,"bar","압력이 높아지면 막을 통과하는 물이 늘어납니다."],
-      ["막 면적",.5,4,.1,2,"m²","같은 플럭스에서도 면적에 따라 투과량이 달라집니다."],
-      ["공급 유량",300,600,10,360,"L/h","농도가 1 g/L인 용액을 공급합니다."],
-      ["총 저항",1,4,.1,1,"×10¹³ m⁻¹","막과 오염층의 저항을 더한 값입니다."]
+      ["Transmembrane pressure",0,1.8,.01,1,"bar","Pressure가 높아지면 membrane을 통과하는 물이 늘어납니다."],
+      ["Membrane area",.5,4,.1,2,"m²","같은 flux에서도 area에 따라 permeate flow가 달라집니다."],
+      ["Feed flow rate",300,600,10,360,"L/h","Concentration이 1 g/L인 solution을 공급합니다."],
+      ["Total resistance",1,4,.1,1,"×10¹³ m⁻¹","Membrane과 fouling layer의 resistance를 더한 값입니다."]
     ],
-    metrics:[["투과 유량",1,"L/h"],["플럭스",3,"LMH"],["농축액",4,"g/L",2]],
-    challenge:"공급 유량 360 L/h에서 용질 농도를 2.00 g/L로 맞춰 보세요. 허용 오차는 ±0.02 g/L입니다.",
+    metrics:[["Permeate flow",1,"L/h"],["Flux",3,"LMH"],["Retentate",4,"g/L",2]],
+    challenge:"Feed flow rate 360 L/h에서 solute concentration을 2.00 g/L로 맞춰 보세요. Tolerance는 ±0.02 g/L입니다.",
     required:[2],
-    check:(rows,p,r)=>(Math.abs(r[4]-2)<=.02?"성공! ":"")+"투과액으로 빠져나간 비율 "+percentage(r[1]/p[2]*100)+"%",
+    check:(rows,p,r)=>(Math.abs(r[4]-2)<=.02?"성공! ":"")+"Permeate로 빠져나간 비율 "+percentage(r[1]/p[2]*100)+"%",
     theory:[
-      ["여과 조건", "", "한 번 통과하는 정상상태 여과를 가정합니다. 용질은 막에 완전히 걸리고 용액의 점도는 0.001 Pa·s로 고정합니다. 삼투압, 농도 분극과 시간에 따른 오염 변화는 제외합니다. 이 모형에서 막간 압력이 0 bar이면 공급액이 전부 농축액 출구로 나가고 농도도 그대로입니다."],
-      ["플럭스와 투과 유량", "J = ΔP / (μR)       Qₚ = JA", "압력은 bar에서 Pa로 바꿔 사용합니다. m/s에 3,600,000을 곱하면 LMH, 즉 L/(m²·h)가 됩니다. J는 면적당 투과 유량, A는 막 면적입니다."],
-      ["농축액 수지", "Qᵣ = Q_F − Qₚ       Cᵣ = C_F Q_F / Qᵣ", "공급액의 용질이 모두 농축액으로 나오므로 용질 질량 유량은 보존됩니다. 설정 범위에서는 투과 유량이 공급 유량보다 작습니다. 그림에서 두 출구 유량의 합이 공급 유량과 맞도록 필요한 경우 소수 한 자리를 더 표시합니다. 이때 계기판의 ‘약’은 반올림한 값이라는 뜻입니다."]
-    ], source:["KIT의 막 여과 저항 모델","https://publikationen.bibliothek.kit.edu/1000160855/151092656#page=39"]
+      ["Filtration 조건", "", "한 번 통과하는 steady-state filtration을 가정합니다. Solute는 membrane에 완전히 걸리고 solution의 viscosity는 0.001 Pa·s로 고정합니다. Osmotic pressure, concentration polarization과 시간에 따른 fouling 변화는 제외합니다. 이 model에서 transmembrane pressure가 0 bar이면 feed가 전부 retentate outlet으로 나가고 concentration도 그대로입니다."],
+      ["Flux와 permeate flow", "J = ΔP / (μR)       Qₚ = JA", "Pressure는 bar에서 Pa로 바꿔 사용합니다. m/s에 3,600,000을 곱하면 LMH, 즉 L/(m²·h)가 됩니다. J는 area당 permeate flow, A는 membrane area입니다."],
+      ["Retentate balance", "Qᵣ = Q_F − Qₚ       Cᵣ = C_F Q_F / Qᵣ", "Feed의 solute가 모두 retentate로 나오므로 solute mass flow rate는 보존됩니다. 설정 범위에서는 permeate flow가 feed flow rate보다 작습니다. 그림에서 두 outlet flow의 합이 feed flow rate와 맞도록 필요한 경우 소수 한 자리를 더 표시합니다. 이때 계기판의 ‘약’은 반올림한 값이라는 뜻입니다."]
+    ], source:["KIT의 membrane filtration resistance model","https://publikationen.bibliothek.kit.edu/1000160855/151092656#page=39"]
   }
 };
 const text=(x,y,str,cls="",anchor="middle")=>`<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${str}</text>`;
@@ -162,7 +162,7 @@ function vessel(x,y,w,h,fraction,liquid) {
 }
 const concentration=f=>`color-mix(in srgb, var(--water) ${fmt(f*100,3)}%, var(--bright))`;
 const remaining=x=>x>=99.95?"0.1% 미만":fmt(100-x)+"%";
-const tubeLabel=r=>laminarView?"층류 관형 · A "+remaining(r[4]):"PFR 관형 · A "+remaining(r[2]);
+const tubeLabel=r=>laminarView?"LFR · A "+remaining(r[4]):"PFR · A "+remaining(r[2]);
 // Laminar view: a longitudinal section as nested strokes. Each layer follows
 // one streamline at radius r with speed 2ū(1 − r²), so it needs 1/(2(1 − r²))
 // of the plug-flow time to reach the same point of the tube.
@@ -232,10 +232,10 @@ function crossflow([,q,w],angle){
     +plate(128,4,"water",`<path d="M-140 -48h280v96h-280Z" fill="none" stroke="var(--bright)" stroke-width="3"/>`)
     +through(83)
     +plate(52,12,"bright",edgeSeal+feed+ports,along+topFlow)
-    +`<g class="parts">${name(52,"공급 유로")}${name(128,"분리막")}${name(204,"지지체")}
+    +`<g class="parts">${name(52,"Feed channel")}${name(128,"Membrane")}${name(204,"Support layer")}
       <rect x="522" y="78" width="144" height="10" fill="var(--blue)"/>
       <rect id="retained" x="522" y="78" width="${split}" height="10" fill="var(--orange)"/>
-      ${output(38,"공급액",fmt(q+w))}${output(132,"농축액",balanceRate(w,q),"set")}${output(210,"투과액",balanceRate(q),"water")}</g>`;
+      ${output(38,"Feed",fmt(q+w))}${output(132,"Retentate",balanceRate(w,q),"set")}${output(210,"Permeate",balanceRate(q),"water")}</g>`;
 }
 function apparatus(r,angle) {
   if(key==="membrane" && !$("rotation").hidden)return crossflow(r,angle);
@@ -254,16 +254,16 @@ function apparatus(r,angle) {
       <g id="jet" data-stream="jet"><path id="jetShine" stroke="#c4f7ff" stroke-linecap="round" stroke-dasharray="6 8 2 14 7 11 3 13"/></g>
       ${flow.line("feed","M33 91H176Q194 91 194 73V57Q194 43 209 43H258Q268 43 268 54V74",5.6)}
       ${flange(194,66,.83,90)}${flange(268,68,.72,90)}${valve(132,91)}${arrow(62,91)}
-      ${text(69,125,"유입","label")}
+      ${text(69,125,"Inflow","label")}
       <rect x="521" y="73" width="58" height="60" rx="9" fill="url(#m-panel)" stroke="${dark}" stroke-width="1.6"/>
       <rect x="526" y="78" width="48" height="48" rx="6" fill="#f8fdff" stroke="${trim}" stroke-width="1.4"/>
       <path d="M535 117h9m4 0h4m4 0h8" stroke="#2071db" stroke-width="3"/>
       ${text(550,106,"PID","label")}<path id="pidLead" d="M550 133V155H513V${target}H499" class="signal"/>
-      ${text(625,88,"목표","label set")}${text(625,114,b+" cm","set targetValue")}
+      ${text(625,88,"Setpoint","label set")}${text(625,114,b+" cm","set targetValue")}
       <g id="targetLine" transform="translate(0 ${target})">
         <path d="M229 0H440" class="signal"/><path d="M230 0l-10-6v12Z" fill="var(--orange)"/>
       </g>${ticks}
-      <g id="spillState"></g>${text(615,237,"유출","label")}`;
+      <g id="spillState"></g>${text(615,237,"Outflow","label")}`;
   }
   if(key==="reactor")return `
     ${shadow(185,211,115,9)}${shadow(512,210,146,9)}
@@ -286,7 +286,7 @@ function apparatus(r,angle) {
     ${pipe("M359 62H413M601 186H654")}
     ${flow.line("channel","M359 62H413M601 186H650",5,"var(--thermal)")}${arrow(380,62)}${arrow(651,186)}
     ${tube(c*r[0])}${arrow(520,62)}${arrow(504,124,180)}${arrow(520,186)}
-    ${text(185,241,"CSTR 완전혼합형 · A "+remaining(a),"label outlet")}
+    ${text(185,241,"CSTR · A "+remaining(a),"label outlet")}
     ${text(502,241,tubeLabel(r),"label outlet")}`;
   const permeate=repeat(11,i=>`<path class="fluxArrow" d="M${200+i*28} 137v26m-5-6 5 6 5-6" fill="none" stroke="var(--blue)" stroke-width="2.25"/>`);
   const rail=(y)=>`<rect x="149" y="${y}" width="378" height="21" rx="4" stroke="${dark}" stroke-width="1.6" fill="${rim}"/>
@@ -321,8 +321,8 @@ function apparatus(r,angle) {
     ${[164,512].map(x=>`<rect x="${x-6}" y="43" width="12" height="156" rx="1" fill="${steel}" stroke="${trim}"/>
     ${[46,194].map(y=>`<rect x="${x-10}" y="${y-4}" width="20" height="8" rx="2" fill="${steel}" stroke="${dark}"/>`).join("")}`).join("")}
     ${rail(48)}${rail(173)}
-    ${text(80,75,"공급액","label")}${text(600,75,"농축액","label")}${text(595,237,"투과액","label")}
-    ${text(340,33,"용질 100% 차단","label")}${text(80,128,fmt(a+b)+" L/h","rate")}
+    ${text(80,75,"Feed","label")}${text(600,75,"Retentate","label")}${text(595,237,"Permeate","label")}
+    ${text(340,33,"Solute 100% rejection","label")}${text(80,128,fmt(a+b)+" L/h","rate")}
     ${text(600,128,balanceRate(b,a)+" L/h","rate")}${text(434,216,balanceRate(a)+" L/h","rate")}`;
 }
 let key, ex, p, rows, cursor, anim, start, reference, displayed;
@@ -393,18 +393,18 @@ function select(reset=false) {
   $("exercise").textContent=ex.challenge;
   $("transport").hidden=key!=="tank";
   const flowNote={
-    tank:"단면 폭과 안쪽 길이를 각각 1 m로 두고 수심 0.10~1.00 m 사이의 8개 해석을 보간합니다. 수면 상승률은 (유입 − 배수 − 넘침)을 단면적으로 나눈 값입니다. 입자는 선택한 수위에 맞춰 움직이는 좌표계로 그립니다. 수위의 시간축과 입자의 재생 배속은 별개입니다.",
-    reactor:"완전혼합형은 입·출구와 교반 날개의 힘을 단순화한 단면입니다. 유량을 부피로 나눈 값은 1/τ입니다. 관형에서는 입자가 체류 시간 τ 동안 관 전체를 통과하며, 파란 바탕은 잔류 농도, 청록~주황 표시는 온도입니다. 전환율은 이상 반응기 식으로 계산합니다. 0분에서는 속도장이 정의되지 않습니다. 0.05분보다 작은 전환 구간에는 입자를 숨깁니다.",
-    membrane:"간격이 1 mm인 예시 유로의 체적을 막 면적 × 간격으로 둡니다. 입구 유량과 균일한 막 투과량으로 유로의 속도장을 조합합니다. 큰 점은 막을 통과하지 않는 용질입니다. 분해도에서는 각 층의 흐름 방향만 표시합니다."
+    tank:"Cross-section 폭과 안쪽 길이를 각각 1 m로 두고 liquid depth 0.10~1.00 m 사이의 8개 해석을 보간합니다. Liquid surface 상승률은 (inflow − drain − overflow)를 cross-sectional area로 나눈 값입니다. Particle은 선택한 level에 맞춰 움직이는 좌표계로 그립니다. Level의 시간축과 particle의 재생 배속은 별개입니다.",
+    reactor:"CSTR은 inlet·outlet과 impeller의 힘을 단순화한 cross-section입니다. Flow rate를 volume으로 나눈 값은 1/τ입니다. PFR에서는 particle이 residence time τ 동안 pipe 전체를 통과하며, 파란 바탕은 residual concentration, 청록~주황 표시는 temperature입니다. Conversion은 ideal reactor 식으로 계산합니다. 0분에서는 velocity field가 정의되지 않습니다. 0.05분보다 작은 conversion 구간에는 particle을 숨깁니다.",
+    membrane:"간격이 1 mm인 예시 flow channel의 volume을 membrane area × 간격으로 둡니다. Inlet flow와 균일한 membrane permeate flow로 flow channel의 velocity field를 조합합니다. 큰 점은 membrane을 통과하지 않는 solute입니다. Exploded view에서는 각 층의 flow 방향만 표시합니다."
   };
   $("theory").innerHTML=ex.theory.map(([title,formula,detail])=>`
     <div class="law"><div><h3>${title}</h3>${formula?`<p class="equation">${formula}</p>`:""}</div>
     <p>${detail}</p></div>`).join("")+
-    `<div class="law"><div><h3>단면의 유동 계산</h3><p class="equation">∇·u = 0　−μ∇²u + ∇p = f</p>
-      <button class="textbtn" id="velocityFile" type="button">속도장 CSV 저장</button></div>
-      <div><p>${flowNote[key]}</p><p>scikit-fem으로 미리 푼 2차원 정상 스토크스 유동을 현재 조건에 맞춰 합성합니다. 점성 지배 단면의 예시이며 난류, 수면 파동과 장치의 실제 3차원 형상은 생략합니다. 외부 배관의 빛줄기는 상대 유량을 나타냅니다.</p>
-      <p>속도 벡터는 현재 단면의 이동 방향을 가리킵니다. 작은 흐름도 보이도록 화면상 최대 속도에 대한 비율의 제곱근으로 길이를 정합니다. 정량 비교에는 CSV를 사용하세요.</p><p>CSV는 가로 81점, 세로 41점입니다. 왼쪽 위가 원점이고 오른쪽과 아래가 양의 방향입니다. 속도는 초당 폭과 깊이의 비율이며 마지막 열은 수면 이동을 뺀 세로 속도입니다. 재생 배속은 제외합니다.</p></div></div>
-    <p class="source">교육용 예시 조건으로 계산한 모형입니다.
+    `<div class="law"><div><h3>Cross-section의 flow 계산</h3><p class="equation">∇·u = 0　−μ∇²u + ∇p = f</p>
+      <button class="textbtn" id="velocityFile" type="button">Velocity field CSV 저장</button></div>
+      <div><p>${flowNote[key]}</p><p>scikit-fem으로 미리 푼 2차원 steady Stokes flow를 현재 조건에 맞춰 합성합니다. Viscous-dominated cross-section의 예시이며 turbulence, surface wave와 장치의 실제 3차원 형상은 생략합니다. 외부 piping의 빛줄기는 상대 flow rate를 나타냅니다.</p>
+      <p>Velocity vector는 현재 cross-section의 이동 방향을 가리킵니다. 작은 flow도 보이도록 화면상 최대 velocity에 대한 비율의 제곱근으로 길이를 정합니다. 정량 비교에는 CSV를 사용하세요.</p><p>CSV는 가로 81점, 세로 41점입니다. 왼쪽 위가 원점이고 오른쪽과 아래가 양의 방향입니다. Velocity는 초당 폭과 깊이의 비율이며 마지막 열은 liquid surface 이동을 뺀 세로 velocity입니다. 재생 배속은 제외합니다.</p></div></div>
+    <p class="source">교육용 예시 조건으로 계산한 model입니다.
     <a href="${ex.source[1]}" target="_blank" rel="noopener">${ex.source[0]}</a></p>`;
   $("velocityFile").onclick=()=>{pause();motion.settle();transportField.download()};
   $("cellTools").hidden=key!=="membrane";
@@ -415,7 +415,7 @@ function select(reset=false) {
     $("angle").value=$("angle").defaultValue;
   }
   if(key==="membrane"){
-    $("theory").insertAdjacentHTML("beforeend",'<p class="source">분해도에서 공급액은 위쪽 유로를 따라 흐릅니다. 아래쪽 화살표는 막과 지지체를 지나는 물의 방향을 나타냅니다. 투과량은 그림 오른쪽의 수치로 확인하세요. 참고 장치의 상하 배치를 뒤집고 고정구와 밀봉재를 생략했습니다. 층을 구분하기 쉽도록 회전 각도에 따라 시점을 조정합니다. 층 사이 간격과 두께는 실제 치수와 다릅니다. <a href="https://media.sterlitech.com/media/wysiwyg/Manual2018/Manual_CF042P_CF.pdf#page=5" target="_blank" rel="noopener">Sterlitech CF042P 구조도와 조립 설명</a></p>');
+    $("theory").insertAdjacentHTML("beforeend",'<p class="source">Exploded view에서 feed는 위쪽 flow channel을 따라 흐릅니다. 아래쪽 화살표는 membrane과 support layer를 지나는 물의 방향을 나타냅니다. Permeate flow는 그림 오른쪽의 수치로 확인하세요. 참고 장치의 상하 배치를 뒤집고 fastener와 seal을 생략했습니다. 층을 구분하기 쉽도록 회전 각도에 따라 시점을 조정합니다. 층 사이 간격과 두께는 실제 치수와 다릅니다. <a href="https://media.sterlitech.com/media/wysiwyg/Manual2018/Manual_CF042P_CF.pdf#page=5" target="_blank" rel="noopener">Sterlitech CF042P 구조도와 조립 설명</a></p>');
   }
   if(!reset)$("notes").open=draft?.notes??false;
   p=draft?.values??ex.fields.map(f=>f[4]);
@@ -522,7 +522,7 @@ $("prepare").onclick=()=>{
 function levelLinks({high,worst,height,gap},verdict){
   const result=document.createDocumentFragment();
   result.append(verdict);
-  const peak=["최고 수위",height],error=["60초 이후 최대 오차",gap];
+  const peak=["최고 level",height],error=["60초 이후 최대 error",gap];
   function link(i,...lines){
     const btn=document.createElement("button"), seconds=fmt(rows[i][0]);
     btn.innerHTML=`<span>${lines.map(([label,value])=>`<span>${label} <b>${value}</b></span>`).join("")}</span><time datetime="PT${seconds}S">${seconds}초</time>`;
@@ -558,7 +558,7 @@ function drawApparatus(r,angle,rebuild,opening=false,values=p){
       band.setAttribute("stroke",concentration(Math.exp(-k*r[0]*band.dataset.end*band.dataset.f)));
     });
     const outlets=diagram.querySelectorAll(".outlet");
-    setReading(outlets[0],"CSTR 완전혼합형 · A "+remaining(a));
+    setReading(outlets[0],"CSTR · A "+remaining(a));
     setReading(outlets[1],tubeLabel(r));
     const heat=(values[1]-10)/50;
     diagram.style.setProperty("--thermal",`color-mix(in srgb, #fc5f12 ${(heat**1.6)*100}%, #00bade)`);
@@ -567,12 +567,12 @@ function drawApparatus(r,angle,rebuild,opening=false,values=p){
     const speed=r[0]>=.05?(448+62*Math.PI)*field.fast/(60*r[0]):0;
     const speeds={channel:speed};
     if(laminarView)for(const [id,,f] of lanes)speeds[id]=speed/f;
-    flow.show(diagram,key,speeds,speed?`교반 단면 · 관형 ${laminarView?"층류(포물선 분포)":"플러그 흐름"} · ${+field.fast.toFixed(2)}배속`:"체류 시간 0분 · 입구와 출구 농도 동일",speed?field:null);
+    flow.show(diagram,key,speeds,speed?`CSTR section · ${laminarView?"LFR parabolic profile":"PFR plug flow"} · ${+field.fast.toFixed(2)}배속`:"τ = 0분 · inlet과 outlet concentration 동일",speed?field:null);
     $("tracks").style.visibility=speed?"visible":"hidden";
     $("velocityFile").disabled=!speed;
-    const profile=r[0]===0?"체류 시간이 0분이므로 두 반응기 모두 입구와 출구의 농도가 같습니다.":"완전혼합형 내부의 농도는 일정하고 관형은 입구에서 출구로 갈수록 낮아집니다.";
-    diagram.setAttribute("aria-label",`출구에 남은 반응물 A의 비율은 CSTR 완전혼합형 ${remaining(r[1])}, PFR 관형 ${remaining(r[2])}, 층류 관형 ${remaining(r[4])}입니다. ${profile}`+
-      (laminarView?" 관형 반응기를 세 층으로 나눠 중심은 빠르고 벽 근처는 느린 층류를 보여 줍니다.":""));
+    const profile=r[0]===0?"Residence time이 0분이므로 두 reactor 모두 inlet과 outlet의 concentration이 같습니다.":"CSTR 내부의 concentration은 일정하고 PFR은 inlet에서 outlet으로 갈수록 낮아집니다.";
+    diagram.setAttribute("aria-label",`Outlet에 남은 reactant A의 비율은 CSTR ${remaining(r[1])}, PFR ${remaining(r[2])}, LFR ${remaining(r[4])}입니다. ${profile}`+
+      (laminarView?" LFR을 세 층으로 나눠 중심은 빠르고 벽 근처는 느린 laminar flow를 보여 줍니다.":""));
   }else if(key==="membrane"){
     diagram.setAttribute("role","img");
     const rates=[fmt(a+b),balanceRate(b,a),balanceRate(a)];
@@ -590,10 +590,10 @@ function drawApparatus(r,angle,rebuild,opening=false,values=p){
     }
     const field=transportField.solve(key,r,values[1]);
     flow.show(diagram,key,{feed:(a+b)*.24,retained:b*.24,flux:1.3*k,water:.72*a},
-      expanded?"층별 유량과 방향 표시":a>0?"막 위 유로 단면 · 물만 아래로 투과 · 5배속":"투과 없음 · 전량 농축액으로 이동 · 5배속",field);
+      expanded?"층별 flow rate와 방향 표시":a>0?"Feed channel · 물만 아래로 permeation · 5배속":"Permeation 없음 · 전량 retentate로 이동 · 5배속",field);
     $("velocityFile").disabled=false;
-    const layers=$("rotation").hidden?"":r[1]>0?"공급 유로에서 물의 일부가 분리막과 지지체를 거쳐 아래로 흐릅니다. ":"공급액이 전부 위쪽 유로로 흐르며 분리막과 지지체를 통과하는 물은 없습니다. ";
-    diagram.setAttribute("aria-label",layers+`공급액 ${reported(a+b)}, 농축액 ${balanceRate(r[2],r[1])}, 투과액 ${balanceRate(r[1])}. 단위는 시간당 리터입니다.`);
+    const layers=$("rotation").hidden?"":r[1]>0?"Feed channel에서 물의 일부가 membrane과 support layer를 거쳐 아래로 흐릅니다. ":"Feed가 전부 위쪽 flow channel로 흐르며 membrane과 support layer를 통과하는 물은 없습니다. ";
+    diagram.setAttribute("aria-label",layers+`Feed ${reported(a+b)}, retentate ${balanceRate(r[2],r[1])}, permeate ${balanceRate(r[1])}. 단위는 시간당 리터입니다.`);
   }else{
     if(rebuild){
       diagram.removeAttribute("role");
@@ -607,7 +607,7 @@ function drawApparatus(r,angle,rebuild,opening=false,values=p){
     }
     updateTank(r);
     flow.show(diagram,key,{feed:16*k,jet:24*k,drain:16*r[4],spill:16*r[5]},
-      "선택 시점의 수위와 유량 · 단면 유동 10배속",transportField.solve(key,r));
+      "선택 시점 level·flow rate · section flow 10배속",transportField.solve(key,r));
     $("velocityFile").disabled=false;
   }
 }
@@ -622,7 +622,8 @@ function labPreviews(){
     const values=ex.fields.map(f=>f[4]),data=ex.model(values);
     const row=data[k==="tank"?+$("time").defaultValue:Math.round(values[0]/data[1][0])];
     drawApparatus(row,+$("angle").defaultValue,true,false,values);
-    out[k]=diagram.innerHTML;
+    // The landing catalog animates its own tracer particles from the same field.
+    out[k]={markup:diagram.innerHTML,model:transportField.solve(k,row,k==="membrane"?values[1]:undefined)};
   }
   ({key,ex,laminarView}=saved);$("rotation").hidden=saved.folded;
   diagram.style.removeProperty("--thermal");
@@ -653,12 +654,12 @@ function updateTank([,h,,inlet,,rate,total]){
   if(!layer.firstChild||!!$("spillStream")!==(rate>0)){
     layer.innerHTML=(rate>0?'<path id="spillStream" d="M250 57 Q215 57 215 77 V174" stroke="var(--water)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M205 171h20l-10 17Z" fill="var(--water)"/>':"")
       +(rate>0?flow.line("spill","M250 57Q215 57 215 77V169",4.5,"#61d8ff"):"")
-      +text(105,174,"넘침 유량","label set")+text(105,204,"","set rate")+text(105,234,"","total");
+      +text(105,174,"Overflow rate","label set")+text(105,204,"","set rate")+text(105,234,"","total");
     diagram.setAttribute("role","img");
   }
   setReading(layer.querySelector(".rate"),current);
-  setReading(layer.querySelector(".total"),"누적 "+sum);
-  diagram.setAttribute("aria-label",`탱크 넘침 유량 ${current}. 누적 넘침 ${sum}.`);
+  setReading(layer.querySelector(".total"),"Total "+sum);
+  diagram.setAttribute("aria-label",`Tank overflow rate ${current}. Cumulative overflow ${sum}.`);
 }
 $("explode").onclick=()=>{
   motion.settle();
@@ -689,11 +690,11 @@ function showReference(){
   const total=rows.at(-1)[6]??0, prior=reference?.rows.at(-1)[6]??0;
   $("spill").hidden=key!=="tank"||!(total||prior);
   if(!$("spill").hidden){
-    setReading($("spillSummary"),`180초 누적 넘침 ${spillValue(total)} L`+(reference?` · 기준 ${spillValue(prior)} L`:""));
+    setReading($("spillSummary"),`180초 cumulative overflow ${spillValue(total)} L`+(reference?` · 기준 ${spillValue(prior)} L`:""));
     const i=rows.findIndex(row=>row[6]>0);
     $("jumpSpill").hidden=i<0;
     if(i>=0){
-      $("jumpSpill").textContent=`첫 넘침 기록 보기 (${fmt(rows[i][0])}초)`;
+      $("jumpSpill").textContent=`첫 overflow 기록 보기 (${fmt(rows[i][0])}초)`;
       $("jumpSpill").onclick=()=>jumpToSample(i);
     }
   }
@@ -806,7 +807,7 @@ function plot(r,rebuild=true,data=rows,index=cursor){
   const third=key==="reactor"&&laminarView;
   svg.setAttribute("aria-label",`${ex.plot}. ${selected}, ${ex.labels[0]} ${reading(r[1])} ${ex.y}, ${ex.labels[1]} ${reading(r[2])} ${ex.y}`+
     (third?`, ${ex.labels[2]} ${reading(r[4])} ${ex.y}`:"")+
-    (compare?`, 기준 수위 ${level(sample(base,index)[1])} cm`:""));
+    (compare?`, 기준 level ${level(sample(base,index)[1])} cm`:""));
   const pathFor=(series,column)=>series.map((v,i)=>(i?"L":"M")+X(v[0]).toFixed(2)+" "+Y(v[column]).toFixed(2)).join("");
   if(!rebuild && $("cursorLine") && !!compare===!!$("baselineCurve")){
     if(changed){
@@ -837,7 +838,7 @@ function plot(r,rebuild=true,data=rows,index=cursor){
     const val=maxX*i/count;
     xticks+=text(X(val),B+21,+fmt(val,2)+(i===count?" "+ex.x:""),"",i===count?"end":"middle");
   }
-  const labels=compare?["현재","목표","기준"]:ex.labels.slice(0,third?3:2);
+  const labels=compare?["현재","Setpoint","기준"]:ex.labels.slice(0,third?3:2);
   $("legend").innerHTML=labels.map(s=>"<span>"+s+"</span>").join("");
   function curve(data,column,style){
     const path=pathFor(data,column);

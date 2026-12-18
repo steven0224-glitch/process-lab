@@ -208,15 +208,15 @@ def independent(key, a, b, c=None, d=None):
 
 
 tools = {
-    **dict.fromkeys(["wall","diffusion","catalyst","heat"], "FiPy · 유한체적법"),
-    **dict.fromkeys(["pump","friction"], "fluids · 유체역학"),
-    **dict.fromkeys(["potential","rate","charge","yield"],"NumPy · 수지와 단위 환산"),
-    **dict.fromkeys(["split","gas","work","recycle"], "SciPy · 연립방정식"),
-    **dict.fromkeys(["drain","exchanger","volume"], "SciPy · 수치적분"),
-    **dict.fromkeys(["residence","delay","maxwell"], "SciPy · 미분방정식"),
-    "vapor":"SciPy · 증기압 방정식", "osmosis":"SciPy · 압력 평형",
-    "enzyme":"SciPy · 속도식", "flash":"SciPy · 기액평형 방정식",
-    "polymer":"NumPy · 작용기 수지", "capacity":"SciPy · 선형계획법", "fit":"SciPy · 최소제곱법"
+    **dict.fromkeys(["wall","diffusion","catalyst","heat"], "FiPy · Finite volume method"),
+    **dict.fromkeys(["pump","friction"], "fluids · Fluid mechanics"),
+    **dict.fromkeys(["potential","rate","charge","yield"],"NumPy · Balance and unit conversion"),
+    **dict.fromkeys(["split","gas","work","recycle"], "SciPy · Linear equations"),
+    **dict.fromkeys(["drain","exchanger","volume"], "SciPy · Numerical integration"),
+    **dict.fromkeys(["residence","delay","maxwell"], "SciPy · Differential equations"),
+    "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
+    "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
+    "polymer":"NumPy · Functional group balance", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares"
 }
 benchmarks = {}
 for key, cases in fixtures["study"]:

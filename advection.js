@@ -74,13 +74,61 @@ const transportField=(()=>{
       <use href="#${id}" stroke="${color}" stroke-width="2.25" stroke-opacity=".97"/>
       </g>`;
   }
-  let points=[],model,path,beads,seed=71,arrows=false;
+  // A swarm is one drawing's tracer particles. The lab diagram owns one; other
+  // drawings (the landing catalog) make their own so each keeps moving.
+  function swarm(){
+    let points=[],model=null,path=null,beads=[],seed=71;
+    const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
+    function bind(host,next){
+      if(!next){model=null;return}
+      if(!model||next.id!==model.id){
+        seed=71;
+        points=Array.from({length:next.id==="tank"?114:72},()=>[.035+.93*random(),.055+.89*random(),random()*7]);
+      }
+      model=next;
+      path=host.querySelector("[data-tracks]");
+      beads=host.querySelectorAll("[data-solute]");
+    }
+    function step(dt,vectorsOn=false){
+      if(!model||!path)return;
+      const {id,box:[X,Y,W,H],inlet,sample,fast}=model;
+      if(H<2){path.setAttribute("d","");return}
+      const step=dt*fast, count=Math.max(1,Math.ceil(step/.08));
+      let d="";
+      const bound=x=>Math.min(1,Math.max(0,x)),f=x=>x.toFixed(2);
+      if(!vectorsOn)for(const p of points){
+        for(let i=0;dt&&i<count;i++){
+          advance(p,step/count,model);
+          if(p[0]>1||p[0]<0||p[1]>1||p[1]<0){
+            [p[0],p[1]]=inlet?inlet((random()+random())/2):[random(),random()];
+          }
+        }
+        // Refresh seeds throughout quiescent regions as well as at inflows.
+        p[2]+=dt;
+        if(p[2]>=8){p[0]=.03+.94*random();p[1]=.04+.92*random();p[2]=0}
+        const [u,v]=sample(p[0],p[1]);
+        const tail=Math.min(fast*.14,13/(Math.hypot(u*W,v*H)||1));
+        d+=`M${f(X+W*bound(p[0]-tail*u))} ${f(Y+H*bound(p[1]-tail*v))}L${f(X+W*p[0])} ${f(Y+H*p[1])}`;
+      }
+      if(!vectorsOn)path.setAttribute("d",d);
+      if(id==="membrane")beads.forEach((el,i)=>{
+        const y=(+el.getAttribute("cy")-Y)/H;
+        // Fully rejected solute: use axial speed only; no wall passage.
+        const x=(el.xPos??(i+.35)/beads.length);
+        el.xPos=(x+step*sample(x,y)[0]+1)%1;
+        el.setAttribute("transform",`translate(${f(X+W*el.xPos)} 0)`);
+      });
+    }
+    return {bind,step,get model(){return model},get path(){return path}};
+  }
+  const lab=swarm();
+  let arrows=false;
   function vectors(visible){
     arrows=visible;
-    if(model&&path)draw(0);
+    if(lab.model&&lab.path)draw(0);
   }
   function vectorPlot(){
-    const {box:[X,Y,W,H],sample}=model, cols=Math.round(W/19), rows=Math.max(2,Math.round(H/19));
+    const {box:[X,Y,W,H],sample}=lab.model, cols=Math.round(W/19), rows=Math.max(2,Math.round(H/19));
     const arrows=[];
     let max=0;
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
@@ -98,20 +146,7 @@ const transportField=(()=>{
       return `M${tip(-l,0)}L${tip(l,0)}M${tip(l-cap,cap*.72)}L${tip(l,0)}L${tip(l-cap,-cap*.72)}`;
     }).join("");
   }
-  function random(){
-    seed=(1664525*seed+1013904223)>>>0;
-    return seed/4294967296;
-  }
-  function bind(host,next){
-    if(!next){model=null;return}
-    if(!model||next.id!==model.id){
-      seed=71;
-      points=Array.from({length:next.id==="tank"?114:72},()=>[.035+.93*random(),.055+.89*random(),random()*7]);
-    }
-    model=next;
-    path=host.querySelector("[data-tracks]");
-    beads=host.querySelectorAll("[data-solute]");
-  }
+  const bind=(host,next)=>lab.bind(host,next);
   // Midpoint integration, subdivided independently of screen refresh rate.
   function advance(p,dt,m){
     const [u,v]=m.sample(p[0],p[1]);
@@ -120,38 +155,14 @@ const transportField=(()=>{
     p[1]+=dt*b;
   }
   function draw(dt){
+    const model=lab.model,path=lab.path;
     if(!model||!path)return;
-    const {id,box:[X,Y,W,H],inlet,sample,fast}=model;
-    if(H<2){path.setAttribute("d","");return}
-    const vectorsOn=arrows&&id!=="drain"&&id!=="mixer";
+    const vectorsOn=arrows&&model.id!=="drain"&&model.id!=="mixer"&&model.box[3]>=2;
     if(vectorsOn&&!dt)path.setAttribute("d",vectorPlot());
-    const step=dt*fast, count=Math.max(1,Math.ceil(step/.08));
-    let d="";
-    const bound=x=>Math.min(1,Math.max(0,x)),f=x=>x.toFixed(2);
-    if(!vectorsOn)for(const p of points){
-      for(let i=0;dt&&i<count;i++){
-        advance(p,step/count,model);
-        if(p[0]>1||p[0]<0||p[1]>1||p[1]<0){
-          [p[0],p[1]]=inlet?inlet((random()+random())/2):[random(),random()];
-        }
-      }
-      // Refresh seeds throughout quiescent regions as well as at inflows.
-      p[2]+=dt;
-      if(p[2]>=8){p[0]=.03+.94*random();p[1]=.04+.92*random();p[2]=0}
-      const [u,v]=sample(p[0],p[1]);
-      const tail=Math.min(fast*.14,13/(Math.hypot(u*W,v*H)||1));
-      d+=`M${f(X+W*bound(p[0]-tail*u))} ${f(Y+H*bound(p[1]-tail*v))}L${f(X+W*p[0])} ${f(Y+H*p[1])}`;
-    }
-    if(!vectorsOn)path.setAttribute("d",d);
-    if(id==="membrane")beads.forEach((el,i)=>{
-      const y=(+el.getAttribute("cy")-Y)/H;
-      // Fully rejected solute: use axial speed only; no wall passage.
-      const x=(el.xPos??(i+.35)/beads.length);
-      el.xPos=(x+step*sample(x,y)[0]+1)%1;
-      el.setAttribute("transform",`translate(${f(X+W*el.xPos)} 0)`);
-    });
+    lab.step(dt,vectorsOn);
   }
   function download(){
+    const model=lab.model;
     if(!model)return;
     const {id,field,rise,params}=model;
     const rows=["x_fraction,depth_fraction,vx_widths_s,vy_depths_s,vy_relative_depths_s"];
@@ -201,5 +212,5 @@ const transportField=(()=>{
     dyes.set(key,url);
     return url;
   }
-  return {solve,bind,markup,draw,download,advance,vectors,pulse,dye};
+  return {solve,bind,markup,draw,download,advance,vectors,pulse,dye,swarm};
 })();

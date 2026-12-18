@@ -25,7 +25,7 @@ header{border-bottom:1px solid var(--grid);background:var(--paper)}
 .bar,main{width:min(1216px,92%);margin-inline:auto}
 .bar,.brand,nav,.heading,.textbtn,.transport,#legend,#legend span{display:flex;align-items:center}
 .bar,.heading{justify-content:space-between;gap:16px}
-.brand{font:600 21px/1.1 var(--sans);letter-spacing:-.03em;gap:12px}
+.brand{font:600 21px/1.1 var(--sans);letter-spacing:-.03em;gap:12px;min-height:44px;color:var(--ink);text-decoration:none}
 .brand svg{width:28px;color:var(--ink)}
 nav{gap:8px;align-self:stretch}
 nav a{display:grid;place-items:center;font-weight:500;font-size:15px;min-height:66px;color:var(--quiet);text-decoration:none;border-bottom:2px solid transparent;padding:4px 12px 0}
@@ -38,6 +38,7 @@ h1,h2,p,dl,dd{margin:0}
 h1,h2{line-height:1.25;text-wrap:balance;min-width:0}
 h1{font-size:32px;font-weight:400;letter-spacing:-.03em}
 h2{font-size:18px;font-weight:600;letter-spacing:-.35px}
+.intro h1{flex:none}
 .intro p{color:var(--quiet)}
 .workbench{display:grid;grid-template-columns:minmax(0,2.12fr) minmax(290px,1fr);column-gap:40px;grid-template-areas:"rig inputs" "plot inputs";align-items:start}
 @media(min-width:821px){.workbench{grid-template-rows:auto 1fr}}
@@ -97,8 +98,8 @@ dd small{font:500 14px var(--sans);letter-spacing:0}
 .reading{font:600 15px var(--digits);text-decoration:underline dotted;text-underline-offset:5px;text-decoration-thickness:1px;text-align:end;min-width:44px}
 .parameter p{margin-top:8px;font-size:14px;color:var(--quiet);line-height:1.35}
 input[type=range]{--pos:0%;display:block;margin:0;width:100%;min-width:0;height:44px;appearance:none;background:transparent;padding:0;accent-color:var(--blue)}
-input[type=range]:focus-visible{outline-offset:0;border-radius:8px}
-input::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--blue) var(--pos),var(--grid) var(--pos))}
+input[type=range]:focus-visible{outline-offset:0}
+input::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--blue) var(--pos),var(--grid) var(--pos))}
 input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8px;border:3px solid var(--blue);border-radius:50%;background:var(--paper)}
 input::-moz-range-track{height:4px;background:var(--grid)}
 input::-moz-range-progress{height:4px;background:var(--blue)}
@@ -136,7 +137,7 @@ input::-moz-range-thumb{width:14px;height:14px;border:3px solid var(--blue);bord
 .amountLine,.actions{display:flex;align-items:center;gap:12px}
 .amountLine{margin-block:16px 8px}
 #amount{font:500 20px var(--digits);cursor:text;min-width:0;flex:1;border:1px solid var(--quiet);border-radius:0;color:inherit;background:inherit;padding:8px 12px;min-height:48px}
-#amount:focus{outline:2px solid var(--ink);outline-offset:1px}
+#amount:focus{outline:3px solid var(--ink);outline-offset:1px}
 #amount[aria-invalid=true]{border-color:var(--orange);outline-color:var(--orange)}
 #limits,#issue{font-size:14px;color:var(--quiet)}
 #limits{white-space:pre-line}
@@ -215,3 +216,4 @@ h2{font-size:17px}.transport{gap:12px}#play{min-width:96px}
 nav a,#save{scroll-margin-top:100px}
 button:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 #theory a{display:inline-block}
+@media(max-width:400px){.navlong{display:none}}

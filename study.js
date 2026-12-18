@@ -16,16 +16,16 @@ const study = (()=>{
     atkins5:"Atkins & de Paula, Physical Chemistry 9판 5.6절",
     friction:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 3.4절 · Fanning 기준",
     fogler:"Fogler, Essentials of Chemical Reaction Engineering 국제판(2011) 2.4·2.5절",
-    fick:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 14.1.3절 · 총 몰농도 일정",
-    catalyst:"Levenspiel, 화학반응공학 3판 18.3절 · 구형 φ = 3M, 평판 φ = M",
+    fick:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 14.1.3절 · total molar concentration 일정",
+    catalyst:"Levenspiel, Chemical Reaction Engineering 3판 18.3절 · sphere φ = 3M, slab φ = M",
     polymer:"Young & Lovell, 고분자과학 3판 3.2.3.1절",
-    rtd:"Levenspiel, 화학반응공학 3판 16.1절 · 완전혼합 모형",
+    rtd:"Levenspiel, Chemical Reaction Engineering 3판 16.1절 · ideal mixing 모형",
     seborg7:"Seborg 외, Process Dynamics and Control 4판 7.2절",
     seborg1:"Seborg 외, Process Dynamics and Control 4판 7.1절 · 원점 회귀로 단순화",
     maxwell:"Rosen, Fundamental Principles of Polymeric Materials 2판 18.2A절 · 전단식을 일축 변형으로 바꾼 예",
     nernst:'<a href="https://openstax.org/books/chemistry-2e/pages/17-4-potential-free-energy-and-equilibrium" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 17.4절</a>',
     faraday:'<a href="https://openstax.org/books/chemistry-2e/pages/17-7-electrolysis" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 17.7절</a>',
-    capacity:"설계 응용 · 단계별 정상상태 수지에서 유도한 처리량 상한"
+    capacity:"설계 응용 · 단계별 steady state balance에서 유도한 throughput 상한"
   };
   const byId=id=>document.getElementById(id),drafts=new Map();
   const number=x=>String(Math.abs(x)<1e-12?0:Number(x.toPrecision(4)));
@@ -128,7 +128,7 @@ const study = (()=>{
     byId("values").setAttribute("aria-busy","true");
     motion.move(params,paint,instant);
   }
-  const years=["","물질수지와 에너지","전달 현상과 반응 속도","분리와 반응기 설계","공정 응답과 설계 판단"];
+  const years=["","Mass balance와 energy","Transport phenomena와 reaction rate","Separation과 reactor 설계","Process response와 설계 판단"];
   const modes=["기본","응용"];
   const stage=(l,i)=>drafts.get(l.id)?.attempts[i].status;
   function open(id){
@@ -155,9 +155,9 @@ const study = (()=>{
       </aside>
       <div class="lesson">
         <div class="problem">
-          <p>${l.year}학년 · ${years[l.year]}　/　${l.course}</p>
           <h1 id="studyTitle" tabindex="-1">${l.title}</h1>
-          <p>${l.ask}</p>
+          <p class="ask">${l.ask}</p>
+          <p class="meta">${l.year}학년 · ${years[l.year]}　/　${l.course}</p>
         </div>
         <div class="visual">
           <div class="presets" role="group" aria-label="두 조건을 번갈아 적용해 비교하기">
@@ -200,8 +200,8 @@ const study = (()=>{
           <section><h2>적용 조건과 한계</h2><p>${l.limit}</p></section></div>
           <p class="book">참고　${books[l.book]}</p>
           <p class="book">숫자는 연습용이며 그림은 원리를 보여 주는 모식도입니다.</p>
-          <div class="more"><a href="#${l.lab}">${{tank:"수위 제어",reactor:"반응기",membrane:"막 여과"}[l.lab]} 실험 열기</a>
-          ${next?link(next,"다음 실습　"+next.title+" →"):link(lessons[0],"첫 실습으로 돌아가기")}</div>
+          <div class="more"><a href="#${l.lab}">${{tank:"Level control",reactor:"Reactor",membrane:"Membrane filtration"}[l.lab]} 실험 열기</a>
+          ${next?link(next,"다음 실습　"+next.title):link(lessons[0],"첫 실습으로 돌아가기")}</div>
         </div>
       </div>`;
     const presets=document.querySelectorAll(".presets button"),tabs=document.querySelectorAll(".modes button");
@@ -237,7 +237,7 @@ const study = (()=>{
       };
       tabs.forEach((tab,j)=>{
         tab.setAttribute("aria-pressed",String(state.mode===j));
-        tab.textContent=modes[j]+(stage(l,j)==="right"?" ✓":"");
+        tab.innerHTML=modes[j]+(stage(l,j)==="right"?'<svg class="tick" viewBox="0 0 12 12" role="img" aria-label="완료"><path d="M2 6.5l3 3 5-6.5"/></svg>':"");
       });
     }
     function feedback(){

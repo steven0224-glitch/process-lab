@@ -43,15 +43,15 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   switch(type){
   case "separator": case "flash": case "paths":{
     const split=type==="separator",flash=type==="flash",flow=split?u/b:flash?u/100:u/w;
-    const input=split?b+" kg/h":flash?"원료 1 mol":"기질 "+b+" M";
-    const up=split?"A 90%":flash?"증기":"SN2",down=split?"A 10%":flash?"액체":"SN1";
+    const input=split?b+" kg/h":flash?"Feed 1 mol":"Substrate "+b+" M";
+    const up=split?"A 90%":flash?"Vapor":"SN2",down=split?"A 10%":flash?"Liquid":"SN1";
     const top=split?fmt(u)+" kg/h":flash?pct(u):fmt(u)+" mmol/(L·s)";
     const bottom=split?fmt(v)+" kg/h":flash?pct(100-u):fmt(v)+" mmol/(L·s)";
     const internals=flash?many(12,i=>{
       const y=68+13*Math.floor(i/4);
       return dot(236+20*(i%4),y,3,blue,(141-86*(1-flow)-y-3)/6);
     }):many(3,i=>`<path d="M216 ${81+i*19}h98" stroke="${trim}" stroke-width="3" stroke-dasharray="7 3"/>`);
-    return pipe(27,97,182)+stream("feed","M29 97H201",6)+flange(179,97,.9)+arrow(128,97,151,97)+label(106,74,input)+label(106,135,split?"A "+a+"%":flash?"A "+b+"%":"친핵체 "+a+" M",blue)+
+    return pipe(27,97,182)+stream("feed","M29 97H201",6)+flange(179,97,.9)+arrow(128,97,151,97)+label(106,74,input)+label(106,135,split?"A "+a+"%":flash?"A "+b+"%":"Nucleophile "+a+" M",blue)+
       many(2,i=>{
         const q=i?1-flow:flow,y=i?143:51,color=i?red:blue;
         return pipe(318,y,230)+(q>0?stream(i?"bottom":"top",`M329 ${y}H543`,6,color):"")+flange(351,y,.9)+(q>0?arrow(518,y,536,y,color,2+6*q):"")+label(448,y-18,i?down:up,color)+label(448,y+32,i?bottom:top,color);
@@ -59,16 +59,16 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
         stream("feed","M212 96H249",4,"#179ed0",20,.26)+
         (flow>0?stream("top","M249 96Q287 96 305 60",4,"#087cbf",13,.18):"")+
         (flow<1?stream("bottom","M249 96Q283 96 305 134",4,"#e07d33",7,.18):""))+
-      (flash?"":label(265,26,split?"분리기":"반응기"));
+      (flash?"":label(265,26,split?"Separator":"Reactor"));
   }
   case "loop":return run("M31 74H545M395 78V146H114V74M395 146H548",14)+
     stream("feed","M31 74H114",6)+stream("combined","M114 74H395",6,"#1176b7",22)+
     stream("product","M395 74H543",6)+stream("recycle","M395 78V146H114V74",6,red)+
     stream("purge","M395 146H545",6)+arrow(135,74,149,74)+dot(114,74,6,trim)+flange(164,74,.87)+flange(321,74,.87)+flange(448,74,.85)+
-    cover(179,42,122,66)+cover(345,42,98,66)+label(240,82,"반응기")+label(394,82,"분리기")+
-    label(92,45,"새 원료 100")+arrow(524,74,540,74)+label(503,45,"생성물")+
-    arrow(162,146,147,146,red)+label(252,132,"재순환 "+fmt(v-100),red)+arrow(533,146,545,146)+label(488,130,"퍼지 "+fmt(w),blue)+
-    dot(395,146,6,trim)+label(278,185,"유량 (mol/h)");
+    cover(179,42,122,66)+cover(345,42,98,66)+label(240,82,"Reactor")+label(394,82,"Separator")+
+    label(92,45,"Fresh feed 100")+arrow(524,74,540,74)+label(503,45,"Product")+
+    arrow(162,146,147,146,red)+label(252,132,"Recycle "+fmt(v-100),red)+arrow(533,146,545,146)+label(488,130,"Purge "+fmt(w),blue)+
+    dot(395,146,6,trim)+label(278,185,"Flow rate (mol/h)");
   case "gas": case "vapor":{
     const gas=type==="gas";
     const beads=many(30,i=>{
@@ -77,7 +77,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
         dot(x,y,3,`hsl(${32-(a+15)*.25} 85% 45%)`,u/8-i));
     });
     return tank(290,gas?0:.39,beads,false)+gauge(290,19,gas?w/350:Math.min(1,u/200),.92)+
-      label(109,85,gas?"A "+a+"%":"포화증기압",blue)+label(109,116,fmt(u)+" kPa",blue)+label(466,85,gas?"B "+fmt(100-a)+"%":"외부 압력",red)+label(466,116,fmt(v)+" kPa",red)+
+      label(109,85,gas?"A "+a+"%":"Vapor pressure",blue)+label(109,116,fmt(u)+" kPa",blue)+label(466,85,gas?"B "+fmt(100-a)+"%":"External pressure",red)+label(466,116,fmt(v)+" kPa",red)+
       label(290,182,gas?b+" K · "+c+" L":a+" °C");
   }
   case "piston":{
@@ -86,8 +86,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       many(13,i=>drift("inside",i,dot(224+11*i,y+14+(142-y)*((7*i)%13)/13,2.7,"#d2f6ff")))+
       rect(277,8,26,y-5,steel)+rect(208,y-9,164,18,rim)+path(`M213 ${y}h154`,dark,3)+
       rect(200,33,14,129,steel)+rect(366,33,14,129,steel)+rail(196,31,188)+rail(196,156,188)+
-      label(100,84,"열 "+b+" kJ",red)+(b?arrow(b>0?32:189,115,b>0?189:32,115,red):"")+
-      label(480,84,"일 "+a+" kJ",blue)+(a?arrow(a>0?391:546,115,a>0?546:391,115):"");
+      label(100,84,"Heat "+b+" kJ",red)+(b?arrow(b>0?32:189,115,b>0?189:32,115,red):"")+
+      label(480,84,"Work "+a+" kJ",blue)+(a?arrow(a>0?391:546,115,a>0?546:391,115):"");
   }
   case "wall":{
     const x=220,end=x+2*a;
@@ -95,7 +95,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       (a?rect(x,55,end-x,80,bg)+rect(x,55,end-x,80,"url(#m-weave)",dark):"")+
       path(`M104 62L${x} ${62+(80-v)}L${end} 122`,red,4)+dot(x,62+(80-v),5,red)+
       label(106,36,"80 °C",red)+label(end,36,"20 °C",blue)+
-      label(240,173,"경계 온도 "+fmt(v)+" °C")+arrow(end+10,94,528,94,red,2+u/130)+label(471,133,"열 이동");
+      label(240,173,"Interface "+fmt(v)+" °C")+arrow(end+10,94,528,94,red,2+u/130)+label(471,133,"Heat flow");
   }
   case "counter":{
     const ex=transferField.exchanger(a,b,c,d??2);
@@ -112,8 +112,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const coldW=ex.valid?Math.min(6.5,2.2+.55*ex.cc):3;
     const subC='<tspan dy="3" font-size="74%">c</tspan><tspan dy="-3"> </tspan>';
     const header=ex.valid
-      ? `${par?"병류":"역류"} · Cₕ ${fmt(ex.ch)} · C${subC}${fmt(ex.cc)} kW/K`
-      : `${par?"병류":"역류"} · 성립 불가`;
+      ? `${par?"Co-current":"Counter-current"} · Cₕ ${fmt(ex.ch)} · C${subC}${fmt(ex.cc)} kW/K`
+      : `${par?"Co-current":"Counter-current"} · 성립 불가`;
     let profile="";
     if(ex.valid){
       const pad=Math.max(4,.12*(ex.tMax-ex.tMin));
@@ -135,10 +135,10 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
         `<text x="108" y="${lc0.toFixed(1)}" fill="${blue}" text-anchor="end" font-size="13">T${subC}${fmt(ex.tc[0])} °C</text>`+
         `<text x="472" y="${lh1.toFixed(1)}" fill="${red}" text-anchor="start" font-size="13">Tₕ ${fmt(ex.th.at(-1))} °C</text>`+
         `<text x="472" y="${lc1.toFixed(1)}" fill="${blue}" text-anchor="start" font-size="13">T${subC}${fmt(ex.tc.at(-1))} °C</text>`+
-        `<text x="290" y="190" fill="var(--quiet)" text-anchor="middle" font-size="13">길이 방향 온도 분포 (저온 입구 ${ex.tcIn} °C 가정) · Q̇ = ${fmt(u)} kW</text>`;
+        `<text x="290" y="190" fill="var(--quiet)" text-anchor="middle" font-size="13">길이 방향 temperature profile (cold inlet ${ex.tcIn} °C 가정) · Q̇ = ${fmt(u)} kW</text>`;
     }else{
       profile=`<rect x="116" y="108" width="348" height="64" rx="4" fill="#fff6f0" stroke="${red}" stroke-width="1.6" stroke-dasharray="5 3"/>`+
-        `<text x="290" y="136" fill="${red}" text-anchor="middle" font-size="14">${par?"병류":"역류"} 유동 성립 불가 · ${ex.reason}</text>`+
+        `<text x="290" y="136" fill="${red}" text-anchor="middle" font-size="14">${par?"Co-current":"Counter-current"} flow 성립 불가 · ${ex.reason}</text>`+
         `<text x="290" y="158" fill="${ink}" text-anchor="middle" font-size="13">ΔTₗₘ과 Q̇ = ${fmt(u)} kW 계산은 그대로 유지됩니다</text>`;
     }
     return `<defs>${tint("hotTube",warm,ex.valid?ex.th:null)}${tint("coldTube",cool,ex.valid?ex.tc:null)}</defs>`+
@@ -167,9 +167,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const inner=transportField.markup("#ecfcff","studyTracks");
     return pipe(345,129,171)+stream(drain?"out":"feed","M349 129H514",6)+flange(384,129,.93)+(!drain||u>0?arrow(495,129,510,129):"")+
       tank(288,drain?u/3:1,dye+inner+mixing)+
-      (drain?label(112,89,"수위 "+fmt(u)+" m",blue)+label(111,122,a+" s")+label(452,103,"지름 "+b+" mm"):
-      pipe(50,84,176)+stream("feed","M51 84H222",6)+flange(197,84,.92)+arrow(156,84,172,84)+label(123,59,"유입")+
-      label(455,78,"이상 혼합 "+pct(u),blue)+label(455,102,"단면 계산 "+pct(100*transportField.pulse(a/b)),dyeInk)+part("drive",288,31,.78));
+      (drain?label(112,89,"Level "+fmt(u)+" m",blue)+label(111,122,a+" s")+label(452,103,"Diameter "+b+" mm"):
+      pipe(50,84,176)+stream("feed","M51 84H222",6)+flange(197,84,.92)+arrow(156,84,172,84)+label(123,59,"Inflow")+
+      label(455,78,"Ideal mixing "+pct(u),blue)+label(455,102,"Cross-section "+pct(100*transportField.pulse(a/b)),dyeInk)+part("drive",288,31,.78));
   }
   case "grid":return many(3,i=>cover(55+163*i,70,144,64)+label(127+163*i,108,fmt(i===1?w:u),i===1&&w<0?red:ink)+label(127+163*i,54,["왼쪽","가운데","오른쪽"][i]))+
     label(290,166,u<=.5?"안정 범위  r ≤ 0.5":"불안정  r > 0.5",u<=.5?blue:red);
@@ -183,7 +183,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       ${stream("feed","M-45 4Q-7 17 7-9T43-17",6,"#3bcbff",31,.4)}
       <g data-stream="rotor" data-kind="rotor">${blades}</g>${dot(0,0,12,steel)}${bolt(0,0,1.4)}</g>`+
       gauge(354,48,a/6,1.08)+arrow(135,98,151,98)+arrow(519,78,535,78)+
-      label(103,71,b+" m³/h")+label(466,53,"+"+a+" bar")+label(280,186,"효율 "+c+"%",blue);
+      label(103,71,b+" m³/h")+label(466,53,"+"+a+" bar")+label(280,186,"Efficiency "+c+"%",blue);
   }
   case "osmosis":case "diffusion":{
     const osm=type==="osmosis",flow=osm?w:u;
@@ -191,13 +191,13 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       rect(286,59,8,74,"url(#m-weave)",trim,1)+
       dots(105,68,a*.4,"url(#m-bead)",8)+dots(338,68,osm?0:.4*b,red,8)+title(osm?"진한 쪽":"왼쪽 "+a,osm?"묽은 쪽":"오른쪽 "+b)+
       many(3,i=>stream("transfer",`M236 ${78+i*18}H335`,4,flow>0?blue:red,i*21,.04))+
-      (Math.abs(flow)>1e-10?arrow(flow>0?194:386,171,flow>0?386:194,171,flow>0?blue:red,4):label(290,177,"순이동 없음"));
+      (Math.abs(flow)>1e-10?arrow(flow>0?194:386,171,flow>0?386:194,171,flow>0?blue:red,4):label(290,177,"Net transfer 없음"));
   }
 
-  case "saturation":return title("경쟁 저해","무저해")+many(2,j=>many(10,i=>{
+  case "saturation":return title("Competitive inhibition","Uninhibited")+many(2,j=>many(10,i=>{
     const x=54+224*j+(i%5)*48,y=78+50*Math.floor(i/5);
     return path(`M${x-16} ${y-8}v17q16 17 32 0v-17`,ink,3,ice)+dot(x,y,8,j?red:blue,10*(j?v:u)/12-i);
-  }))+label(290,182,"속도 / 한계 속도 · 10칸 근사");
+  }))+label(290,182,"Rate / max rate · 10칸 근사");
   case "pipe":{
     const prof=transferField.solvePipe(a,b);
     const x0=88,cy=95,halfH=33,kx=370;
@@ -220,18 +220,18 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       `<text x="${xAvg}" y="52" fill="${red}" text-anchor="middle" font-size="13">ū</text>`+
       vecs+
       path("M76 55V35h268v20",ink,1)+label(210,26,b+" m")+label(446,26,"Re "+fmt(prof.re),blue)+
-      label(290,162,"중심 "+fmt(prof.uMax)+" · 평균 "+fmt(a)+" m/s",blue)+
+      label(290,162,"Centerline "+fmt(prof.uMax)+" · Mean "+fmt(a)+" m/s",blue)+
       label(290,187,"두 식 모두 "+fmt(u)+" Pa");
   }
   case "area":{
     const h=x=>136-93*(1-a/100)/(1-x);
-    return title("완전혼합형","관형")+many(2,i=>{
+    return title("CSTR","PFR")+many(2,i=>{
       const x=44+i*260,l=226*a/100;
       return path(`M${x} 44V136H${x+226}`)+path(`M${x} 136 `+many(31,j=>`L${x+l*j/30} ${i?h(a*j/3000):43} `)+`V136Z`,i?red:blue,2,i?"#f6dfd2":ice)+
       label(x+115,168,fmt(i?v:u)+" L",i?red:blue);
     });
   }
-  case "pellet":return title("구형","평판")+many(2,i=>many(11,j=>{
+  case "pellet":return title("Sphere","Slab")+many(2,i=>many(11,j=>{
     const x=i?448:132,r=56-5*j,z=r/56,q=a===0?1:i?Math.cosh(z*a)/Math.cosh(a):Math.sinh(z*a)/(z*Math.sinh(a));
     const fill=`rgb(${Math.round(245-215*q)} ${Math.round(248-147*q)} ${Math.round(249-46*q)})`;
     return i?rect(x-r,52,2*r,108,fill,"none",0):dot(x,106,r,fill);
@@ -239,14 +239,14 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const depth=46/(1+a*.22),y=70+14*i;
     return `<g transform="rotate(${i*60} 132 106)">${stream("inward",`M79 106h${depth}`,3,"#7ad8ff",11*i,0)}</g>`+
       stream("inward",`M395 ${y}h${depth}M501 ${y}h-${depth}`,3,"#7ad8ff",17*i,0);
-  })+label(290,110,"φ = "+a)+label(290,187,"진할수록 높은 농도");
+  })+label(290,110,"φ = "+a)+label(290,187,"진할수록 높은 concentration");
   case "chain":return title("실제 비율","완전 균형")+many(2,i=>{
     const x=i?335:18,l=Math.log(i?v:u)/Math.log(200)*209;
     return path(`M${x} 95h220`,"var(--grid)",3)+path(`M${x} 95h${l}`,i?red:blue,5)+many(Math.ceil(l/17)+1,j=>dot(x+j*17,95,7,i?red:blue,1+l/17-j))+label(x+111,142,fmt(i?v:u));
-  })+label(290,184,"사슬 길이 · 로그 눈금");
+  })+label(290,184,"Chain length · 로그 눈금");
   case "delay":return label(290,30,"입력부터 지난 시간 "+a+" s")+
     path("M42 95H538",ink,2)+path(`M42 95h${b*4}`,red,6)+path(`M${42+b*4} 95h${c*4}`,blue,6)+
-    dot(42+a*4,95,10)+label(122,142,"지연 "+b+" s",red)+label(438,142,"시정수 "+c+" s",blue)+label(290,183,a<=b?"응답 대기":"진행률 "+pct(u));
+    dot(42+a*4,95,10)+label(122,142,"Dead time "+b+" s",red)+label(438,142,"Time constant "+c+" s",blue)+label(290,183,a<=b?"Response 대기":"진행률 "+pct(u));
   case "fit":return path("M106 24v128h365")+path(`M106 152l355 -${8*b*4}`,red,3)+path(`M106 152l355 -${8*u*4}`,blue,3,"none",'stroke-dasharray="7 4"')+
     many(4,i=>dot(106+355*(i+1)/4,152-8*[2,4,6,a][i],6,ink)+label(106+355*(i+1)/4,184,(i+1)+" V"))+label(75,35,"cm")+label(192,35,"최적",blue)+label(310,35,"내 직선",red);
   case "spring":{
@@ -257,7 +257,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path(coil,dark,6)+path(coil,"#61acde",3)+rect(313,58,108,72,steel)+rect(321,65,91,58,ice)+
       stream("oil",`M${x+93} 82Q${x+93} 66 ${x+102} 66T${x+110} 82M${x+93} 106Q${x+93} 122 ${x+102} 122T${x+110} 106`,3,"#068bc6",8,.06)+
       rect(x,90,102,8,rim)+rect(x+98,69,10,50,"url(#m-amber)")+rail(309,54,117,10)+rail(309,124,117,10)+
-      label(163,37,"스프링",blue)+label(392,37,"대시폿",red)+label(290,174,"변형률 1% 고정");
+      label(163,37,"Spring",blue)+label(392,37,"Dashpot",red)+label(290,174,"Strain 1% 고정");
   }
   case "cell":case "charge":{
     const cell=(x,i)=>shadow(x,166,103)+rect(x-75,74,150,88,"url(#m-panel)",dark,10)+rect(x-67,95,134,59,ice,trim,4)+
@@ -273,9 +273,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return shadow(290,150,271,9)+run("M26 94H554",16)+stream("first","M168 94H223",6)+stream("second","M352 94H408",6)+many(3,i=>{
       const x=34+i*184,slow=line&&q[i]===u,color=slow?red:blue,h=17*q[i]/max;
       return foot(x+18,131)+foot(x+120,131)+cover(x,49,140,86)+rect(x+12,59,116,65,bg,trim,2)+rect(x+14,121-h,112,h,slow?"#f1b193":ice,"none")+
-        path(`M${x+14} ${121-h}h112`,color,2)+label(x+70,33,(i+1)+"단계"+(slow?" · 병목":""),color)+label(x+70,92,fmt(q[i])+(line?" 개/h":" g"),dark)+
+        path(`M${x+14} ${121-h}h112`,color,2)+label(x+70,33,(i+1)+"단계"+(slow?" · Bottleneck":""),color)+label(x+70,92,fmt(q[i])+(line?" 개/h":" g"),dark)+
         dot(x+9,49,5,slow?red:trim)+(i<2?arrow(x+150,94,x+176,94):"");
-    })+label(290,178,line?"최대 "+fmt(u)+" 개/h":"누적 회수율 "+pct(u),blue);
+    })+label(290,178,line?"최대 "+fmt(u)+" 개/h":"Cumulative recovery "+pct(u),blue);
   }
   default: throw Error("Unknown diagram "+type);
   }

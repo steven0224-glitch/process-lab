@@ -1,6 +1,6 @@
 # Process Lab
 
-화학공학을 공부하는 학생을 위한 한국어 가상 실험실입니다. 수위 제어, 반응기, 막 여과 실험과 학년별 계산 실습 27개를 브라우저에서 실행합니다. 외부 서버와 계정은 필요 없습니다.
+화학공학을 공부하는 학생을 위한 한국어 가상 실험실입니다. Level control, reactor, membrane filtration 실험과 학년별 계산 실습 27개를 브라우저에서 실행합니다. 외부 서버와 계정은 필요 없습니다. 화면의 공학 용어는 영어로 씁니다.
 
 ## 시작하기
 
@@ -8,20 +8,20 @@ GitHub에서 **Code → Download ZIP**을 선택하고 압축을 푼 뒤 폴더�
 
 슬라이더를 움직이면 수치와 장치 그림, 그래프가 함께 바뀝니다. 전환 중에 기준을 고정하거나 CSV를 저장하면 마지막으로 선택한 조건을 사용합니다. 운영체제에서 동작 줄이기를 켜면 중간 과정 없이 결과를 바로 표시합니다.
 
-장치 아래 **흐름 멈춤**을 누르면 입자 움직임만 멈춥니다. **흐름 재생**으로 다시 볼 수 있습니다. 수위 실험에서는 시간 재생과 별도로, 선택한 시점의 유입·배수·넘침을 보여 줍니다. 반응기에서 파란 바탕의 농도는 남은 반응물 A의 비율을, 입자의 색은 온도를 나타냅니다. 막 여과에서는 용질이 위쪽에 남고 물만 아래쪽으로 빠집니다.
+장치 아래 **Flow 멈춤**을 누르면 particle 움직임만 멈춥니다. **Flow 재생**으로 다시 볼 수 있습니다. Level control 실험에서는 시간 재생과 별도로, 선택한 시점의 inflow·drain flow·overflow를 보여 줍니다. Reactor에서 파란 바탕의 concentration은 남은 reactant A의 비율을, particle의 색은 temperature를 나타냅니다. Membrane filtration에서는 solute가 위쪽에 남고 물만 아래쪽으로 빠집니다.
 
-탱크, 완전혼합형 반응기와 막 위 유로에서 **속도 벡터**를 켜면 입자 궤적 대신 방향과 상대 속도를 볼 수 있습니다. 화살표 길이는 각 화면에서 가장 빠른 표본에 대한 속도 비율의 제곱근에 비례합니다. 다른 조건끼리 비교할 때는 **계산식과 가정 → 단면의 유동 계산 → 속도장 CSV 저장**으로 수치를 확인하세요. 관형 반응기는 이상 플러그 흐름으로 계산하며 완전혼합형의 속도장만 CSV에 담깁니다.
+Tank, CSTR과 membrane 위 flow channel에서 **Vectors**를 켜면 particle 궤적 대신 방향과 상대 velocity를 볼 수 있습니다. 화살표 길이는 각 화면에서 가장 빠른 표본에 대한 velocity 비율의 제곱근에 비례합니다. 다른 조건끼리 비교할 때는 **계산식과 가정 → Cross-section의 flow 계산 → Velocity field CSV 저장**으로 수치를 확인하세요. PFR은 이상 plug flow로 계산하며 CSTR의 velocity field만 CSV에 담깁니다.
 
-2차원 정상 스토크스 방정식으로 점성 지배 흐름을 계산한 교육용 단면입니다. 탱크 수위는 별도의 시간 모델로 구합니다. 난류, 자유수면 파동, 실제 장치의 3차원 형상은 생략했습니다. 외부 배관 표시는 상대 유량을 나타냅니다. 열교환기는 주어진 양 끝 온도차에서 구한 국소 온도차로 색과 열 이동을 표시합니다. 열교환기의 유량 정보가 없으므로 화살표는 역류 방향만 보여 줍니다.
+2차원 steady Stokes equation으로 viscous-dominated flow를 계산한 교육용 cross-section입니다. Tank level은 별도의 시간 모델로 구합니다. Turbulence, free-surface wave, 실제 장치의 3차원 형상은 생략했습니다. 외부 배관 표시는 상대 flow rate를 나타냅니다. Heat exchanger는 주어진 양 끝 temperature difference에서 구한 local temperature difference로 색과 heat transfer를 표시합니다. Heat exchanger의 flow rate 정보가 없으므로 화살표는 counter-current 방향만 보여 줍니다.
 
-아래 네 화면은 장식용 흐름 대신 수치해석 결과로 움직입니다.
+아래 네 화면은 장식용 흐름 대신 numerical analysis 결과로 움직입니다.
 
-- 3학년 **체류시간이 퍼지는 이유**: 교반 단면 속도장에서 추적자 펄스의 이류와 확산을 풀어 분홍색 농도와 점선 누적 유출 곡선으로 보여 줍니다. 이상 CSTR 곡선과 겹쳐 보면 유입 흐름 일부가 출구로 곧장 빠지는 단락과 구석에 늦게 남는 정체를 확인할 수 있습니다. 평균 체류시간은 두 경우 모두 τ입니다.
-- 반응기 실험의 **층류 분포**: 그림 아래 흐름 막대에서 **층류 분포**를 고르면 관형 반응기를 포물선 속도 분포의 층류 반응기로 계산한 전환율이 그래프에 회색 점선으로 더해지고, 관을 세 층으로 나눠 중심은 빠르고 벽 근처는 느리게 흐르는 모습을 보여 줍니다.
-- 3학년 **관 마찰계수의 두 정의**: 원관 층류의 반경 방향 운동량 수지를 수치로 풀어, 입자가 반경별 유속으로 움직이고 중심 유속이 평균의 두 배인 포물선 분포를 함께 그립니다.
-- 1학년 **열교환기의 온도차**: 고온측 열용량 유량 입력과 역류·병류 전환을 더했습니다. 에너지 수지로 저온측 열용량 유량을 구하고, 저온측 입구 20 °C 가정에서 길이 방향 두 유체의 온도를 그립니다. 성립하지 않는 조합은 그림에서 이유를 알려 줍니다.
+- 3학년 **Residence time이 퍼지는 이유**: 교반 cross-section velocity field에서 tracer pulse의 advection과 diffusion을 풀어 분홍색 concentration과 점선 cumulative outflow 곡선으로 보여 줍니다. Ideal CSTR 곡선과 겹쳐 보면 inflow 일부가 outlet으로 곧장 빠지는 short-circuiting과 구석에 늦게 남는 dead zone을 확인할 수 있습니다. Mean residence time은 두 경우 모두 τ입니다.
+- Reactor 실험의 **LFR**: 그림 아래 선택 상자에서 **Laminar**를 고르면 PFR을 parabolic velocity profile의 laminar-flow reactor(LFR)로 계산한 conversion이 그래프에 회색 점선으로 더해지고, pipe를 세 층으로 나눠 중심은 빠르고 벽 근처는 느리게 흐르는 모습을 보여 줍니다.
+- 3학년 **Friction factor의 두 정의**: circular pipe laminar flow의 radial momentum balance를 수치로 풀어, particle이 반경별 velocity로 움직이고 centerline velocity가 mean velocity의 두 배인 parabolic profile을 함께 그립니다.
+- 1학년 **Heat exchanger의 temperature difference**: hot side heat capacity rate 입력과 counter-current·co-current 전환을 더했습니다. Energy balance로 cold side heat capacity rate를 구하고, cold inlet 20 °C 가정에서 길이 방향 두 fluid의 temperature를 그립니다. 성립하지 않는 조합은 그림에서 이유를 알려 줍니다.
 
-주소 없이 열면 **첫 화면**이 나옵니다. 교반 단면 그림 아래 **평균 시간**과 **평균의 3배**를 누르면 체류시간 실습의 두 조건으로 그림과 누적 유출 비율이 바뀝니다. **실험실 열기**는 `#tank`, **학년별 실습 27주제**는 `#study`, 머리글의 **처음**은 `#home`으로 갑니다. 첫 화면으로 가면 실험 재생이 멈추고, 돌아오면 입력값과 재생 위치가 남아 있습니다.
+주소 없이 열면 **첫 화면**이 나옵니다. **Plate I**의 **Reflux ratio R** 슬라이더를 움직이면 binary distillation column 단면과 McCabe–Thiele 선도가 함께 다시 그려지고 Rmin, theoretical stage, feed stage가 바뀝니다(α = 2.5, z = 0.50, xD = 0.95, xB = 0.05, q = 1, constant molar overflow). Tray나 McCabe–Thiele 계단을 누르면 같은 단의 액체·증기 조성이 나옵니다. 아래 장치 카탈로그의 세 그림은 실험실과 같은 Stokes 해로 장치 안 액체를 움직입니다. **실험실 열기**는 `#tank`, **학년별 실습 27주제**는 `#study`, 머리글 왼쪽 **Process Lab** 로고는 `#home`으로 갑니다. 첫 화면으로 가면 실험 재생이 멈추고, 돌아오면 입력값과 재생 위치가 남아 있습니다.
 
 **학년별 실습**에는 27개 주제와 기본·응용 문제 54개가 있습니다. 학년은 추천 순서입니다. 먼저 질문을 읽고 변화 방향을 예상한 뒤 그림 위에서 두 조건을 번갈아 선택하세요. 그래프 아래 **두 조건의 계산 결과와 해설**을 열면 두 기준 조건의 수치와 계산 도구를 확인할 수 있습니다. 슬라이더는 자유롭게 바꿀 수 있고, 비교표와 문제 조건은 고정됩니다.
 
@@ -29,41 +29,41 @@ GitHub에서 **Code → Download ZIP**을 선택하고 압축을 푼 뒤 폴더�
 
 | 권장 순서 | 실습 | 학습 내용 |
 | --- | ---: | --- |
-| 1학년 | 6 | 물질수지, 재순환, 기체 분압, 일의 부호, 열저항, 열교환기 |
-| 2학년 | 7 | 탱크 배수, 수치 안정성, 축동력, 포화증기압, 삼투압, 반응 경로, 경쟁 저해 |
-| 3학년 | 7 | 기액평형, 관 마찰, 반응기 설계, 확산, 촉매, 중합도, 체류시간 분포 |
-| 4학년 | 7 | 공정 응답, 최소제곱법, 점탄성, 전지 전위, 전하 수지, 다단 회수, 병목 |
+| 1학년 | 6 | mass balance, recycle, partial pressure, work의 부호, thermal resistance, heat exchanger |
+| 2학년 | 7 | tank 배수, 수치 안정성, shaft power, saturation vapor pressure, osmotic pressure, reaction pathway, competitive inhibition |
+| 3학년 | 7 | vapor-liquid equilibrium, pipe friction, reactor 설계, diffusion, catalyst, degree of polymerization, residence time distribution |
+| 4학년 | 7 | process response, least squares, viscoelasticity, cell potential, charge balance, 다단 recovery, bottleneck |
 
 각 주제 아래에서 **식을 세우는 법**, **적용 조건과 한계**, 참고 문헌을 확인할 수 있습니다. 실습의 수치와 도해는 학습용 예시입니다.
 
 ## 장치 실험 사용법
 
-- 실험 탭을 바꾸면 이전 조건, 계산식 펼침 여부, 재생 위치와 분해도 각도가 유지된다. 재생은 탭을 떠날 때 멈춘다. 초기화는 현재 실험만 대상으로 하며 브라우저를 새로 고치면 모든 조건이 기본값으로 돌아간다.
+- 실험 탭을 바꾸면 이전 조건, 계산식 펼침 여부, 재생 위치와 exploded view 각도가 유지된다. 재생은 탭을 떠날 때 멈춘다. 초기화는 현재 실험만 대상으로 하며 브라우저를 새로 고치면 모든 조건이 기본값으로 돌아간다.
 - 키보드로는 ‘실험 조건으로 이동’에서 Enter를 눌러 조건 제목으로 건너뛴다. Tab과 Shift+Tab으로 앞뒤로 이동하고 슬라이더에서 방향키로 한 단계씩 바꾼다.
-- 밑줄이 있는 숫자를 누르면 실험 조건과 수위 재생 시각을 직접 입력할 수 있다. 슬라이더의 범위와 간격을 공유하며 탱크의 시각은 0.2초 단위다. 재생은 입력 창을 열 때 멈춘다. 적용 또는 Enter로 확정하고, 취소 또는 Esc로 변경을 버린다.
-- ‘기준 고정’으로 실험마다 조건 한 벌을 기억한다. 결과 아래에 기준값과 변화량이 나온다. 숫자 입력 창에서도 바꾸려는 조건의 기준값과 단위를 볼 수 있다. 재생 시각은 두 조건이 공유한다. 탱크는 같은 재생 시각에서 비교하고, 반응기와 막 여과는 기준과 현재 각각 선택한 설계점에서 비교한다. 전환율 차이는 %p다. 반올림 전 값을 빼므로 표시된 값끼리 뺀 결과와 마지막 자리가 다를 수 있다.
-- 두 표시값은 다른데 변화량이 0으로 반올림되면 소수 셋째 자리까지 필요한 만큼 늘린다. 그래도 0이면 ‘소폭 증가’나 ‘소폭 감소’로 방향을 알린다. 막 여과의 유량과 플럭스는 CSV와 같은 유효 숫자 10자리를 기준으로 표시 단위에서 반올림한다.
+- 밑줄이 있는 숫자를 누르면 실험 조건과 level 재생 시각을 직접 입력할 수 있다. 슬라이더의 범위와 간격을 공유하며 tank의 시각은 0.2초 단위다. 재생은 입력 창을 열 때 멈춘다. 적용 또는 Enter로 확정하고, 취소 또는 Esc로 변경을 버린다.
+- ‘기준 고정’으로 실험마다 조건 한 벌을 기억한다. 결과 아래에 기준값과 변화량이 나온다. 숫자 입력 창에서도 바꾸려는 조건의 기준값과 단위를 볼 수 있다. 재생 시각은 두 조건이 공유한다. Tank는 같은 재생 시각에서 비교하고, reactor와 membrane filtration은 기준과 현재 각각 선택한 설계점에서 비교한다. Conversion 차이는 %p다. 반올림 전 값을 빼므로 표시된 값끼리 뺀 결과와 마지막 자리가 다를 수 있다.
+- 두 표시값은 다른데 변화량이 0으로 반올림되면 소수 셋째 자리까지 필요한 만큼 늘린다. 그래도 0이면 ‘소폭 증가’나 ‘소폭 감소’로 방향을 알린다. Membrane filtration의 flow rate와 flux는 CSV와 같은 유효 숫자 10자리를 기준으로 표시 단위에서 반올림한다.
 - 그래프를 한 손가락으로 좌우로 쓸면 실험값이 바뀐다. 두 손가락을 벌려 화면을 확대할 때는 그래프에서 새 지점을 선택하지 않는다.
-- 탱크 그래프에서 파란 실선은 현재 수위, 주황색 파선은 현재 목표 수위다. 기준을 고정한 뒤 수위 곡선이 바뀌면 회색 점선으로 기준 수위도 함께 보여 준다. 두 수위가 901개 시점에서 모두 같으면 실선만 남기고 기준 표시를 생략한다.
-- ‘직접 해보기’의 고정 조건이 달라지면 바꿀 값과 ‘조건 적용’이 나타난다. 탱크에서는 목표 수위만, 반응기에서는 온도와 기준 속도 상수만, 막 여과에서는 공급 유량만 과제에 맞춘다. 비교 기준, 다른 조절값, 재생 시각과 분해도 각도는 유지한다.
-- 과제는 반올림 전 값으로 판정한다. 수위의 최댓값과 오차, 막 여과의 농도가 허용 범위 밖인데 반올림하면 경계값과 같아지는 경우에는 숫자 앞에 부등호를 붙인다.
-- 목표 수위가 68 cm이면 ‘직접 해보기’에서 최고 수위와 60초 이후 최대 절대 오차의 시각을 누를 수 있다. 재생이 멈추고 그래프와 계기판이 해당 시각으로 이동한다. 두 값이 한 시점에서 나오면 하나의 시각으로 묶는다. 최댓값이 여러 번 나타나면 0.2초 간격의 계산점 중 첫 시각을 사용한다.
-- 탱크의 유입 밸브와 PID 이득을 바꾸고 수위 변화를 재생하거나 그래프를 짚어 읽는다. 처음에는 31초의 상태를 보여 준다. 선택한 시점에서 8배속으로 재생하며 끝에서 재생을 다시 누르면 0초부터 시작한다. 동작 줄이기 설정에서는 버튼 전환과 분해도 애니메이션 없이 작동한다.
-- 탱크가 가득 차면 배수관 유량과 넘침 유량을 나누어 표시한다. 위로 넘친 누적 부피와 첫 기록으로 이동하는 버튼은 넘침이 생길 때 나타난다. CSV의 `outlet_L_s`는 배수관 유량, `overflow_L_s`는 순간 넘침 유량이다. `overflow_total_L`는 0.2초마다 탱크 용량을 초과한 부피만 더한다. 첫 구간의 일부만 넘칠 수 있으므로 순간 넘침 유량을 단순 합산하면 누적량과 다를 수 있다.
-- 반응기와 막 여과의 가로축은 정상상태 설계 조건이다. 그래프를 누르거나 좌우로 쓸면 가장 가까운 설정값으로 이동한다. 세로 스크롤은 실험 조건을 유지한다. 가로축 원점도 선택할 수 있다. 0분에서는 두 반응기의 전환율이 모두 0%이고, 0 bar에서는 막을 통과하는 물이 없다.
-- 완전혼합형(CSTR)과 관형(PFR) 반응기에서 파란색이 진할수록 반응물 A의 농도가 높다. 그림에 표시한 출구의 잔존 비율과 아래에 표시한 전환율의 합은 100%다. 반올림하면 100%가 되는 전환율은 99.9% 초과로 표시한다.
-- 반응기 그림 아래 흐름 막대의 선택 상자에서 **층류 분포**를 고르면 관형 반응기 그림이 세 층으로 바뀌고 세 번째 계기판이 층류 전환율을 보여 준다. 중심층은 평균 유속의 약 두 배로, 벽 근처 층은 느리게 흐른다. 각 층의 색은 그 층이 관에 머문 시간만큼 반응한 농도다. 그래프에 더해지는 회색 점선은 분리 흐름 모델로 구한 층류 관형 전환율이며, 선택과 관계없이 CSV의 `LFR_pct` 열에 같은 값이 들어간다. kτ가 약 0.17보다 크면 층류 관형의 전환율은 CSTR보다 높고 PFR보다 낮다.
-- 막 여과의 분해도는 공급 유로와 분리막, 지지체를 분리해 보여 준다. 슬라이더나 방향키로 12°부터 65°까지 1°씩 돌릴 수 있다. ‘회전’ 옆 숫자로 같은 각도를 다시 맞춘다. 시점도 함께 조정해 층 사이에 물의 흐름을 표시한다. 아래쪽 화살표는 방향을 나타내며, 투과 유량이 0이면 사라진다. 유량은 그래프와 같은 계산값을 사용한다.
-- 장치 그림에는 공급액, 농축액, 투과액의 유량이 나온다. 투과 유량이 0보다 크고 0.1 L/h보다 작으면 두 출구 유량을 소수 셋째 자리까지 표시한다. 두 값이 모두 올림되는 경계에서는 두 출구에 한 자리씩 더 표시해 공급 유량과 합이 맞도록 한다. 이때 계기판에서 짧게 반올림한 값에는 ‘약’이 붙는다.
-- 0.01 bar, 0.5 m², 공급 유량 360 L/h, 총 저항 4 × 10¹³ m⁻¹일 때 투과액과 농축액의 유량은 각각 0.045 L/h와 359.955 L/h다. 이때 공급액 중 투과액의 비율은 0.0125%이므로 화면에 `<0.1%`로 표시한다.
+- Tank 그래프에서 파란 실선은 현재 level, 주황색 파선은 현재 setpoint다. 기준을 고정한 뒤 level 곡선이 바뀌면 회색 점선으로 기준 level도 함께 보여 준다. 두 level이 901개 시점에서 모두 같으면 실선만 남기고 기준 표시를 생략한다.
+- ‘직접 해보기’의 고정 조건이 달라지면 바꿀 값과 ‘조건 적용’이 나타난다. Tank에서는 setpoint만, reactor에서는 temperature와 기준 rate constant만, membrane filtration에서는 feed flow rate만 과제에 맞춘다. 비교 기준, 다른 조절값, 재생 시각과 exploded view 각도는 유지한다.
+- 과제는 반올림 전 값으로 판정한다. Level의 최댓값과 오차, membrane filtration의 concentration이 허용 범위 밖인데 반올림하면 경계값과 같아지는 경우에는 숫자 앞에 부등호를 붙인다.
+- Setpoint가 68 cm이면 ‘직접 해보기’에서 최고 level과 60초 이후 최대 절대 오차의 시각을 누를 수 있다. 재생이 멈추고 그래프와 계기판이 해당 시각으로 이동한다. 두 값이 한 시점에서 나오면 하나의 시각으로 묶는다. 최댓값이 여러 번 나타나면 0.2초 간격의 계산점 중 첫 시각을 사용한다.
+- Tank의 inlet valve와 PID gain을 바꾸고 level 변화를 재생하거나 그래프를 짚어 읽는다. 처음에는 31초의 상태를 보여 준다. 선택한 시점에서 8배속으로 재생하며 끝에서 재생을 다시 누르면 0초부터 시작한다. 동작 줄이기 설정에서는 버튼 전환과 exploded view 애니메이션 없이 작동한다.
+- Tank가 가득 차면 drain flow와 overflow rate를 나누어 표시한다. 위로 넘친 cumulative overflow volume과 첫 기록으로 이동하는 버튼은 overflow가 생길 때 나타난다. CSV의 `outlet_L_s`는 drain flow, `overflow_L_s`는 순간 overflow rate다. `overflow_total_L`는 0.2초마다 tank 용량을 초과한 volume만 더한다. 첫 구간의 일부만 넘칠 수 있으므로 순간 overflow rate를 단순 합산하면 누적량과 다를 수 있다.
+- Reactor와 membrane filtration의 가로축은 steady-state 설계 조건이다. 그래프를 누르거나 좌우로 쓸면 가장 가까운 설정값으로 이동한다. 세로 스크롤은 실험 조건을 유지한다. 가로축 원점도 선택할 수 있다. 0분에서는 두 reactor의 conversion이 모두 0%이고, 0 bar에서는 membrane을 통과하는 물이 없다.
+- CSTR과 PFR에서 파란색이 진할수록 reactant A의 concentration이 높다. 그림에 표시한 outlet의 잔존 비율과 아래에 표시한 conversion의 합은 100%다. 반올림하면 100%가 되는 conversion은 99.9% 초과로 표시한다.
+- Reactor 그림 아래 선택 상자에서 **Laminar**를 고르면 PFR 그림이 세 층으로 바뀌고 세 번째 계기판이 LFR conversion(`LFR X`)을 보여 준다. 중심층은 mean velocity의 약 두 배로, 벽 근처 층은 느리게 흐른다. 각 층의 색은 그 층이 pipe에 머문 시간만큼 반응한 concentration이다. 그래프에 더해지는 회색 점선은 segregated-flow model로 구한 LFR conversion이며, 선택과 관계없이 CSV의 `LFR_pct` 열에 같은 값이 들어간다. kτ가 약 0.17보다 크면 LFR의 conversion은 CSTR보다 높고 PFR보다 낮다.
+- Membrane filtration의 **Exploded view**는 feed channel과 membrane, support layer를 분리해 보여 준다. 슬라이더나 방향키로 12°부터 65°까지 1°씩 돌릴 수 있다. ‘회전’ 옆 숫자로 같은 각도를 다시 맞춘다. 시점도 함께 조정해 층 사이에 물의 흐름을 표시한다. 아래쪽 화살표는 방향을 나타내며, permeate flow가 0이면 사라진다. Flow rate는 그래프와 같은 계산값을 사용한다.
+- 장치 그림에는 feed, retentate, permeate의 flow rate가 나온다. Permeate flow가 0보다 크고 0.1 L/h보다 작으면 두 outlet flow rate를 소수 셋째 자리까지 표시한다. 두 값이 모두 올림되는 경계에서는 두 outlet에 한 자리씩 더 표시해 feed flow rate와 합이 맞도록 한다. 이때 계기판에서 짧게 반올림한 값에는 ‘약’이 붙는다.
+- 0.01 bar, 0.5 m², feed flow rate 360 L/h, total resistance 4 × 10¹³ m⁻¹일 때 permeate와 retentate의 flow rate는 각각 0.045 L/h와 359.955 L/h다. 이때 feed 중 permeate의 비율은 0.0125%이므로 화면에 `<0.1%`로 표시한다.
 - 계산식과 가정에서 단위와 근거를 읽을 수 있다. CSV에는 모든 계산점과 선택 조건을 담는다. 파일명에는 현재 조건을, 기준이 있으면 `-vs-` 뒤에 기준 조건도 적는다. 기준 곡선과 기준 조건은 `baseline_` 열에 들어간다.
-- CSV를 저장하면 탱크 재생이 멈춘다. `time_s`가 `selected_time_s`와 같은 행에서 현재 수위와 기준 수위를 함께 읽는다. 반응기와 막 여과에서는 각각 `tau_min`과 `selected_tau_min`, `pressure_bar`와 `selected_bar`가 같은 행을 찾는다. 기준값은 `baseline_selected_tau_min`과 `baseline_selected_bar`가 가리키는 행에서 읽는다.
+- CSV를 저장하면 tank 재생이 멈춘다. `time_s`가 `selected_time_s`와 같은 행에서 현재 level과 기준 level을 함께 읽는다. Reactor와 membrane filtration에서는 각각 `tau_min`과 `selected_tau_min`, `pressure_bar`와 `selected_bar`가 같은 행을 찾는다. 기준값은 `baseline_selected_tau_min`과 `baseline_selected_bar`가 가리키는 행에서 읽는다.
 
-교육용 예시이며 실측이나 장치 운전 지침으로 사용할 수 없다. 수위 모델은 실험 데이터에 보정하지 않았다. 1차 반응의 등온 가정과 이상 여과의 완전 차단 가정을 사용한다.
+교육용 예시이며 실측이나 장치 운전 지침으로 사용할 수 없다. Level 모델은 실험 데이터에 보정하지 않았다. Isothermal first-order reaction 가정과 이상 filtration의 완전 rejection 가정을 사용한다.
 
 ## 계산을 재현하는 방법
 
-브라우저는 저장소에 포함된 `fields.js`, `tracer.js`, `benchmarks.js`를 사용합니다. 별도 Python 설치는 해석을 다시 실행할 때만 필요합니다. 검산 환경은 Python 3.13, NumPy 2.5.3, SciPy 1.18.1, scikit-fem 12.0.2, FiPy 4.0.3, fluids 1.3.1입니다. Node.js로 브라우저 계산 함수와 수치해석 결과를 대조합니다.
+브라우저는 저장소에 포함된 `fields.js`, `tracer.js`, `benchmarks.js`를 사용합니다. 별도 Python 설치는 해석을 다시 실행할 때만 필요합니다. 검산 환경은 Python 3.13, NumPy 2.5.3, SciPy 1.18.1, scikit-fem 12.0.2, FiPy 4.0.3, fluids 1.3.1입니다. Node.js로 브라우저 계산 함수와 numerical analysis 결과를 대조합니다.
 
 ```sh
 python3 solve_fields.py
@@ -75,12 +75,13 @@ node field-test.cjs
 python3 build.py ProcessLab.html
 ```
 
-- `solve_fields.py`는 80 × 40 직사각형을 각각 삼각형 두 개로 나눕니다. 속도는 2차, 압력은 1차인 Taylor–Hood 요소를 씁니다. 벽에서는 미끄럼이 없고, 포트에서는 유량 적분이 맞도록 속도를 지정합니다. 각 해의 약한 형태의 연속 방정식 잔차와 경계 유량 합을 검사합니다. 23개 기준 해를 가로 81점, 세로 41점으로 표본화합니다.
-- `advection.js`는 선형성에 따라 기준 해를 현재 유량에 맞춰 조합합니다. 격자 안에서 쌍선형 보간을 하고, 중점법으로 추적 입자의 위치를 갱신합니다. 입자를 재배치해 단면을 고르게 보여 주므로 점 개수는 농도나 유량의 척도가 아닙니다.
-- 수위 탱크는 단면적 1 m², 수심 0.10~1.00 m의 여덟 기준 해를 씁니다. 범위를 벗어나면 가장 가까운 형상을 씁니다. 넘침은 별도 출구로 처리합니다. 교반은 분포된 힘으로 근사하며 혼합 정도로 전환율을 보정하지 않습니다. 막 위 유로는 길이와 간격의 비가 6인 대표 단면으로, 체적 환산에 1 mm 간격을 가정합니다. 배수와 체류시간 실습은 각각 고정된 대표 단면에 수위 하강률과 평균 체류시간을 적용합니다.
-- 속도장 좌표는 왼쪽 위에서 오른쪽과 아래로 증가합니다. CSV의 `vx_widths_s`와 `vy_depths_s`는 가로 폭과 현재 깊이로 각각 나눈 초당 속도입니다. `vy_relative_depths_s`는 움직이는 격자에 대한 속도입니다. 배속은 화면에만 적용합니다. 막 여과 분해도에서도 CSV는 조립된 공급 유로의 단면입니다.
-- `validate_models.py`는 주제마다 문제 2개와 비교 조건 2개의 세 가지 출력값을 확인합니다. FiPy로 열전도·확산·촉매, fluids로 펌프·관 마찰, SciPy와 NumPy로 수지·평형·시간 응답 등을 계산합니다. 주 실험에서는 탱크의 시간 단계별 수지, 반응기의 농도 해와 막의 출구 수지를 대조합니다. 비교 조건을 바꿨다면 `python3 validate_models.py --write`로 검사를 통과한 표를 다시 생성합니다.
-- `field-test.cjs`는 브라우저가 읽는 속도장을 적분해 경계 유량과 대조합니다. 막 투과가 없을 때의 평행판 사이 포물선 분포와 추적 입자 변위도 검사합니다.
-- `solve_tracer.py`는 교반 단면의 면 유량을 셀 Poisson 투영으로 이산적으로 발산이 없게 맞춘 뒤, Van Leer 제한자를 쓴 유한체적법과 SSP-RK2로 추적자 펄스를 θ = t/τ = 12까지 풀어 `tracer.js`에 저장합니다. Péclet 수는 τ와 관계없이 100으로 고정했습니다. 닫힌 용기의 평균 체류시간이 τ인지 확인하고, `validate_models.py`가 같은 문제를 FiPy로 다시 풀어 누적 유출을 대조합니다.
-- `models.js`의 `laminar`는 층류 반응기 전환율을 지수 적분 E₁의 닫힌식으로 계산합니다. `test.cjs`는 수치 적분과, `validate_models.py`는 SciPy 적분·`exp1`과 대조합니다.
-- `transfer.js`는 원관 층류 속도 분포를 유한체적·삼중대각 해법으로 풀고, 열교환기의 역류·병류 에너지 수지와 길이 방향 온도를 계산합니다. `validate_models.py`가 scikit-fem 1차원 해, fluids, `solve_ivp`로 대조합니다.
+- `solve_fields.py`는 80 × 40 직사각형을 각각 삼각형 두 개로 나눕니다. Velocity는 2차, pressure는 1차인 Taylor–Hood 요소를 씁니다. 벽에서는 no-slip이고, 포트에서는 flow rate 적분이 맞도록 velocity를 지정합니다. 각 해의 약한 형태의 continuity equation 잔차와 경계 flow rate 합을 검사합니다. 23개 기준 해를 가로 81점, 세로 41점으로 표본화합니다.
+- `advection.js`는 선형성에 따라 기준 해를 현재 flow rate에 맞춰 조합합니다. 격자 안에서 쌍선형 보간을 하고, 중점법으로 tracer particle의 위치를 갱신합니다. Particle을 재배치해 cross-section을 고르게 보여 주므로 점 개수는 concentration이나 flow rate의 척도가 아닙니다.
+- Level tank는 cross-sectional area 1 m², liquid depth 0.10~1.00 m의 여덟 기준 해를 씁니다. 범위를 벗어나면 가장 가까운 형상을 씁니다. Overflow는 별도 outlet으로 처리합니다. 교반은 분포된 힘으로 근사하며 혼합 정도로 conversion을 보정하지 않습니다. Membrane 위 flow channel은 길이와 간격의 비가 6인 대표 cross-section으로, volume 환산에 1 mm 간격을 가정합니다. 배수와 residence time 실습은 각각 고정된 대표 cross-section에 level 하강률과 mean residence time을 적용합니다.
+- Velocity field 좌표는 왼쪽 위에서 오른쪽과 아래로 증가합니다. CSV의 `vx_widths_s`와 `vy_depths_s`는 가로 폭과 현재 깊이로 각각 나눈 초당 velocity입니다. `vy_relative_depths_s`는 움직이는 격자에 대한 velocity입니다. 배속은 화면에만 적용합니다. Membrane filtration exploded view에서도 CSV는 조립된 feed channel의 cross-section입니다.
+- `validate_models.py`는 주제마다 문제 2개와 비교 조건 2개의 세 가지 출력값을 확인합니다. FiPy로 heat conduction·diffusion·catalyst, fluids로 pump·pipe friction, SciPy와 NumPy로 balance·equilibrium·time response 등을 계산합니다. 주 실험에서는 tank의 시간 단계별 balance, reactor의 concentration 해와 membrane의 outlet balance를 대조합니다. 비교 조건을 바꿨다면 `python3 validate_models.py --write`로 검사를 통과한 표를 다시 생성합니다.
+- `field-test.cjs`는 브라우저가 읽는 velocity field를 적분해 경계 flow rate와 대조합니다. Membrane permeation이 없을 때의 평행판 사이 parabolic profile과 tracer particle 변위도 검사합니다.
+- `solve_tracer.py`는 교반 cross-section의 면 flow rate를 셀 Poisson 투영으로 이산적으로 발산이 없게 맞춘 뒤, Van Leer 제한자를 쓴 finite volume method와 SSP-RK2로 tracer pulse를 θ = t/τ = 12까지 풀어 `tracer.js`에 저장합니다. Péclet number는 τ와 관계없이 100으로 고정했습니다. 닫힌 용기의 mean residence time이 τ인지 확인하고, `validate_models.py`가 같은 문제를 FiPy로 다시 풀어 cumulative outflow를 대조합니다.
+- `distill.js`는 첫 화면 증류탑을 McCabe–Thiele 계단으로 설계합니다. `node distill-test.cjs`가 물질 수지, Fenske 식의 Nmin, 최소 reflux ratio 닫힌식, 계단 하나하나의 평형 관계를 확인하고, `python3 distill_check.py cases.json` 후 `node distill-test.cjs cases.json`으로 SciPy 독립 구현 36개 경우와 대조합니다.
+- `models.js`의 `laminar`는 LFR conversion을 exponential integral E₁의 닫힌식으로 계산합니다. `test.cjs`는 수치 적분과, `validate_models.py`는 SciPy 적분·`exp1`과 대조합니다.
+- `transfer.js`는 circular pipe laminar velocity profile을 finite volume·삼중대각 해법으로 풀고, heat exchanger의 counter-current·co-current energy balance와 길이 방향 temperature를 계산합니다. `validate_models.py`가 scikit-fem 1차원 해, fluids, `solve_ivp`로 대조합니다.

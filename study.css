@@ -18,9 +18,9 @@
 
 .lesson{min-width:0;display:grid;grid-template-columns:minmax(0,1.78fr) minmax(292px,1fr);gap:24px 32px;align-items:start;grid-template-areas:"q q" "pic knobs" "chart quiz" "reason reason"}
 .problem{grid-area:q}
-.problem p:first-child{font-size:14px;font-weight:650;color:var(--blue)}
-.problem h1{margin:8px 0;outline:0}
-.problem p:last-child{font-size:17px;color:var(--quiet)}
+.problem h1{margin:0 0 8px;outline:0}
+.problem .ask{font-size:17px;color:var(--quiet)}
+.problem .meta{margin-top:8px;font-size:14px;color:var(--quiet)}
 .visual{grid-area:pic;min-width:0;background:var(--sheet);border:1px solid var(--grid);border-radius:0;padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:auto 1fr auto auto;align-items:center}
 #plate{width:100%;display:block;max-height:236px;font:600 18px var(--sans);stroke-linejoin:round;scroll-margin-top:12px}
 #values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--grid);padding-top:16px}
@@ -86,6 +86,7 @@
 .modes{gap:4px}
 .modes button{padding:0 8px;font-size:14px;font-weight:600;color:var(--quiet);border-bottom:2px solid transparent}
 .modes button[aria-pressed=true]{color:var(--blue);border-color:currentColor}
+.modes .tick{width:12px;height:12px;margin-left:4px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:1.8}
 .quiz .heading{min-height:44px}
 .quiz #question{margin-top:12px;line-height:1.7}
 #sign{width:44px;border:1px solid var(--quiet);border-radius:0;font:500 20px var(--digits)}
@@ -116,14 +117,14 @@
 .syllabus h2{margin:0;font-size:17px}
 .years{width:228px}
 .topics{display:none}
-#topic{display:block;max-width:100%;padding:8px 24px 8px 12px;font:550 15px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--grid);min-height:44px;border-radius:0}
+#topic{display:block;width:100%;max-width:100%;padding:8px 24px 8px 12px;font:550 15px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--grid);min-height:44px;border-radius:0}
 .track{margin:0 0 0 auto;min-width:166px}.track progress{display:none}
 }
 @media(max-width:900px){.track>div{display:none}.track{min-width:0}.lesson{column-gap:20px}.utilities{gap:12px}}
 @media(max-width:760px){
 #study{margin-top:12px}.lesson{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "pic" "knobs" "chart" "quiz" "reason";gap:20px}
 .syllabus{display:grid;grid-template-columns:1fr;gap:8px;padding:0;border:0;min-width:0}
-.years{width:100%}.syllabus h2{display:none}.problem h1{font-size:26px;margin-block:4px}.problem p:last-child{font-size:16px}
+.years{width:100%}.syllabus h2{display:none}.problem h1{font-size:26px;margin-block:4px}.problem .ask{font-size:16px}
 .visual{padding:8px 8px 16px}#values{gap:8px;padding-top:12px}#values dt{font-size:13px}
 #plate{font-size:20px}#values small{font-size:12px}
 .variables .heading{margin:0}.rule{margin:0}#sweep{height:174px}
