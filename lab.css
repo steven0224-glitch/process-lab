@@ -34,7 +34,7 @@ nav a:focus-visible{outline-offset:-7px}
 h1,h2,p,dl,dd{margin:0}
 h1,h2{line-height:1.25;text-wrap:balance;min-width:0}
 h1{font-size:32px;letter-spacing:-1.2px}
-h2{font-size:18px;letter-spacing:-.35px}
+h2{font-size:18px;font-weight:600;letter-spacing:-.35px}
 .intro p{color:var(--quiet)}
 .workbench{display:grid;grid-template-columns:minmax(0,2.12fr) minmax(290px,1fr);column-gap:40px;grid-template-areas:"rig inputs" "plot inputs";align-items:start}
 @media(min-width:821px){.workbench{grid-template-rows:auto 1fr}}
@@ -154,10 +154,24 @@ nav a:hover,.textbtn:hover,summary:hover{color:var(--blue)}
 [hidden]{display:none!important}
 details{border-block:1px solid var(--grid);margin-block:32px 44px}
 summary{padding:20px 0;font-weight:600}
-#theory{max-width:72ch;padding-bottom:24px}
-#theory p,#compareInfo{margin-bottom:12px;line-height:1.72;max-width:72ch}
+#theory{padding-bottom:24px}
+#theory p,#compareInfo{line-height:1.72}
+#theory .law{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:32px;padding:16px 0;border-top:1px solid var(--grid)}
+#theory h3{font-size:16px;font-weight:600;margin:0}
+#theory .equation{color:var(--blue);font:500 15px/1.6 var(--digits);margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+#theory .source,#compareInfo{font-size:14px;color:var(--quiet)}
+#theory .source{padding-top:12px;border-top:1px solid var(--grid)}
+#theory .source+.source{border:0;padding-top:8px}
 #theory a{color:var(--blue);text-underline-offset:4px}
-.equation{font:16px/1.65 var(--digits)}
+#compareInfo{margin:0 0 16px}
+#flowBar{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:690px;margin:0 auto;min-width:0;width:100%;font-size:13px;line-height:1.45;color:var(--quiet)}
+#flowBar button{white-space:nowrap;font-size:13px;gap:8px;min-height:44px}
+#flowBar button::before{content:"";width:9px;height:11px;box-sizing:border-box;border-inline:3px solid}
+#flowBar .stopped::before{background:currentColor;border:0;clip-path:polygon(0 0,100% 50%,0 100%)}
+@media(max-width:900px){
+  #theory .law{grid-template-columns:1fr;gap:8px;padding-block:16px}
+  #theory .equation{font-size:14px;white-space:normal}
+}
 @media(max-width:1000px){
 .workbench{column-gap:24px}.intro{display:block}.intro p{margin-top:8px}
 .apparatus{padding:12px 16px 16px}dd{font-size:21px}

@@ -55,13 +55,10 @@ const experiments = {
       return format(score,score.passed?"성공! ":"");
     },
     theory:[
-      "단면적이 1 m²인 탱크에서는 10 L마다 수위가 1 cm 변합니다. 40 cm에서 유입과 유출은 각각 4 L/s입니다. 수위 h를 cm로 넣습니다.",
-      "10 dh/dt = qᵢₙ − 4√(h/40) − qₛ",
-      "배수관으로 빠져나가는 유량은 4√(h/40)입니다. 탱크가 가득 차면 유입 유량 중 배수관 유량을 초과한 만큼 위로 넘칩니다. qₛ는 이때의 넘침 유량입니다. 각 유량의 단위는 L/s입니다.",
-      "qₛ = max(0, qᵢₙ − 4√(h/40))  (h = 100 cm)",
-      "오차 e는 목표와 실제 수위의 차입니다. 제어기는 측정 수위의 변화율로 미분항을 구합니다. Kₚ, Kᵢ, Kᴅ의 단위는 각각 L/(s·cm), L/(s²·cm), L/cm입니다.",
-      "u = 4 + Kₚe + Kᵢ∫e dt − Kᴅ dh/dt",
-      "밸브 명령을 0–24 L/s로 제한하고 포화를 키우는 적분은 멈춥니다. 밸브 시정수는 3초입니다. 수위는 0.2초마다 전진 오일러법으로 계산합니다. 매 단계에서 100 cm를 초과한 부피만 누적합니다. 첫 넘침 기록은 초과한 부피가 처음 계산된 시각이며, 시간 간격에 따라 시각과 누적량이 달라질 수 있습니다. 조건을 바꾸면 처음부터 다시 계산합니다."
+      ["탱크 물수지", "10 dh/dt = qᵢₙ − 4√(h/40) − qₛ", "단면적이 1 m²인 탱크에서는 10 L마다 수위가 1 cm 변합니다. 40 cm에서 유입과 유출은 각각 4 L/s입니다. 수위 h를 cm로 넣습니다."],
+      ["넘침 유량", "qₛ = max(0, qᵢₙ − 4√(h/40))  (h = 100 cm)", "배수관으로 빠져나가는 유량은 4√(h/40)입니다. 탱크가 가득 차면 유입 유량 중 배수관 유량을 초과한 만큼 위로 넘칩니다. qₛ는 이때의 넘침 유량입니다. 각 유량의 단위는 L/s입니다."],
+      ["PID 제어식", "u = 4 + Kₚe + Kᵢ∫e dt − Kᴅ dh/dt", "오차 e는 목표와 실제 수위의 차입니다. 제어기는 측정 수위의 변화율로 미분항을 구합니다. Kₚ, Kᵢ, Kᴅ의 단위는 각각 L/(s·cm), L/(s²·cm), L/cm입니다."],
+      ["밸브와 수치 계산", "", "밸브 명령을 0–24 L/s로 제한하고 포화를 키우는 적분은 멈춥니다. 밸브 시정수는 3초입니다. 수위는 0.2초마다 전진 오일러법으로 계산합니다. 매 단계에서 100 cm를 초과한 부피만 누적합니다. 첫 넘침 기록은 초과한 부피가 처음 계산된 시각이며, 시간 간격에 따라 시각과 누적량이 달라질 수 있습니다. 조건을 바꾸면 처음부터 다시 계산합니다."]
     ], source:["APMonitor의 수위 제어 수지식","https://apmonitor.com/apps/level/instructions.php"]
   },
   reactor:{
@@ -77,13 +74,10 @@ const experiments = {
     required:[1,2],
     check:(rows,[t],r)=>(r[2]<80?"시간을 늘려 보세요. ":rows[Math.round(t*20)-1][2]>80?"더 짧게 줄일 수 있어요. ":"성공! ")+ "PFR 전환율 "+fmt(r[2],2)+"%",
     theory:[
-      "일정한 밀도, 정상상태, 등온, 비가역 1차 반응 A → B를 가정합니다. 공간 시간 τ는 반응기 부피를 입구 체적 유량으로 나눈 값입니다. 가로축은 서로 다른 설계 조건을 나타냅니다. 0분은 반응할 시간이 없어 A가 그대로 남는 수학적 한계입니다.",
-      "CSTR    X = kτ / (1 + kτ)",
-      "완전혼합형 반응기(CSTR)는 내부와 출구의 농도가 같습니다. 공급 몰유량에 전환율을 곱한 값이 반응 속도와 부피의 곱과 같아집니다.",
-      "PFR    X = 1 − exp(−kτ)",
-      "관형 반응기에서 플러그 흐름(PFR)을 가정하면 흐름 방향으로 A의 농도가 감소합니다. dC/dτ = −kC를 입구 농도부터 적분합니다. 예시 활성화 에너지 42 kJ/mol을 사용합니다.",
-      "k(T) = k₂₅ exp[(42000/8.314)(1/298.15 − 1/T)]",
-      "온도 T는 K, 속도 상수 k는 min⁻¹입니다. 전환율 X에 100을 곱해 백분율로 표시합니다. 그림에서 출구에 남은 A의 비율은 입구 농도에 대한 출구 농도의 비로, 1 − X입니다. 관을 따라 나타나는 색은 체류 시간에 따른 농도를 단계별로 그린 것입니다."
+      ["반응기 가정", "", "일정한 밀도, 정상상태, 등온, 비가역 1차 반응 A → B를 가정합니다. 공간 시간 τ는 반응기 부피를 입구 체적 유량으로 나눈 값입니다. 가로축은 서로 다른 설계 조건을 나타냅니다. 0분은 반응할 시간이 없어 A가 그대로 남는 수학적 한계입니다."],
+      ["완전혼합형 반응기", "CSTR    X = kτ / (1 + kτ)", "완전혼합형 반응기(CSTR)는 내부와 출구의 농도가 같습니다. 공급 몰유량에 전환율을 곱한 값이 반응 속도와 부피의 곱과 같아집니다."],
+      ["관형 반응기", "PFR    X = 1 − exp(−kτ)", "관형 반응기에서 플러그 흐름(PFR)을 가정하면 흐름 방향으로 A의 농도가 감소합니다. dC/dτ = −kC를 입구 농도부터 적분합니다. 예시 활성화 에너지 42 kJ/mol을 사용합니다."],
+      ["온도와 속도 상수", "k(T) = k₂₅ exp[(42000/8.314)(1/298.15 − 1/T)]", "온도 T는 K, 속도 상수 k는 min⁻¹입니다. 전환율 X에 100을 곱해 백분율로 표시합니다. 그림에서 출구에 남은 A의 비율은 입구 농도에 대한 출구 농도의 비로, 1 − X입니다. 관을 따라 나타나는 색은 체류 시간에 따른 농도를 단계별로 그린 것입니다. 입자의 이동은 부피가 일정할 때 체류 시간에 따른 상대 속도를 나타내며, 온도가 오르면 입자색이 청록색에서 주황색으로 변합니다."]
     ], source:["미시간대학교 반응공학 설계식","https://public.websites.umich.edu/~elements/7e/02chap/summary.html"]
   },
   membrane:{
@@ -100,11 +94,9 @@ const experiments = {
     required:[2],
     check:(rows,p,r)=>(Math.abs(r[4]-2)<=.02?"성공! ":"")+"투과액으로 빠져나간 비율 "+percentage(r[1]/p[2]*100)+"%",
     theory:[
-      "한 번 통과하는 정상상태 여과를 가정합니다. 용질은 막에 완전히 걸리고 용액의 점도는 0.001 Pa·s로 고정합니다. 삼투압, 농도 분극과 시간에 따른 오염 변화는 제외합니다. 이 모형에서 막간 압력이 0 bar이면 공급액이 전부 농축액 출구로 나가고 농도도 그대로입니다.",
-      "J = ΔP / (μR)       Qₚ = JA",
-      "압력은 bar에서 Pa로 바꿔 사용합니다. m/s에 3,600,000을 곱하면 LMH, 즉 L/(m²·h)가 됩니다. J는 면적당 투과 유량, A는 막 면적입니다.",
-      "Qᵣ = Q_F − Qₚ       Cᵣ = C_F Q_F / Qᵣ",
-      "공급액의 용질이 모두 농축액으로 나오므로 용질 질량 유량은 보존됩니다. 설정 범위에서는 투과 유량이 공급 유량보다 작습니다. 그림에서 두 출구 유량의 합이 공급 유량과 맞도록 필요한 경우 소수 한 자리를 더 표시합니다. 이때 계기판의 ‘약’은 반올림한 값이라는 뜻입니다."
+      ["여과 조건", "", "한 번 통과하는 정상상태 여과를 가정합니다. 용질은 막에 완전히 걸리고 용액의 점도는 0.001 Pa·s로 고정합니다. 삼투압, 농도 분극과 시간에 따른 오염 변화는 제외합니다. 이 모형에서 막간 압력이 0 bar이면 공급액이 전부 농축액 출구로 나가고 농도도 그대로입니다."],
+      ["플럭스와 투과 유량", "J = ΔP / (μR)       Qₚ = JA", "압력은 bar에서 Pa로 바꿔 사용합니다. m/s에 3,600,000을 곱하면 LMH, 즉 L/(m²·h)가 됩니다. J는 면적당 투과 유량, A는 막 면적입니다."],
+      ["농축액 수지", "Qᵣ = Q_F − Qₚ       Cᵣ = C_F Q_F / Qᵣ", "공급액의 용질이 모두 농축액으로 나오므로 용질 질량 유량은 보존됩니다. 설정 범위에서는 투과 유량이 공급 유량보다 작습니다. 그림에서 두 출구 유량의 합이 공급 유량과 맞도록 필요한 경우 소수 한 자리를 더 표시합니다. 이때 계기판의 ‘약’은 반올림한 값이라는 뜻입니다."]
     ], source:["KIT의 막 여과 저항 모델","https://publikationen.bibliothek.kit.edu/1000160855/151092656#page=39"]
   }
 };
@@ -132,6 +124,20 @@ function vesselPath(x,b,w,top) {
   const rx=w/2,ry=w*.073;
   return `M${x} ${top}V${b}a${rx} ${ry} 0 0 0 ${w} 0V${top}a${rx} ${ry} 0 0 0 -${w} 0Z`;
 }
+function circulation(reactor){
+  if(reactor){
+    const eddy="M180 160C121 158 116 115 152 113Q173 111 179 143M190 160C249 158 254 115 218 113Q197 111 191 143";
+    return flow.line("mix",eddy,5,"var(--thermal)",3,.09)+
+      flow.line("mix","M167 149C142 144 140 125 155 125Q169 125 172 140M203 149C228 144 230 125 215 125Q201 125 198 140",3,"var(--thermal)",32,.07);
+  }
+  return `<g id="impact" fill="none" stroke="#fff" stroke-width="1.6">
+    ${repeat(2,i=>`<ellipse data-stream="jet" data-kind="ripple" data-seed="${i*52}"/>`)}
+    </g><g id="turnover">
+    ${flow.line("eddy","M267 5Q261 58 300 72C363 96 432 36 382 21Q324 5 297 33",4.5,"#91e9ff",4,.11)}
+    ${flow.line("eddy","M276 3C274 53 310 66 348 51S343 22 318 36",3.5,"#d2f7ff",28,.15)}
+    ${flow.line("drain","M416 62Q400 83 365 86T333 102",3.5,"#72daf6",15,.14)}
+  </g>`;
+}
 function vessel(x,y,w,h,fraction,liquid) {
   const b=y+h,rx=w/2,cx=x+rx,ry=w*.073,level=b-h*fraction;
   const path=top=>vesselPath(x,b,w,top);
@@ -148,6 +154,7 @@ function vessel(x,y,w,h,fraction,liquid) {
     <path id="fluidBody" d="${path(level)}" fill="${liquid||"url(#m-liquid)"}"/>
     <ellipse id="surface" cx="${cx}" cy="${level}" rx="${rx}" ry="${ry}" fill="${liquid||"#4bbff5"}" stroke="#2169a7" stroke-width="1.2"/>
     <ellipse id="glint" cx="${cx}" cy="${level}" rx="${rx-1}" ry="${ry-1}" fill="#fff" opacity=".25"/>
+    ${circulation(!!liquid)}
     <path d="${path(y)}" fill="url(#m-clear)" stroke="${dark}" stroke-width="1.6"/>
     <path d="M${x+22} ${y+ry+4}V${b-6}M${right-27} ${y+ry+5}V${b-12}" stroke="#fff" stroke-width="5" opacity=".4"/>
     ${[x-2,right-11].map((X,i)=>`<rect x="${X}" y="${y+4}" width="13" height="${h-8}" rx="2" fill="${steel}" stroke="${trim}"/>
@@ -164,12 +171,15 @@ function tube(d){
     const end=((40-i)/40)**2;
     return `<use href="#tube" stroke="${concentration(Math.exp(-d*end))}" stroke-dasharray="${end} 2"/>`;
   });
-  return `<defs><path id="tube" pathLength="1" d="M413 62H575a31 31 0 0 1 0 62H445a31 31 0 0 0 0 62H601"/></defs>
+  const route="M413 62H575a31 31 0 0 1 0 62H445a31 31 0 0 0 0 62H601";
+  return `<defs><path id="tube" pathLength="1" d="${route}"/></defs>
     <g fill="none" stroke-width="28"><use href="#tube" stroke="${dark}" stroke-width="38"/>
     <use href="#tube" stroke="#91aabd" stroke-width="35"/><use href="#tube" stroke="#f8fdff" stroke-width="32"/>${bands}
     <use href="#tube" stroke="#17476b" opacity=".32" stroke-width="4" transform="translate(0 11)"/>
     <use href="#tube" stroke="#fff" opacity=".72" stroke-width="3.4" transform="translate(0 -9)"/>
     <use href="#tube" stroke="#fff" opacity=".28" stroke-width="2" transform="translate(0 -5)"/></g>
+    ${flow.line("channel",route,6,"var(--thermal)",54,.08)}
+    <g opacity=".66" transform="translate(0 6)">${flow.line("channel",route,2,"#51bdef",21,.06)}</g>
     ${[62,124,186].map(y=>[458,564].map(x=>`<rect x="${x-6}" y="${y-19}" width="12" height="38" rx="2" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>${bolt(x,y,.69)}`).join("")).join("")}
     ${flange(412,62,1.55)}${flange(603,186,1.55)}`;
 }
@@ -207,13 +217,17 @@ function crossflow([,q,w],angle){
   const split=144*w/(q+w);
   const through=z=>q===0?"":[-65,0,65].map(x=>{
     const [u,v]=project(x,0,z);
-    return `<path class="through" d="M${u} ${v}v25m-7-8 7 8 7-8" fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    return `<g class="through"><path d="M${u} ${v}v25m-7-8 7 8 7-8" fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${flow.line("flux",`M${u} ${v}v21`,2.7,"#1460b4",x/4+z,0)}</g>`;
   }).join("");
-  return plate(204,12,"bright",edgeSeal+grooves+ports)
+  const topFlow=flow.line("feed",line(52,[[-143,-20],[0,-20]]),4,"#0b90c6")+
+    flow.line("retained",line(52,[[0,-20],[143,-20]]),4,"#08679e",15);
+  const collection=[-24,0,24].map(y=>flow.line("water",`M-110 ${y}H110`,3.5,"#008eae",y,.05)).join("");
+  return plate(204,12,"bright",edgeSeal+grooves+collection+ports)
     +through(155)
     +plate(128,4,"water",`<path d="M-140 -48h280v96h-280Z" fill="none" stroke="var(--bright)" stroke-width="3"/>`)
     +through(83)
-    +plate(52,12,"bright",edgeSeal+feed+ports,along)
+    +plate(52,12,"bright",edgeSeal+feed+ports,along+topFlow)
     +`<g class="parts">${name(52,"공급 유로")}${name(128,"분리막")}${name(204,"지지체")}
       <rect x="522" y="78" width="144" height="10" fill="var(--blue)"/>
       <rect id="retained" x="522" y="78" width="${split}" height="10" fill="var(--orange)"/>
@@ -228,10 +242,13 @@ function apparatus(r,angle) {
     return `${shadow(333,246,142,12)}
       <path d="M132 44V16H550V74" class="signal"/>
       ${[264,402].map(x=>part("foot",x,224)).join("")}
-      ${pipe("M333 234V246Q333 257 345 257H650",13)}${flange(426,257,.75)}${flange(558,257,.75)}${arrow(648,257)}
+      ${pipe("M333 234V246Q333 257 345 257H650",13)}
+      ${flow.line("drain","M333 234V246Q333 257 345 257H645",5)}${flange(426,257,.75)}${flange(558,257,.75)}${arrow(648,257)}
       ${vessel(233,48,201,180,a/100)}
       <path id="inlet" stroke="#199de4" opacity=".78" stroke-linecap="round"/>
       ${pipe("M32 91H176Q194 91 194 73V57Q194 43 209 43H258Q268 43 268 54V74")}
+      <g id="jet" data-stream="jet"><path id="jetShine" stroke="#c4f7ff" stroke-linecap="round" stroke-dasharray="6 8 2 14 7 11 3 13"/></g>
+      ${flow.line("feed","M33 91H176Q194 91 194 73V57Q194 43 209 43H258Q268 43 268 54V74",5.6)}
       ${flange(194,66,.83,90)}${flange(268,68,.72,90)}${valve(132,91)}${arrow(62,91)}
       ${text(69,125,"유입","label")}
       <rect x="521" y="73" width="58" height="60" rx="9" fill="url(#m-panel)" stroke="${dark}" stroke-width="1.6"/>
@@ -247,7 +264,8 @@ function apparatus(r,angle) {
   if(key==="reactor")return `
     ${shadow(185,211,115,9)}${shadow(512,210,146,9)}
     ${part("foot",133,189,.88)}${part("foot",237,189,.88)}
-    ${pipe("M28 95H107M265 163H320")}${arrow(52,95)}${flange(86,95)}${flange(283,163)}${arrow(317,163)}
+    ${pipe("M28 95H107M265 163H320")}
+    ${flow.line("channel","M28 95H107M265 163H316",5,"var(--thermal)")}${arrow(52,95)}${flange(86,95)}${flange(283,163)}${arrow(317,163)}
     ${vessel(105,69,160,123,.73,concentration(1-a/100))}
     <path d="M102 69C106 42 264 42 268 69C236 83 136 83 102 69Z" stroke="${dark}" fill="${steel}" stroke-width="1.6"/>
     <path d="M126 65q27-12 58-10" stroke="white" stroke-width="2" opacity=".88" fill="none"/>
@@ -261,7 +279,8 @@ function apparatus(r,angle) {
     ${part("drive",185,48)}${flange(137,58,.6,90)}
     <path d="M340 32V209" stroke="var(--grid)" stroke-width="1.3"/>
     ${[458,564].map(x=>`<rect x="${x-7}" y="34" width="14" height="171" rx="2" stroke="${dark}" fill="${steel}"/>${part("foot",x,195,.68)}`).join("")}
-    ${pipe("M359 62H413M601 186H654")}${arrow(380,62)}${arrow(651,186)}
+    ${pipe("M359 62H413M601 186H654")}
+    ${flow.line("channel","M359 62H413M601 186H650",5,"var(--thermal)")}${arrow(380,62)}${arrow(651,186)}
     ${tube(c*r[0])}${arrow(520,62)}${arrow(504,124,180)}${arrow(520,186)}
     ${text(185,241,"CSTR 완전혼합형 · A "+remaining(a),"label outlet")}
     ${text(502,241,"PFR 관형 · A "+remaining(b),"label outlet")}`;
@@ -271,6 +290,9 @@ function apparatus(r,angle) {
   return `
     ${shadow(338,201,216,12)}
     ${pipe("M22 96H166M514 96H651M338 184V219Q338 231 351 231H544")}
+    ${flow.line("feed","M23 96H166",5.6)}
+    ${flow.line("retained","M514 96H646",5.6,"#1167ac",9)}
+    ${flow.line("water","M338 184V219Q338 231 351 231H538",5.6,"#009ab9",21,.14)}
     ${flange(130,96,1.12)}${flange(546,96,1.12)}${flange(338,207,.8,90)}
     ${arrow(76,96)}${arrow(649,96)}<g id="outArrow">${arrow(541,231)}</g>
     <rect x="154" y="51" width="368" height="140" rx="10" stroke="${dark}" stroke-width="2" fill="${steel}"/>
@@ -280,7 +302,19 @@ function apparatus(r,angle) {
     <path d="M175 120H501" stroke="#163c59" stroke-width="4"/>
     <path d="M175 123H501" stroke="#138bcf" stroke-width="3"/>
     <rect x="176" y="125" width="326" height="8" fill="url(#m-weave)" stroke="${dark}"/>
-    ${repeat(14,i=>`<circle r="${4+i*.18}" cx="${193+i*22}" cy="${78+((i*19+i*i*7)%31)}" fill="url(#m-bead)"/>`)}
+    ${flow.line("feed","M182 90C245 79 282 96 338 92",6,"#169ad4",5,.36)}
+    ${flow.line("retained","M338 92Q421 89 497 94",6,"#177abb",33,.41)}
+    ${flow.line("feed","M182 106H338",3.4,"#158bc4",28,.19)}
+    ${flow.line("retained","M338 106H497",3.4,"#166dbb",56,.23)}
+    <clipPath id="feedWindow"><rect x="180" y="71" width="316" height="48" rx="5"/></clipPath>
+    <g clip-path="url(#feedWindow)">
+      ${repeat(14,i=>`<circle data-kind="solute" data-stream="solute" data-seed="${22+i*23}" r="${3.4+i*.17}"
+        cy="${79+((i*19+i*i*7)%30)}" fill="url(#m-bead)"/>`)}
+    </g>
+    <g id="filtrate">
+      ${repeat(6,i=>flow.line("flux",`M${217+48*i} 111v46`,3,"#00a2cb",i*17,.04))}
+      ${flow.line("water","M191 162H321Q338 162 338 178M486 162H355Q338 162 338 178",4,"#009ab9",20,.25)}
+    </g>
     ${permeate}
     ${repeat(10,i=>`<path d="M${188+i*32} 173v-5h14v5" fill="url(#m-rim)" stroke="${trim}"/>`)}
     ${[164,512].map(x=>`<rect x="${x-6}" y="43" width="12" height="156" rx="1" fill="${steel}" stroke="${trim}"/>
@@ -342,7 +376,11 @@ function select(reset=false) {
   $("graphTitle").textContent=ex.plot;
   $("exercise").textContent=ex.challenge;
   $("transport").hidden=key!=="tank";
-  $("theory").innerHTML=ex.theory.map((s,i)=>`<p class="${i%2?"equation":""}">${s}</p>`).join("")+`<p>교육용 예시 조건으로 계산한 모형입니다. <a href="${ex.source[1]}" target="_blank" rel="noopener">${ex.source[0]}</a></p>`;
+  $("theory").innerHTML=ex.theory.map(([title,formula,detail])=>`
+    <div class="law"><div><h3>${title}</h3>${formula?`<p class="equation">${formula}</p>`:""}</div>
+    <p>${detail}</p></div>`).join("")+
+    `<p class="source">교육용 예시 조건으로 계산한 모형입니다. 입자 움직임은 흐름의 방향과 상대적인 빠르기를 보여 줍니다.
+    <a href="${ex.source[1]}" target="_blank" rel="noopener">${ex.source[0]}</a></p>`;
   $("cellTools").hidden=key!=="membrane";
   if(!draft && key==="tank")$("time").value=$("time").defaultValue;
   if(!draft && key==="membrane"){
@@ -351,7 +389,7 @@ function select(reset=false) {
     $("angle").value=$("angle").defaultValue;
   }
   if(key==="membrane"){
-    $("theory").innerHTML+='<p>분해도에서 공급액은 위쪽 유로를 따라 흐릅니다. 아래쪽 화살표는 막과 지지체를 지나는 물의 방향을 나타냅니다. 투과량은 그림 오른쪽의 수치로 확인하세요. 참고 장치의 상하 배치를 뒤집고 고정구와 밀봉재를 생략했습니다. 층을 구분하기 쉽도록 회전 각도에 따라 시점을 조정합니다. 층 사이 간격과 두께는 실제 치수와 다릅니다. <a href="https://media.sterlitech.com/media/wysiwyg/Manual2018/Manual_CF042P_CF.pdf#page=5" target="_blank" rel="noopener">Sterlitech CF042P 구조도와 조립 설명</a></p>';
+    $("theory").insertAdjacentHTML("beforeend",'<p class="source">분해도에서 공급액은 위쪽 유로를 따라 흐릅니다. 아래쪽 화살표는 막과 지지체를 지나는 물의 방향을 나타냅니다. 투과량은 그림 오른쪽의 수치로 확인하세요. 참고 장치의 상하 배치를 뒤집고 고정구와 밀봉재를 생략했습니다. 층을 구분하기 쉽도록 회전 각도에 따라 시점을 조정합니다. 층 사이 간격과 두께는 실제 치수와 다릅니다. <a href="https://media.sterlitech.com/media/wysiwyg/Manual2018/Manual_CF042P_CF.pdf#page=5" target="_blank" rel="noopener">Sterlitech CF042P 구조도와 조립 설명</a></p>');
   }
   if(!reset)$("notes").open=draft?.notes??false;
   p=draft?.values??ex.fields.map(f=>f[4]);
@@ -479,7 +517,7 @@ function jumpToSample(i){
   const space=innerHeight-$("time").getBoundingClientRect().bottom;
   if(top<0&&space>12)window.scrollBy(0,-Math.min(12-top,space-12));
 }
-function drawApparatus(r,angle,rebuild,opening=false){
+function drawApparatus(r,angle,rebuild,opening=false,values=p){
   const diagram=$("diagram"),[,a,b,k]=r;
   const expanded=key==="membrane"&&!$("rotation").hidden;
   if(rebuild || (expanded && (angle!==displayed.angle || (a===0)!==(displayed.row[1]===0)))){
@@ -496,6 +534,11 @@ function drawApparatus(r,angle,rebuild,opening=false){
     const outlets=diagram.querySelectorAll(".outlet");
     setReading(outlets[0],"CSTR 완전혼합형 · A "+remaining(a));
     setReading(outlets[1],"PFR 관형 · A "+remaining(b));
+    const heat=(values[1]-10)/50;
+    diagram.style.setProperty("--thermal",`color-mix(in srgb, #fc5f12 ${(heat**1.6)*100}%, #00bade)`);
+    // A fixed-volume illustration. At tau=0 only the mathematical limit is shown.
+    const speed=r[0]>0?155/Math.sqrt(.4+r[0]):0;
+    flow.show(diagram,key,{channel:speed,mix:speed*.75},speed?"바탕색은 A 농도 · 입자색은 온도":"체류 시간 0분 · 입구와 출구 농도 동일");
     const profile=r[0]===0?"체류 시간이 0분이므로 두 반응기 모두 입구와 출구의 농도가 같습니다.":"완전혼합형 내부의 농도는 일정하고 관형은 입구에서 출구로 갈수록 낮아집니다.";
     diagram.setAttribute("aria-label",`출구에 남은 반응물 A의 비율은 CSTR 완전혼합형 ${remaining(r[1])}, PFR 관형 ${remaining(r[2])}입니다. ${profile}`);
   }else if(key==="membrane"){
@@ -506,12 +549,15 @@ function drawApparatus(r,angle,rebuild,opening=false){
       $("retained").setAttribute("width",144*b/(a+b));
     }else{
       // Fixed locations avoid a sideways jump whenever another arrow appears.
+      $("filtrate").setAttribute("opacity",a>0?1:0);
       $("outArrow").setAttribute("opacity",a>0?1:0);
       diagram.querySelectorAll(".fluxArrow").forEach((el,i)=>{
         const strength=clamp(a/24-2*Math.abs(i-5)+.5,0,1);
         el.setAttribute("opacity",a>0?strength:0);
       });
     }
+    flow.show(diagram,key,{feed:(a+b)*.24,retained:b*.24,solute:(a+2*b)*.12,flux:8*Math.sqrt(k),water:9*Math.sqrt(a)},
+      a>0?"공급액 → 농축액 · 아래로 투과":"투과 없음 · 전량 농축액으로 이동");
     const layers=$("rotation").hidden?"":r[1]>0?"공급 유로에서 물의 일부가 분리막과 지지체를 거쳐 아래로 흐릅니다. ":"공급액이 전부 위쪽 유로로 흐르며 분리막과 지지체를 통과하는 물은 없습니다. ";
     diagram.setAttribute("aria-label",layers+`공급액 ${reported(a+b)}, 농축액 ${balanceRate(r[2],r[1])}, 투과액 ${balanceRate(r[1])}. 단위는 시간당 리터입니다.`);
   }else{
@@ -526,16 +572,22 @@ function drawApparatus(r,angle,rebuild,opening=false){
       setReading(diagram.querySelector(".targetValue"),fmt(b,0)+" cm");
     }
     updateTank(r);
+    flow.show(diagram,key,{feed:32*Math.sqrt(k),jet:50*Math.sqrt(k),drain:33*Math.sqrt(r[4]),
+      eddy:18*Math.sqrt(k),spill:39*Math.sqrt(r[5])},"선택 시점의 유입과 배수");
   }
 }
-function updateTank([,h,,flow,,rate,total]){
+function updateTank([,h,,inlet,,rate,total]){
   const top=228-180*(h/100);
   $("fluidBody").setAttribute("d",vesselPath(233,228,201,top));
   $("surface").setAttribute("cy",top);
   $("glint").setAttribute("cy",top);
-  $("inlet").setAttribute("d","M268 62V"+Math.max(78,228-1.8*h));
-  $("inlet").setAttribute("stroke-width",flow/2);
-  $("valveStem").setAttribute("d","M0-19V"+(-21-10*flow/24));
+  $("impact").setAttribute("transform",`translate(268 ${top})`);
+  $("turnover").setAttribute("transform",`translate(0 ${top}) scale(1 ${(228-top)/100})`);
+  $("inlet").setAttribute("d","M268 62V"+Math.max(78,top));
+  $("jetShine").setAttribute("d","M268 73V"+Math.max(78,top));
+  $("jetShine").setAttribute("stroke-width",inlet*.22);
+  $("inlet").setAttribute("stroke-width",inlet/2);
+  $("valveStem").setAttribute("d","M0-19V"+(-21-10*inlet/24));
   const layer=$("spillState"),diagram=$("diagram");
   if(!total){
     if(layer.hasChildNodes()){
@@ -548,6 +600,7 @@ function updateTank([,h,,flow,,rate,total]){
   const current=spillValue(rate,2)+" L/s", sum=spillValue(total)+" L";
   if(!layer.firstChild||!!$("spillStream")!==(rate>0)){
     layer.innerHTML=(rate>0?'<path id="spillStream" d="M250 57 Q215 57 215 77 V174" stroke="var(--water)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M205 171h20l-10 17Z" fill="var(--water)"/>':"")
+      +(rate>0?flow.line("spill","M250 57Q215 57 215 77V169",4.5,"#61d8ff"):"")
       +text(105,174,"넘침 유량","label set")+text(105,204,"","set rate")+text(105,234,"","total");
     diagram.setAttribute("role","img");
   }
@@ -670,7 +723,7 @@ function draw(rebuild=false,instant=false,typed=false){
     if(key==="tank")setReading($("clock"),fmt(row[0])+" s");
     if(key==="membrane")setReading($("angleValue"),"회전 "+Math.round(rotation)+"°");
     drawNumbers(row,rebuild,index);
-    drawApparatus(row,rotation,rebuild);
+    drawApparatus(row,rotation,rebuild,false,values);
     plot(row,rebuild,data,index);
     displayed={row,data,index,angle:rotation};
   },instant);

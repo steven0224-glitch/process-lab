@@ -41,7 +41,7 @@ const study = (()=>{
     if(resize || !axis || others.some((v,i)=>v!==axis.others[i])){
       const width=resize||!axis?el.clientWidth:axis.width;
       const height=resize||!axis?el.clientHeight:axis.height;
-      if(!width||!height)return;
+      if(!width||!height || (resize && width===axis?.width && height===axis.height))return;
       const points=Array.from({length:count+1},(_,i)=>lesson.calc(lo+i*step,...others));
       const all=points.flatMap(p=>p.slice(0,n));
       let upper=Math.max(...all),lower=Math.min(...all);
@@ -91,6 +91,7 @@ const study = (()=>{
     visible.forEach((x,i)=>setReading(byId("studyRead"+i),val(x,lesson.fields[i][1])));
     const drawing=byId("plate"),readings=byId("values");
     drawing.innerHTML=plate(lesson.art,visible,result,number);
+    flow.lesson(drawing,lesson.art,visible,result);
     readings.querySelectorAll("dd span").forEach((node,i)=>setReading(node,number(result[i])));
     graph(visible,result,final);
     if(final){
@@ -157,7 +158,7 @@ const study = (()=>{
           <button id="applyTarget" type="button">문제 조건을 그림에 적용</button>
         </form>
         <div class="reasoning">
-          <h2>풀이와 가정</h2><p>${l.why}</p><p>${l.limit}</p>
+          <h2>풀이와 가정</h2><div class="explanation"><p>${l.why}</p><p>${l.limit}</p></div>
           <p class="book">참고　${books[l.book]}</p>
           <p class="book">숫자는 연습용이며 그림은 원리를 보여 주는 모식도입니다.</p>
           <div class="more"><a href="#${l.lab}">${{tank:"수위 제어",reactor:"반응기",membrane:"막 여과"}[l.lab]} 실험 열기</a>

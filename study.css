@@ -21,7 +21,7 @@
 .problem p:first-child{font-size:14px;font-weight:650;color:var(--blue)}
 .problem h1{margin:8px 0;outline:0}
 .problem p:last-child{font-size:17px;color:var(--quiet)}
-.visual{grid-area:pic;min-width:0;background:var(--sheet);border-radius:12px;padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:1fr auto;align-items:center}
+.visual{grid-area:pic;min-width:0;background:var(--sheet);border-radius:12px;padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:1fr auto auto;align-items:center}
 #plate{width:100%;display:block;max-height:236px;font:600 18px var(--sans);stroke-linejoin:round;scroll-margin-top:12px}
 #values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--grid);padding-top:16px}
 #values dd{font-size:clamp(17px,1.6vw,22px);overflow-wrap:anywhere}
@@ -50,7 +50,10 @@
 #verdict,#applyTarget,.more a,.book a{color:var(--blue)}
 #applyTarget,.more a,.book a{text-decoration:underline;text-underline-offset:4px;font-size:14px}
 .reasoning{grid-area:reason;padding-top:24px;border-top:1px solid var(--grid)}
-.reasoning p{line-height:1.7;margin-top:8px;max-width:75ch}
+.reasoning p{line-height:1.7;margin-top:8px}
+@media(min-width:761px){
+  .explanation{display:grid;grid-template-columns:1.2fr 1fr;gap:32px;margin-bottom:16px}
+}
 .reasoning .book+.book{margin-top:4px}
 .more{justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px}
 .more a{display:grid;align-items:center;min-height:44px}
