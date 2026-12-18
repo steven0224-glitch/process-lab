@@ -1,0 +1,682 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = (v,n=1) => Number(v).toFixed(n);
+const percentage=x=>x>=99.95?">99.9":x>0&&x<.05?"<0.1":fmt(x);
+const level=h=>h<100&&h>=99.95?"<100":fmt(h);
+const spillValue=(v,n=1)=>v>0&&v<10**-n?"<"+fmt(10**-n,n):fmt(v,n);
+const reported=x=>+x.toPrecision(10);
+const isFlow=unit=>unit==="L/h"||unit==="LMH";
+const flowDigits=q=>q>0&&reported(q)<.1?3:1;
+// Round nonnegative rates in display units so equivalent calculations agree at half steps.
+function flowRate(value,permeate=value){
+  const places=flowDigits(permeate);
+  const scale=10**places;
+  return fmt(Math.round(reported(value*scale))/scale,places);
+}
+// At a half step both outlets would round up. Show the next digit for both instead.
+function balanceRate(value,permeate=value){
+  const places=flowDigits(permeate);
+  return reported(permeate*10**places)%1===.5?fmt(value,places+1):flowRate(value,permeate);
+}
+// Don't round a missed target into what looks like a pass.
+function challengeValue(value,max,min=0){
+  const label=fmt(value,2);
+  if(value>max&&+label<=max)return ">"+label;
+  if(value<min&&+label>=min)return "<"+label;
+  return label;
+}
+function levelResponse(rows){
+  let high=0, worst=rows.findIndex(r=>r[0]>=60);
+  const deviation=i=>Math.abs(rows[i][1]-rows[i][2]);
+  // Strict comparisons keep the first sample on a tie.
+  for(let i=0;i<rows.length;i++){
+    if(rows[i][1]>rows[high][1])high=i;
+    if(rows[i][0]>=60&&deviation(i)>deviation(worst))worst=i;
+  }
+  const peak=rows[high][1],error=deviation(worst);
+  const height=challengeValue(peak,70)+" cm",gap=challengeValue(error,1)+" cm";
+  return {high,worst,height,gap,passed:peak<=70&&error<=1,summary:`최고 ${height}, 최대 오차 ${gap}`};
+}
+const experiments = {
+  tank:{
+    title:"탱크 수위 제어", intro:"유입 밸브를 조절해 수위가 목표에 얼마나 빨리 도달하는지 살펴보세요.",
+    model:tank, plot:"시간에 따른 수위", labels:["수위","목표"], x:"s", y:"cm", ymax:100,
+    fields:[
+      ["목표 수위",25,80,1,68,"cm","초기 수위는 40 cm입니다."],
+      ["비례 이득 Kₚ",0,2,.05,.9,"L/(s·cm)","현재 오차에 얼마나 강하게 반응할지 정합니다."],
+      ["적분 이득 Kᵢ",0,.15,.005,.035,"L/(s²·cm)","오차가 오래 남을수록 더 크게 보정합니다."],
+      ["미분 이득 Kᴅ",0,12,.2,1.8,"L/cm","수위가 빠르게 변할 때 밸브의 반응을 누릅니다."]
+    ],
+    metrics:[["현재 수위",1,"cm"],["유입 유량",3,"L/s",2],["배수관 유량",4,"L/s",2]],
+    challenge:"목표를 68 cm로 두고, 수위가 70 cm를 넘지 않으면서 60초 뒤부터 목표의 ±1 cm 안에 머물게 해보세요.",
+    required:[0],
+    check:(rows,p,_,format=(score,verdict)=>verdict+score.summary)=>{
+      const score=levelResponse(rows);
+      return format(score,score.passed?"성공! ":"");
+    },
+    theory:[
+      "단면적이 1 m²인 탱크에서는 10 L마다 수위가 1 cm 변합니다. 40 cm에서 유입과 유출은 각각 4 L/s입니다. 수위 h를 cm로 넣습니다.",
+      "10 dh/dt = qᵢₙ − 4√(h/40) − qₛ",
+      "배수관으로 빠져나가는 유량은 4√(h/40)입니다. 탱크가 가득 차면 유입 유량 중 배수관 유량을 초과한 만큼 위로 넘칩니다. qₛ는 이때의 넘침 유량입니다. 각 유량의 단위는 L/s입니다.",
+      "qₛ = max(0, qᵢₙ − 4√(h/40))  (h = 100 cm)",
+      "오차 e는 목표와 실제 수위의 차입니다. 제어기는 측정 수위의 변화율로 미분항을 구합니다. Kₚ, Kᵢ, Kᴅ의 단위는 각각 L/(s·cm), L/(s²·cm), L/cm입니다.",
+      "u = 4 + Kₚe + Kᵢ∫e dt − Kᴅ dh/dt",
+      "밸브 명령을 0–24 L/s로 제한하고 포화를 키우는 적분은 멈춥니다. 밸브 시정수는 3초입니다. 수위는 0.2초마다 전진 오일러법으로 계산합니다. 매 단계에서 100 cm를 초과한 부피만 누적합니다. 첫 넘침 기록은 초과한 부피가 처음 계산된 시각이며, 시간 간격에 따라 시각과 누적량이 달라질 수 있습니다. 조건을 바꾸면 처음부터 다시 계산합니다."
+    ], source:["APMonitor의 수위 제어 수지식","https://apmonitor.com/apps/level/instructions.php"]
+  },
+  reactor:{
+    title:"두 반응기의 전환율",intro:"파란색이 진할수록 A의 농도가 높습니다. 출구에 남은 A의 비율과 전환율의 합은 100%입니다.",
+    plot:"체류 시간과 전환율",labels:["CSTR","PFR"],x:"min",y:"%",ymax:100,model:reactor,
+    fields:[
+      ["체류 시간",0,10,.05,2,"min","반응기 부피를 유입 체적 유량으로 나눈 값입니다."],
+      ["반응 온도",10,60,1,25,"°C","두 반응기 내부의 온도를 일정하게 유지합니다."],
+      ["25 °C에서 속도 상수",.05,1,.05,.5,"min⁻¹","온도에 따라 바뀐 값은 장치 그림 아래에 표시됩니다."]
+    ],
+    metrics:[["CSTR 전환율",1,"%"],["PFR 전환율",2,"%"],["속도 상수",3,"min⁻¹",3]],
+    challenge:"25 °C, 속도 상수 0.50 min⁻¹에서 PFR 전환율이 80%를 처음 넘는 체류 시간을 0.05분 단위로 찾으세요.",
+    required:[1,2],
+    check:(rows,[t],r)=>(r[2]<80?"시간을 늘려 보세요. ":rows[Math.round(t*20)-1][2]>80?"더 짧게 줄일 수 있어요. ":"성공! ")+ "PFR 전환율 "+fmt(r[2],2)+"%",
+    theory:[
+      "일정한 밀도, 정상상태, 등온, 비가역 1차 반응 A → B를 가정합니다. 공간 시간 τ는 반응기 부피를 입구 체적 유량으로 나눈 값입니다. 가로축은 서로 다른 설계 조건을 나타냅니다. 0분은 반응할 시간이 없어 A가 그대로 남는 수학적 한계입니다.",
+      "CSTR    X = kτ / (1 + kτ)",
+      "완전혼합형 반응기(CSTR)는 내부와 출구의 농도가 같습니다. 공급 몰유량에 전환율을 곱한 값이 반응 속도와 부피의 곱과 같아집니다.",
+      "PFR    X = 1 − exp(−kτ)",
+      "관형 반응기에서 플러그 흐름(PFR)을 가정하면 흐름 방향으로 A의 농도가 감소합니다. dC/dτ = −kC를 입구 농도부터 적분합니다. 예시 활성화 에너지 42 kJ/mol을 사용합니다.",
+      "k(T) = k₂₅ exp[(42000/8.314)(1/298.15 − 1/T)]",
+      "온도 T는 K, 속도 상수 k는 min⁻¹입니다. 전환율 X에 100을 곱해 백분율로 표시합니다. 그림에서 출구에 남은 A의 비율은 입구 농도에 대한 출구 농도의 비로, 1 − X입니다. 관을 따라 나타나는 색은 체류 시간에 따른 농도를 단계별로 그린 것입니다."
+    ], source:["미시간대학교 반응공학 설계식","https://public.websites.umich.edu/~elements/7e/02chap/summary.html"]
+  },
+  membrane:{
+    title:"막 여과와 농축",intro:"막을 통과한 물과 남은 농축액의 유량을 비교하세요.",
+    plot:"막간 압력과 유량",labels:["투과액","농축액"],x:"bar",y:"L/h",ymax:600,model:membrane,
+    fields:[
+      ["막간 압력",0,1.8,.01,1,"bar","압력이 높아지면 막을 통과하는 물이 늘어납니다."],
+      ["막 면적",.5,4,.1,2,"m²","같은 플럭스에서도 면적에 따라 투과량이 달라집니다."],
+      ["공급 유량",300,600,10,360,"L/h","농도가 1 g/L인 용액을 공급합니다."],
+      ["총 저항",1,4,.1,1,"×10¹³ m⁻¹","막과 오염층의 저항을 더한 값입니다."]
+    ],
+    metrics:[["투과 유량",1,"L/h"],["플럭스",3,"LMH"],["농축액",4,"g/L",2]],
+    challenge:"공급 유량 360 L/h에서 용질 농도를 2.00 g/L로 맞춰 보세요. 허용 오차는 ±0.02 g/L입니다.",
+    required:[2],
+    check:(rows,p,r)=>(Math.abs(r[4]-2)<=.02?"성공! ":"")+"투과액으로 빠져나간 비율 "+percentage(r[1]/p[2]*100)+"%",
+    theory:[
+      "한 번 통과하는 정상상태 여과를 가정합니다. 용질은 막에 완전히 걸리고 용액의 점도는 0.001 Pa·s로 고정합니다. 삼투압, 농도 분극과 시간에 따른 오염 변화는 제외합니다. 이 모형에서 막간 압력이 0 bar이면 공급액이 전부 농축액 출구로 나가고 농도도 그대로입니다.",
+      "J = ΔP / (μR)       Qₚ = JA",
+      "압력은 bar에서 Pa로 바꿔 사용합니다. m/s에 3,600,000을 곱하면 LMH, 즉 L/(m²·h)가 됩니다. J는 면적당 투과 유량, A는 막 면적입니다.",
+      "Qᵣ = Q_F − Qₚ       Cᵣ = C_F Q_F / Qᵣ",
+      "공급액의 용질이 모두 농축액으로 나오므로 용질 질량 유량은 보존됩니다. 설정 범위에서는 투과 유량이 공급 유량보다 작습니다. 그림에서 두 출구 유량의 합이 공급 유량과 맞도록 필요한 경우 소수 한 자리를 더 표시합니다. 이때 계기판의 ‘약’은 반올림한 값이라는 뜻입니다."
+    ], source:["KIT의 막 여과 저항 모델","https://publikationen.bibliothek.kit.edu/1000160855/151092656#page=39"]
+  }
+};
+const text=(x,y,str,cls="",anchor="middle")=>`<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${str}</text>`;
+const pipe=d=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="11" stroke-linejoin="round"/><path d="${d}" class="pipeInside" stroke-linejoin="round"/>`;
+const arrow=(x,y,angle=0)=>`<path transform="translate(${x} ${y}) rotate(${angle})" d="M-7 -6L5 0 -7 6Z" fill="var(--ink)"/>`;
+const valve=(x,y)=>`<g transform="translate(${x},${y})" class="pipe"><path d="M-16 -11L16 11V-11L-16 11Z" fill="var(--paper)"/><path d="M0 0V-16M-11 -16a11 10 0 0 1 22 0Z" fill="var(--ink)"/></g>`;
+const defs=`<defs>
+<linearGradient id="liquid"><stop stop-color="var(--blue)"/><stop offset=".19" stop-color="var(--water)"/><stop offset=".76" stop-color="var(--water)"/><stop offset="1" stop-color="var(--blue)"/></linearGradient>
+<linearGradient id="glass"><stop stop-color="var(--ink)" stop-opacity=".16"/><stop offset=".09" stop-color="var(--bright)" stop-opacity=".7"/><stop offset=".6" stop-color="var(--glass)" stop-opacity=".4"/><stop offset="1" stop-color="var(--ink)" stop-opacity=".16"/></linearGradient>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="var(--quiet)" opacity=".27"/></pattern>
+</defs><rect width="680" height="268" fill="url(#dots)"/>`;
+function vesselPath(x,b,w,top) {
+  const rx=w/2,ry=w*.073;
+  return `M${x} ${top}V${b}a${rx} ${ry} 0 0 0 ${w} 0V${top}a${rx} ${ry} 0 0 0 -${w} 0Z`;
+}
+function vessel(x,y,w,h,fraction,liquid) {
+  const b=y+h, rx=w/2, cx=x+rx, ry=w*.073, level=b-h*fraction;
+  const path=top=>vesselPath(x,b,w,top);
+  return `<path d="${path(y)}" fill="url(#glass)" stroke="var(--ink)" stroke-width="2"/>
+    <path id="fluidBody" d="${path(level)}" fill="${liquid||"url(#liquid)"}" opacity="${liquid?1:.89}"/>
+    <ellipse id="surface" cx="${cx}" cy="${level}" rx="${rx}" ry="${ry}" fill="${liquid||"var(--water)"}" stroke="var(--blue)" stroke-width="1.3"/>
+    <ellipse id="glint" cx="${cx}" cy="${level}" rx="${rx}" ry="${ry}" fill="var(--bright)" opacity=".26"/>
+    <ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" class="outline"/>
+    <path d="M${x+w*.13} ${y+ry+7}V${b-4}" stroke="var(--bright)" stroke-width="7" opacity=".5"/>
+    <path d="${path(y)}" class="outline"/>`;
+}
+const concentration=f=>`color-mix(in srgb, var(--water) ${fmt(f*100,3)}%, var(--bright))`;
+const remaining=x=>x>=99.95?"0.1% 미만":fmt(100-x)+"%";
+function tube(d){
+  // Back to front, with finer steps near the inlet where A falls fastest.
+  const bands=Array.from({length:40},(_,i)=>{
+    const end=((40-i)/40)**2;
+    return `<use href="#tube" stroke="${concentration(Math.exp(-d*end))}" stroke-dasharray="${end} 2"/>`;
+  });
+  return `<defs><path id="tube" pathLength="1" d="M413 62H575a31 31 0 0 1 0 62H445a31 31 0 0 0 0 62H601"/></defs>
+    <g fill="none" stroke-width="33"><use href="#tube" stroke="var(--ink)" stroke-width="37"/>${bands.join("")}</g>`;
+}
+// Project the three horizontal planes from a shared oblique camera.
+function crossflow([,q,w]){
+  const a=+$("angle").value*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
+  // At a fixed screen x, depth spans 112/c. Keep its projected height constant
+  // so both flow paths stay in the gaps even at the steepest rotation.
+  const pitch=.29*c;
+  const project=(x,y,z)=>[340+c*x-s*y,z+pitch*(s*x+c*y)];
+  const line=(z,points)=>"M"+points.map(([x,y])=>project(x,y,z)).join("L");
+  const path=(d,fill)=>`<path d="${d}" fill="var(--${fill})" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const plate=(z,h,face,detail,marks="")=>{
+    const corners=[[-148,-56],[148,-56],[148,56],[-148,56]];
+    const side=(i,color)=>{
+      const edge=corners.slice(i,i+2);
+      return path(line(z,edge)+"L"+line(z+h,edge.reverse()).slice(1)+"Z",color);
+    };
+    return `<g class="plate" style="--shift:${128-z}px">${side(1,"quiet")}${side(2,"grid")}
+      ${path(line(z,corners)+"Z",face)}
+      <g transform="matrix(${c} ${s*pitch} ${-s} ${c*pitch} 340 ${z})">${detail}</g>${marks}</g>`;
+  };
+  const ports=[-131,131].flatMap(x=>[-39,39].map(y=>`<circle cx="${x}" cy="${y}" r="8" fill="var(--ink)" stroke="var(--quiet)" stroke-width="4"/>`)).join("");
+  const grooves=Array.from({length:9},(_,i)=>`<path d="M-118 ${8*i-32}h236" stroke="var(--quiet)" stroke-width="3"/>`).join("");
+  const feed=`<rect x="-115" y="-38" width="230" height="76" rx="14" fill="var(--glass)" stroke="var(--quiet)" stroke-width="4"/>`;
+  const along=`<g class="feed"><path d="${line(52,[[-148,0],[148,0]])}" stroke="var(--water)" stroke-width="3"/>
+    ${[-48,48].map(x=>arrow(...project(x,0,52),Math.atan2(s*pitch,c)*180/Math.PI)).join("")}</g>`;
+  const name=(z,label)=>{
+    const [x,y]=project(-148,56,z);
+    return `<path d="M${x} ${y}H164L149 ${z}H126" stroke="var(--quiet)" stroke-width="1.6" fill="none"/>
+      <circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/>`+text(14,z+6,label,"label","start");
+  };
+  const output=(y,label,rate,style="")=>text(666,y-8,label,"label "+style,"end")+text(666,y+21,rate+" L/h","rate","end");
+  const split=144*w/p[2];
+  const through=z=>q===0?"":[-65,0,65].map(x=>{
+    const [u,v]=project(x,0,z);
+    return `<path class="through" d="M${u} ${v}v25m-7-8 7 8 7-8" fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }).join("");
+  return plate(204,12,"bright",grooves+ports)
+    +through(155)
+    +plate(128,4,"water",`<path d="M-140 -48h280v96h-280Z" fill="none" stroke="var(--bright)" stroke-width="3"/>`)
+    +through(83)
+    +plate(52,12,"bright",feed+ports,along)
+    +`<g class="parts">${name(52,"공급 유로")}${name(128,"분리막")}${name(204,"지지체")}
+      <rect x="522" y="78" width="144" height="10" fill="var(--blue)"/>
+      <rect id="retained" x="522" y="78" width="${split}" height="10" fill="var(--orange)"/>
+      ${output(38,"공급액",fmt(p[2]))}${output(132,"농축액",balanceRate(w,q),"set")}${output(210,"투과액",balanceRate(q),"water")}</g>`;
+}
+function apparatus(r) {
+  if(key==="membrane" && !$("rotation").hidden)return crossflow(r);
+  const [,a,b,c]=r;
+  if(key==="tank"){
+    const target=228-1.8*b;
+    const ticks=Array.from({length:21},(_,i)=>`<path d="M448 ${228-i*9}h${i%5?6:13}" class="outline"/>${i%5?"":text(470,233-i*9,i*5,"","start")}`).join("");
+    return `${pipe("M32 91H195V63Q195 48 210 48H268V79")}${arrow(67,91)}${valve(132,91)}
+      ${text(69,125,"유입","label")}
+      <path d="M132 65V26H550V81" class="signal"/>
+      <circle cx="550" cy="104" r="23" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.8"/>
+      ${text(550,110,"PID","label")}<path d="M550 127V155H513V${target}H498" class="signal"/>
+      ${text(623,88,"목표","label set")}${text(623,112,b+" cm","set")}
+      <path d="M264 224v21h-13m150-21v21h13" class="pipe"/>
+      ${vessel(233,48,201,180,a/100)}
+      <path id="inlet" stroke="var(--water)" opacity=".5"/>
+      <path d="M229 ${target}H440" class="signal"/>${ticks}
+      <g id="spillState"></g>
+      ${pipe("M333 243V249Q333 258 342 258H649")}${arrow(649,258)}
+      ${text(615,237,"유출","label")}`;
+  }
+  if(key==="reactor")return `
+    ${pipe("M28 95H105")}${arrow(63,95)}${pipe("M265 163H316")}${arrow(317,163)}
+    ${vessel(105,69,160,123,.73,concentration(1-a/100))}
+    <g class="pipe"><path d="M185 53V176M154 172l62 8M154 180l62-8" stroke-width="5"/>
+    <rect x="166" y="27" width="38" height="31" rx="4" fill="var(--paper)"/><path d="M173 33v19m8-19v19m8-19v19m8-19v19"/></g>
+    ${text(185,237,"CSTR 완전혼합형 · A "+remaining(a),"label outlet")}
+    ${pipe("M359 62H413M601 186H650")}${arrow(381,62)}${arrow(650,186)}
+    ${tube(c*r[0])}
+    ${arrow(520,62)}${arrow(504,124,180)}${arrow(520,186)}
+    ${text(502,237,"PFR 관형 · A "+remaining(b),"label outlet")}`;
+  return `
+    ${pipe("M22 96H154M522 96H651M338 189V230H539")}${arrow(88,96)}${arrow(650,96)}${a>0?arrow(542,230):""}
+    <rect x="154" y="51" width="368" height="140" rx="16" stroke="var(--ink)" stroke-width="2" fill="url(#glass)"/>
+    <path d="M155 67Q155 52 170 52H506Q521 52 521 67V119H155Z" fill="var(--water)" opacity=".15"/>
+    <path d="M154 122H522" stroke="var(--ink)" stroke-width="9" stroke-dasharray="7 4"/>
+    ${Array.from({length:14},(_,i)=>`<circle r="${4+i*.18}" cx="${193+i*22}" cy="${74+((i*27)%34)}" fill="var(--blue)"/>`).join("")}
+    ${Array.from({length:Math.ceil(a/24)},(_,i)=>`<path d="M${198+i*27} 135v36m-5-6 5 6 5-6" fill="none" stroke="var(--blue)" stroke-width="2"/>`).join("")}
+    ${text(80,75,"공급액","label")}${text(600,75,"농축액","label")}${text(595,237,"투과액","label")}
+    ${text(340,33,"용질 100% 차단","label")}${text(80,128,fmt(p[2])+" L/h","rate")}
+    ${text(600,128,balanceRate(b,a)+" L/h","rate")}${text(434,216,balanceRate(a)+" L/h","rate")}`;
+}
+let key, ex, p, rows, cursor, anim, start, reference;
+const drafts=new Map();
+const fill=el=>el.style.setProperty("--pos",100*(+el.value-el.min)/(el.max-el.min)+"%");
+function fieldText([,,,step,,unit],value) {
+  return fmt(value,(String(step).split(".")[1]||"").length)+(unit?" "+unit:"");
+}
+function updateField(i) {
+  const field=$("field"+i), param=ex.fields[i];
+  p[i]=+field.value;
+  const value=fieldText(param,p[i]);
+  $("value"+i).textContent=value;
+  $("value"+i).setAttribute("aria-label",param[0]+" "+value+" 직접 입력");
+  field.setAttribute("aria-valuetext",value);
+  fill(field);
+}
+function select(reset=false) {
+  const hash=location.hash.slice(1);
+  const next=Object.hasOwn(experiments,hash)?hash:"tank";
+  if(!reset && key===next)return;
+  pause();
+  if($("editor").open)$("editor").close();
+  if(key && !reset){
+    drafts.set(key,{values:p,notes:$("notes").open,reference});
+    window.scrollTo(0,0);
+  }
+  key=next; ex=experiments[key];
+  const draft=reset?null:drafts.get(key);
+  reference=draft?.reference;
+  document.querySelectorAll("nav a").forEach(a=>{
+    if(a.hash==="#"+key)a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  });
+  $("title").textContent=ex.title;
+  document.title=ex.title+" | Process Lab";
+  $("subtitle").textContent=ex.intro;
+  $("graphTitle").textContent=ex.plot;
+  $("exercise").textContent=ex.challenge;
+  $("transport").hidden=key!=="tank";
+  $("theory").innerHTML=ex.theory.map((s,i)=>`<p class="${i%2?"equation":""}">${s}</p>`).join("")+`<p>교육용 예시 조건으로 계산한 모형입니다. <a href="${ex.source[1]}" target="_blank" rel="noopener">${ex.source[0]}</a></p>`;
+  $("cellTools").hidden=key!=="membrane";
+  if(!draft && key==="tank")$("time").value=$("time").defaultValue;
+  if(!draft && key==="membrane"){
+    $("explode").setAttribute("aria-pressed","false");
+    $("rotation").hidden=true;
+    $("angle").value=$("angle").defaultValue;
+  }
+  if(key==="membrane"){
+    $("theory").innerHTML+='<p>분해도에서 공급액은 위쪽 유로를 따라 흐릅니다. 아래쪽 화살표는 막과 지지체를 지나는 물의 방향을 나타냅니다. 투과량은 그림 오른쪽의 수치로 확인하세요. 참고 장치의 상하 배치를 뒤집고 고정구와 밀봉재를 생략했습니다. 층을 구분하기 쉽도록 회전 각도에 따라 시점을 조정합니다. 층 사이 간격과 두께는 실제 치수와 다릅니다. <a href="https://media.sterlitech.com/media/wysiwyg/Manual2018/Manual_CF042P_CF.pdf#page=5" target="_blank" rel="noopener">Sterlitech CF042P 구조도와 조립 설명</a></p>';
+  }
+  if(!reset)$("notes").open=draft?.notes??false;
+  p=draft?.values??ex.fields.map(f=>f[4]);
+  $("params").innerHTML=ex.fields.map(([name,min,max,step,,,hint],i)=>`
+    <div class="parameter"><label for="field${i}">${name}</label>
+      <input id="field${i}" type="range" min="${min}" max="${max}" step="${step}" value="${p[i]}" aria-describedby="hint${i}">
+      <button id="value${i}" class="reading" aria-haspopup="dialog" title="${name} 직접 입력"></button>
+      <p id="hint${i}">${hint}</p></div>`).join("");
+  p.forEach((_,i)=>{
+    updateField(i);
+    $("value"+i).onclick=()=>editNumber(i);
+    $("field"+i).oninput=()=>{pause();updateField(i);calculate()};
+  });
+  calculate();
+}
+function editNumber(index){
+  pause();
+  const field=ex.fields[index], range=field?$("field"+index):$("time");
+  const scale=field?1:rows[1][0], unit=field?field[5]:"초";
+  const editor=$("editor"), amount=$("amount");
+  $("editLabel").textContent=field?field[0]:"재생 시각";
+  $("unit").textContent=unit;
+  amount.min=range.min*scale;
+  amount.max=range.max*scale;
+  amount.step=range.step*scale;
+  amount.value=+(range.value*scale).toPrecision(10);
+  const suffix=unit==="초"?"초":" "+unit;
+  $("limits").textContent=`${amount.min}~${amount.max}${suffix} · ${amount.step} 간격`;
+  if(field && reference)$("limits").append("\n기준 "+fieldText(field,reference.params[index]));
+  amount.oninput=()=>{
+    amount.removeAttribute("aria-invalid");
+    $("issue").textContent="";
+  };
+  amount.oninput();
+  $("editForm").onsubmit=e=>{
+    e.preventDefault();
+    if(!amount.validity.valid){
+      const v=amount.validity;
+      if(v.badInput||v.valueMissing)$("issue").textContent="숫자를 입력하세요.";
+      else if(v.rangeUnderflow||v.rangeOverflow)$("issue").textContent=`${amount.min}에서 ${amount.max} 사이의 값을 입력하세요.`;
+      else{
+        const near=amount.cloneNode();
+        near.stepDown();
+        const low=near.value;
+        near.stepUp();
+        $("issue").textContent=`입력 간격에 맞는 가까운 값은 ${low} 또는 ${near.value}입니다.`;
+      }
+      amount.setAttribute("aria-invalid","true");
+      amount.focus();
+      return;
+    }
+    range.value=amount.valueAsNumber/scale;
+    range.dispatchEvent(new Event("input"));
+    editor.close();
+  };
+  editor.showModal();
+  amount.select();
+}
+$("cancel").onclick=()=>$("editor").close();
+$("clock").onclick=()=>editNumber();
+function missingConditions(){
+  return ex.required.filter(i=>p[i]!==ex.fields[i][4]);
+}
+function calculate() {
+  rows=ex.model(p);
+  cursor=key==="tank"?+$("time").value:Math.round(p[0]/rows[1][0]);
+  showReference();
+  draw(true);
+  const missing=missingConditions();
+  $("prepare").hidden=!missing.length;
+  if(!missing.length){
+    const answer=ex.check(rows,p,rows[cursor],levelLinks);
+    // Leave unchanged live regions alone while the user drags a control.
+    if($("answer").textContent!==(answer.textContent??answer))$("answer").replaceChildren(answer);
+    return;
+  }
+  setReading($("answer"),missing.map(i=>{
+    const field=ex.fields[i];
+    return field[0]+" "+fieldText(field,field[4]);
+  }).join("\n"));
+}
+$("prepare").onclick=()=>{
+  pause();
+  for(const i of missingConditions()){
+    $("field"+i).value=ex.fields[i][4];
+    updateField(i);
+  }
+  calculate();
+  $("answer").focus({preventScroll:true});
+  $("answer").scrollIntoView({block:"nearest"});
+};
+function levelLinks({high,worst,height,gap},verdict){
+  const result=document.createDocumentFragment();
+  result.append(verdict);
+  const peak=["최고 수위",height],error=["60초 이후 최대 오차",gap];
+  function link(i,...lines){
+    const btn=document.createElement("button"), seconds=fmt(rows[i][0]);
+    btn.innerHTML=`<span>${lines.map(([label,value])=>`<span>${label} <b>${value}</b></span>`).join("")}</span><time datetime="PT${seconds}S">${seconds}초</time>`;
+    btn.title="그래프에서 "+seconds+"초 보기";
+    btn.setAttribute("aria-label",lines.map(line=>line.join(" ")).join(", ")+", "+seconds+"초로 이동");
+    btn.setAttribute("aria-controls","time diagram chart");
+    btn.onclick=()=>jumpToSample(i);
+    result.append(btn);
+  }
+  if(high===worst)link(high,peak,error);
+  else{link(high,peak);link(worst,error)}
+  return result;
+}
+function jumpToSample(i){
+  pause();cursor=i;draw();
+  $("time").focus();
+  const top=$("diagram").getBoundingClientRect().top;
+  const space=innerHeight-$("time").getBoundingClientRect().bottom;
+  if(top<0&&space>12)window.scrollBy(0,-Math.min(12-top,space-12));
+}
+function drawApparatus(r,opening=false){
+  const diagram=$("diagram");
+  diagram.innerHTML=`<svg class="${opening?"opening":""}" viewBox="0 0 680 268" aria-hidden="true">${defs}${apparatus(r)}</svg>`;
+  if(key==="reactor"){
+    diagram.setAttribute("role","img");
+    const profile=r[0]===0?"체류 시간이 0분이므로 두 반응기 모두 입구와 출구의 농도가 같습니다.":"완전혼합형 내부의 농도는 일정하고 관형은 입구에서 출구로 갈수록 낮아집니다.";
+    diagram.setAttribute("aria-label",`출구에 남은 반응물 A의 비율은 CSTR 완전혼합형 ${remaining(r[1])}, PFR 관형 ${remaining(r[2])}입니다. ${profile}`);
+  }else if(key==="membrane"){
+    diagram.setAttribute("role","img");
+    const layers=$("rotation").hidden?"":r[1]>0?"공급 유로에서 물의 일부가 분리막과 지지체를 거쳐 아래로 흐릅니다. ":"공급액이 전부 위쪽 유로로 흐르며 분리막과 지지체를 통과하는 물은 없습니다. ";
+    diagram.setAttribute("aria-label",layers+`공급액 ${p[2]}, 농축액 ${balanceRate(r[2],r[1])}, 투과액 ${balanceRate(r[1])}. 단위는 시간당 리터입니다.`);
+  }else{
+    diagram.removeAttribute("role");
+    diagram.removeAttribute("aria-label");
+  }
+}
+function updateTank([,h,,flow,,rate,total]){
+  const top=228-180*(h/100);
+  $("fluidBody").setAttribute("d",vesselPath(233,228,201,top));
+  $("surface").setAttribute("cy",top);
+  $("glint").setAttribute("cy",top);
+  $("inlet").setAttribute("d","M268 62V"+Math.max(78,228-1.8*h));
+  $("inlet").setAttribute("stroke-width",flow/2);
+  const layer=$("spillState"),diagram=$("diagram");
+  if(!total){
+    if(layer.hasChildNodes()){
+      layer.replaceChildren();
+      diagram.removeAttribute("role");
+      diagram.removeAttribute("aria-label");
+    }
+    return;
+  }
+  const current=spillValue(rate,2)+" L/s", sum=spillValue(total)+" L";
+  if(!layer.firstChild||!!$("spillStream")!==(rate>0)){
+    layer.innerHTML=(rate>0?'<path id="spillStream" d="M250 57 Q215 57 215 77 V174" stroke="var(--water)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M205 171h20l-10 17Z" fill="var(--water)"/>':"")
+      +text(105,174,"넘침 유량","label set")+text(105,204,"","set rate")+text(105,234,"","total");
+    diagram.setAttribute("role","img");
+  }
+  setReading(layer.querySelector(".rate"),current);
+  setReading(layer.querySelector(".total"),"누적 "+sum);
+  diagram.setAttribute("aria-label",`탱크 넘침 유량 ${current}. 누적 넘침 ${sum}.`);
+}
+$("explode").onclick=()=>{
+  const open=$("rotation").hidden;
+  $("explode").setAttribute("aria-pressed",String(open));
+  $("rotation").hidden=!open;
+  updateAngle(open);
+};
+function updateAngle(opening=false){
+  const angle=$("angle");
+  fill(angle);
+  setReading($("angleValue"),"회전 "+angle.value+"°");
+  angle.setAttribute("aria-valuetext",angle.value+"도");
+  drawApparatus(rows[cursor],opening);
+}
+$("angle").oninput=()=>updateAngle();
+function showReference(){
+  $("save").title=(key==="tank"?"재생을 멈추고 선택한 시점과 ":"선택한 조건과 ")+
+    "전체 계산값을 저장합니다."+(reference?" 기준 조건과 계산값도 포함합니다.":"");
+  $("pin").classList.toggle("active",!!reference);
+  setReading($("pinLabel"),reference?"기준 해제":"기준 고정");
+  $("pin").title=reference?"현재 조건을 유지하고 비교를 끝냅니다":"현재 실험 조건을 고정해 변경 전후를 비교합니다";
+  $("reference").hidden=!reference;
+  setReading($("reference"),reference?"기준  "+reference.label:"");
+  $("compareInfo").hidden=!reference;
+  $("prior").hidden=!reference?.score||p[0]!==68||p.every((v,i)=>v===reference.params[i]);
+  setReading($("prior"),reference?.score?"기준  "+reference.score:"");
+  const total=rows.at(-1)[6]??0, prior=reference?.rows.at(-1)[6]??0;
+  $("spill").hidden=key!=="tank"||!(total||prior);
+  if(!$("spill").hidden){
+    setReading($("spillSummary"),`180초 누적 넘침 ${spillValue(total)} L`+(reference?` · 기준 ${spillValue(prior)} L`:""));
+    const i=rows.findIndex(row=>row[6]>0);
+    $("jumpSpill").hidden=i<0;
+    if(i>=0){
+      $("jumpSpill").textContent=`첫 넘침 기록 보기 (${fmt(rows[i][0])}초)`;
+      $("jumpSpill").onclick=()=>jumpToSample(i);
+    }
+  }
+}
+$("pin").onclick=()=>{
+  if(reference)reference=null;
+  else{
+    const label=ex.fields.map(([name],i)=>{
+      const value=$("value"+i).textContent;
+      const group=key==="tank"&&i>0?name.split(" ").at(-1)+" "+value.split(" ")[0]:value;
+      return group.replaceAll(" ","\u00a0");
+    }).join(" · ");
+    const score=key==="tank"&&p[0]===68?levelResponse(rows).summary:"";
+    reference={rows,params:p.slice(),cursor,label,score};
+  }
+  showReference();
+  drawNumbers(rows[cursor]);
+  if($("baselineCurve"))plot(rows[cursor]);
+  if(reference)$("pin").scrollIntoView({block:"nearest"});
+};
+function setReading(node,value){
+  if(node.textContent!==value)node.textContent=value;
+}
+function differenceText(delta,unit,digits,distinct){
+  const value=Math.abs(delta);
+  let amount=isFlow(unit)?flowRate(value):fmt(value,digits);
+  // Only add precision when two different readings would show a zero change.
+  for(let n=digits+1;distinct && +amount===0 && n<=3;n++)amount=fmt(value,n);
+  const suffix=" "+(unit==="%"?"%p":unit);
+  if(+amount)return (delta>0?"+":"−")+amount+suffix;
+  if(!distinct)return fmt(0,digits)+suffix;
+  return delta>0?"소폭 증가":"소폭 감소";
+}
+function drawNumbers(row,rebuild=true){
+  // Time traces share the playhead. Steady-state runs keep their chosen design point.
+  const base=reference?.rows[key==="tank"?cursor:reference.cursor];
+  if(rebuild){
+    $("numbers").innerHTML=ex.metrics.map(([name,column,unit],i)=>{
+      const approx=unit==="L/h" && balanceRate(row[column])!==flowRate(row[column])?"<small>약 </small>":"";
+      const comparison=base?`<span class="comparison"><span id="base${i}"></span>
+        <span id="diff${i}" class="difference" title="현재값에서 기준값을 뺀 차이"></span></span>`:"";
+      return `<div><dt>${name}</dt><dd>${approx}<span id="read${i}"></span><small> ${unit}</small>${comparison}</dd></div>`;
+    }).join("");
+  }
+  ex.metrics.forEach(([,column,unit,digits=1],i)=>{
+    const display=x=>{
+      if(unit==="%")return percentage(x);
+      if(unit==="cm")return level(x);
+      if(isFlow(unit))return flowRate(x);
+      if(unit==="g/L")return challengeValue(x,2.02,1.98);
+      return fmt(x,digits);
+    };
+    const current=display(row[column]);
+    setReading($("read"+i),current);
+    if(base){
+      const previous=display(base[column]);
+      setReading($("base"+i),"기준 "+previous);
+      setReading($("diff"+i),differenceText(row[column]-base[column],unit,digits,current!==previous));
+    }
+  });
+}
+function draw(rebuild=false){
+  const r=rows[cursor];
+  drawNumbers(r,rebuild);
+  if(rebuild)drawApparatus(r);
+  if(key==="tank"){
+    updateTank(r);
+    $("time").value=cursor;fill($("time"));
+    $("clock").textContent=fmt(r[0])+" s";
+    $("clock").setAttribute("aria-label","재생 시각 "+fmt(r[0])+"초 직접 입력");
+    $("time").setAttribute("aria-valuetext",fmt(r[0])+"초");
+  }
+  plot(r,rebuild);
+}
+function plot(r,rebuild=true){
+  // ResizeObserver refreshes the viewBox. A time change needs no layout read.
+  const svg=$("chart"), box=svg.viewBox.baseVal;
+  const w=rebuild?svg.clientWidth:box.width, h=rebuild?svg.clientHeight:box.height;
+  if(!w||!h)return;
+  const L=38, R=w-13, T=26, B=h-32, maxX=rows.at(-1)[0];
+  const X=x=>L+(R-L)*x/maxX, Y=y=>B-(B-T)*y/ex.ymax;
+  const reading=key==="reactor"?percentage:key==="tank"?level:x=>balanceRate(x,r[1]);
+  const base=key==="tank"&&reference?.rows;
+  // Only a change of conditions can create a different trace. Keep playback constant-time.
+  const compare=base&&(rebuild?rows.some((v,i)=>v[1]!==base[i][1]):$("baselineCurve"));
+  // Expose the second series as a ring when both markers land on the same pixel.
+  const radius=Math.abs(Y(r[1])-Y(r[2]))<1?7.5:4.5;
+  const selected=fmt(r[0],2)+" "+ex.x;
+  svg.setAttribute("aria-label",`${ex.plot}. ${selected}, ${ex.labels[0]} ${reading(r[1])} ${ex.y}, ${ex.labels[1]} ${reading(r[2])} ${ex.y}`+
+    (compare?`, 기준 수위 ${level(base[cursor][1])} cm`:""));
+  if(!rebuild && $("cursorLine")){
+    $("cursorLine").setAttribute("transform",`translate(${X(r[0])} 0)`);
+    $("point1").setAttribute("cy",Y(r[1]));
+    $("point2").setAttribute("cy",Y(r[2]));
+    $("point2").setAttribute("r",radius);
+    return;
+  }
+  const axes=[0,.25,.5,.75,1].map(n=>{
+    const y=Y(n*ex.ymax);
+    return `<path d="M${L} ${y}H${R}" stroke="var(--grid)"/>`+text(L-9,y+4,n*ex.ymax,"","end");
+  }).join("");
+  const count=key==="reactor"?(w<400?2:5):6;
+  let xticks="";
+  for(let i=0;i<=count;i++){
+    if(w<400 && count===6 && i%2)continue;
+    const val=maxX*i/count;
+    xticks+=text(X(val),B+21,+fmt(val,2)+(i===count?" "+ex.x:""),"",i===count?"end":"middle");
+  }
+  const labels=compare?["현재","목표","기준"]:ex.labels;
+  $("legend").innerHTML=labels.map(s=>"<span>"+s+"</span>").join("");
+  function curve(data,column,style){
+    const path=data.map((v,i)=>(i?"L":"M")+X(v[0]).toFixed(2)+" "+Y(v[column]).toFixed(2)).join("");
+    return `<path d="${path}" fill="none" ${style}/>`;
+  }
+  const curves=(compare?curve(base,1,'id="baselineCurve" stroke="var(--quiet)" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 4"'):"")+
+    curve(rows,2,'stroke="var(--orange)" stroke-width="2" stroke-dasharray="6 5"')+
+    curve(rows,1,'stroke="var(--blue)" stroke-width="2.6"');
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  // The tank already shows its selected time beside the playback slider.
+  const caption=key==="tank"?"":text(clamp(X(r[0]),L+34,R-34),11,selected,"selection");
+  svg.innerHTML=axes+xticks+text(L-9,11,ex.y,"","end")+caption+curves+`
+    <g id="cursorLine" transform="translate(${X(r[0])} 0)">
+      <path d="M0 ${T}V${B}" stroke="var(--quiet)" stroke-dasharray="2 3"/>
+      <circle id="point2" cy="${Y(r[2])}" r="${radius}" fill="var(--orange)" stroke="var(--paper)" stroke-width="1.5"/>
+      <circle id="point1" cy="${Y(r[1])}" r="4.5" fill="var(--blue)" stroke="var(--paper)" stroke-width="1.5"/>
+    </g>`;
+}
+function seek(e){
+  pause();
+  const box=$("chart").getBoundingClientRect();
+  const fraction=clamp((e.clientX-box.left-38)/(box.width-51),0,1);
+  if(key==="tank"){cursor=Math.round(fraction*(rows.length-1));draw()}
+  else{$("field0").value=fraction*rows.at(-1)[0];updateField(0);calculate()}
+}
+function playLabel(playing){
+  $("play").innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${playing?"M8 5v14M16 5v14":"M6 4l13 8-13 8Z"}"/></svg>`+(playing?"일시정지":"재생");
+}
+function pause(){
+  if(!anim)return;
+  cancelAnimationFrame(anim);anim=0;playLabel(false);
+}
+function step(now){
+  const next=clamp(Math.floor((now-start)/25),cursor,rows.length-1);
+  if(next!==cursor){cursor=next;draw()}
+  if(cursor===rows.length-1)pause();
+  else anim=requestAnimationFrame(step);
+}
+$("play").onclick=()=>{
+  if(anim)return pause();
+  if(cursor===rows.length-1){cursor=0;draw()}
+  start=performance.now()-cursor*25;
+  playLabel(true);anim=requestAnimationFrame(step);
+};
+// A second finger can land outside the plot before the browser takes over zooming.
+const chart=$("chart");
+let touchStart,dragging;
+document.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="touch"&&!e.isPrimary)touchStart=null;
+});
+chart.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  chart.setPointerCapture(e.pointerId);
+  if(e.pointerType==="touch"){touchStart=e;dragging=false}
+  else seek(e);
+};
+chart.onpointermove=e=>{
+  if(!e.isPrimary||!chart.hasPointerCapture(e.pointerId))return;
+  if(e.pointerType==="touch"){
+    if(e.pointerId!==touchStart?.pointerId)return;
+    if(!dragging){
+      const dx=Math.abs(e.clientX-touchStart.clientX), dy=Math.abs(e.clientY-touchStart.clientY);
+      if(dx<8||dx<=dy)return;
+      dragging=true;
+    }
+  }
+  seek(e);
+};
+chart.onpointerup=e=>{
+  if(e.pointerId!==touchStart?.pointerId)return;
+  if(!dragging&&Math.abs(e.clientY-touchStart.clientY)<8)seek(e);
+  touchStart=null;
+};
+chart.onpointercancel=e=>{if(touchStart?.pointerId===e.pointerId)touchStart=null};
+$("time").oninput=()=>{pause();cursor=+$("time").value;draw()};
+$("reset").onclick=()=>select(true);
+$("save").onclick=()=>{
+  pause();
+  const columns={tank:["time_s","level_cm","target_cm","inlet_L_s","outlet_L_s","overflow_L_s","overflow_total_L"],reactor:["tau_min","CSTR_pct","PFR_pct","k_min-1"],membrane:["pressure_bar","permeate_L_h","retentate_L_h","flux_LMH","concentration_g_L"]};
+  const settings={tank:["setpoint_cm","Kp","Ki","Kd"],reactor:["selected_tau_min","T_C","k25_min-1"],membrane:["selected_bar","area_m2","feed_L_h","R_1e13_m-1"]};
+  const headers=columns[key].concat(settings[key]);
+  if(reference)headers.push(...headers.slice(1).map(name=>"baseline_"+name));
+  // Both tank traces share one playhead. Keep the existing columns in place.
+  const time=key==="tank"?+fmt(rows[cursor][0]):null;
+  if(time!==null)headers.push("selected_time_s");
+  const lines=[headers.join(","),...rows.map((row,i)=>{
+    const values=row.concat(p);
+    if(reference)values.push(...reference.rows[i].slice(1),...reference.params);
+    if(time!==null)values.push(time);
+    return values.map(reported).join(",");
+  })];
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/csv"}));
+  const label=([a,b,c,d])=>key==="tank"?`${a}cm-Kp${b}-Ki${c}-Kd${d}`:
+    key==="reactor"?`${a}min-${b}C-k25_${c}`:`${a}bar-${b}m2-${c}Lh-R${d}`;
+  link.download=`ProcessLab-${key}-${time===null?"":time+"s-"}${label(p)}${reference?"-vs-"+label(reference.params):""}.csv`;
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
+$("skip").onclick=e=>{e.preventDefault();$("controlsTitle").focus()};
+window.addEventListener("hashchange",()=>select());
+new ResizeObserver(()=>{if(rows)plot(rows[cursor])}).observe($("chart"));
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+playLabel(false);
+select();
