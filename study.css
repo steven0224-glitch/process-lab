@@ -1,0 +1,76 @@
+.utilities,.utilities a,.years,.lines,.lines span,.quiz>div,.more{display:flex;align-items:center}
+.utilities{gap:20px}
+.utilities a{min-height:44px;gap:8px;text-decoration:none;font-size:15px;font-weight:650;color:var(--blue)}
+.utilities a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.utilities a svg{width:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round}
+#study{display:grid;grid-template-columns:228px minmax(0,1fr);column-gap:32px;margin:32px 0 48px}
+.syllabus{padding-right:24px;border-right:1px solid var(--grid)}
+.syllabus h2{font-size:20px;margin:0px 0 16px}
+.years{gap:4px}
+.years a{flex:1;text-align:center;min-height:44px;display:grid;place-items:center;color:var(--quiet);border-radius:7px;font-weight:600;font-size:14px}
+#study .syllabus a{text-decoration:none}
+.years [aria-current]{background:var(--ink);color:var(--paper)}
+.topics{margin-top:16px}
+.topics a{display:flex;gap:8px;align-items:baseline;padding:12px 0;font-size:15px;color:var(--quiet);border-bottom:1px solid var(--grid)}
+.topics span{font:13px var(--digits)}
+.topics a[aria-current],.topics a:hover{color:var(--blue);font-weight:680}
+#topic{display:none}
+#progress{color:var(--quiet);font-size:14px;margin-top:24px}
+.lesson{min-width:0;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:24px 32px;align-items:start;grid-template-areas:"q q" "pic knobs" "chart quiz" "reason reason"}
+.problem{grid-area:q}
+.problem p:first-child{font-size:14px;font-weight:650;color:var(--blue)}
+.problem h1{margin:8px 0;outline:0}
+.problem p:last-child{font-size:17px;color:var(--quiet)}
+.visual{grid-area:pic;min-width:0;background:var(--sheet);border-radius:12px;padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:1fr auto;align-items:center}
+#plate{width:100%;display:block;max-height:236px;font:600 18px var(--sans);stroke-linejoin:round;scroll-margin-top:12px}
+#values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--grid);padding-top:16px}
+#values dd{font-size:clamp(17px,1.6vw,22px);overflow-wrap:anywhere}
+#values div:first-child dd{color:var(--blue)}
+#values small{font-size:13px;display:inline-block}
+.variables{grid-area:knobs;min-width:0}
+.variables .heading{margin-top:-8px}
+.studyField{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;margin-top:8px;font-size:15px}
+.studyField strong{color:var(--blue);text-align:right;font-size:15px}
+.studyField input{grid-column:1/-1}
+.rule{font-size:15px;line-height:1.7;margin-top:8px;border-top:1px solid var(--grid);padding-top:12px;overflow-wrap:anywhere}
+.curve{grid-area:chart;min-width:0;margin-top:4px}
+.lines{gap:8px 16px;flex-wrap:wrap;font-size:14px;color:var(--quiet)}
+.lines span{gap:8px}
+.lines span:before{content:"";width:20px;border-top:3px solid var(--blue)}
+.lines span+span:before{border-top:3px dashed var(--orange)}
+#sweep{height:192px;width:100%;display:block;margin-top:16px;cursor:crosshair;fill:var(--quiet);font-size:13px;touch-action:pan-y pinch-zoom}
+.gridline{stroke:var(--grid)}
+.quiz{grid-area:quiz;min-width:0;font-size:15px}
+.quiz p{margin-top:8px}
+.quiz>div{gap:8px;margin:16px 0 4px}
+.quiz input{width:60px;flex:1;min-width:0;background:var(--paper);border:1px solid var(--quiet);border-radius:6px;font:16px var(--digits);padding:12px;height:44px;cursor:text}
+.quiz button[type=submit]{background:var(--blue);color:var(--bright);border-radius:6px;padding-inline:16px;font-weight:600}
+.quiz small,.book{color:var(--quiet);font-size:14px}
+#verdict:empty{margin:0}
+#verdict,#applyTarget,.more a,.book a{color:var(--blue)}
+#applyTarget,.more a,.book a{text-decoration:underline;text-underline-offset:4px;font-size:14px}
+.reasoning{grid-area:reason;padding-top:24px;border-top:1px solid var(--grid)}
+.reasoning p{line-height:1.7;margin-top:8px;max-width:75ch}
+.reasoning .book+.book{margin-top:4px}
+.more{justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px}
+.more a{display:grid;align-items:center;min-height:44px}
+@media(max-width:1140px){
+#study{grid-template-columns:minmax(0,1fr);row-gap:16px;margin-top:24px}
+.syllabus{display:flex;align-items:center;gap:16px;padding:0 0 16px;border-right:0;border-bottom:1px solid var(--grid)}
+.syllabus h2{margin:0;font-size:17px}
+.years{width:228px}
+.topics{display:none}
+#topic{display:block;max-width:100%;padding:8px 24px 8px 12px;font:550 15px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--grid);min-height:44px;border-radius:6px}
+#progress{margin:0 0 0 auto}
+}
+@media(max-width:900px){#progress{display:none}.lesson{column-gap:20px}.utilities{gap:12px}}
+@media(max-width:760px){
+#study{margin-top:12px}.lesson{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "pic" "knobs" "chart" "quiz" "reason";gap:20px}
+.syllabus{display:grid;grid-template-columns:1fr;gap:8px;padding:0;border:0;min-width:0}
+.years{width:100%}.syllabus h2{display:none}.problem h1{font-size:26px;margin-block:4px}.problem p:last-child{font-size:16px}
+.visual{padding:8px 8px 16px}#values{gap:8px;padding-top:12px}#values dt{font-size:13px}
+#plate{font-size:20px}#values small{font-size:12px}
+.variables .heading{margin:0}.rule{margin:0}#sweep{height:174px}
+}
+@media(max-width:425px){.utilities svg,.utilities a svg{display:none}.utilities{gap:12px}.utilities a{font-size:14px}.bar .brand{font-size:18px;gap:8px}.bar .brand svg{width:22px}#values dd{font-size:16px}#values small{display:block}}
+@media(max-width:355px){.bar .brand svg{display:none}.utilities{gap:8px}.utilities a,#save{font-size:13px}}

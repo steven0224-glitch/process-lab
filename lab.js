@@ -246,8 +246,23 @@ function updateField(i) {
 }
 function select(reset=false) {
   const hash=location.hash.slice(1);
+  const studying = hash==="study" || hash.startsWith("study/");
+  const returning = !$("study").hidden;
+  $("experiment").hidden=studying;
+  $("study").hidden=!studying;
+  $("save").hidden=studying;
+  $("skip").textContent=studying?"실습 내용으로 이동":"실험 조건으로 이동";
+  if(studying){
+    pause();
+    if($("editor").open)$("editor").close();
+    document.querySelectorAll("nav a").forEach(a=>a.removeAttribute("aria-current"));
+    $("learn").setAttribute("aria-current","page");
+    study.open(hash.slice(6)||$("learn").dataset.lesson);
+    return;
+  }
+  $("learn").removeAttribute("aria-current");
   const next=Object.hasOwn(experiments,hash)?hash:"tank";
-  if(!reset && key===next)return;
+  if(!reset && !returning && key===next)return;
   pause();
   if($("editor").open)$("editor").close();
   if(key && !reset){
@@ -674,9 +689,9 @@ $("save").onclick=()=>{
   link.download=`ProcessLab-${key}-${time===null?"":time+"s-"}${label(p)}${reference?"-vs-"+label(reference.params):""}.csv`;
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
 };
-$("skip").onclick=e=>{e.preventDefault();$("controlsTitle").focus()};
+$("skip").onclick=e=>{e.preventDefault();$($("study").hidden?"controlsTitle":"studyTitle").focus()};
 window.addEventListener("hashchange",()=>select());
-new ResizeObserver(()=>{if(rows)plot(rows[cursor])}).observe($("chart"));
+new ResizeObserver(()=>{if(rows && $("study").hidden)plot(rows[cursor])}).observe($("chart"));
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
 playLabel(false);
 select();
