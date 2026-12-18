@@ -2,11 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="description" content="수위 제어, 반응기 전환율과 막 여과를 직접 계산하고 그래프로 비교하는 화학공학 실험실입니다.">
+<meta name="description" content="조건을 바꾸면 장치와 숫자가 함께 움직이는 화학공학 실험실. 수위 제어, 반응기, 막 여과 실험과 학년별 실습 27주제를 인터넷 없이 계산합니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Process Lab | 화학공학 실험실</title>
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="landing.css">
 <style>/* korean-html */
 body{ word-break:keep-all; overflow-wrap:break-word; text-wrap:pretty; }
 td, th, h1, h2, h3, h4, figcaption{ text-wrap:balance; }
@@ -23,7 +24,8 @@ mjx-container[display="true"]{ overflow-x:auto; overflow-y:hidden; max-width:100
 <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 30V12Q3 5 10 5H23A9 9 0 0 1 23 23H15M10 30V14Q10 12 12 12H23A2 2 0 0 1 23 16H15M15 30H31" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"/></svg>Process Lab</div>
 <nav aria-label="실험 선택"><a id="tank" href="#tank">수위 제어</a><a id="reactor" href="#reactor">반응기</a><a id="membrane" href="#membrane">막 여과</a></nav>
 <div class="utilities"><button id="save" class="textbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>CSV 저장</button>
-<a id="learn" href="#study"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>학년별 실습</span></a></div>
+<a id="learn" href="#study"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>학년별 실습</span></a>
+<a id="home" href="#home"><span>처음</span></a></div>
 </div></header>
 <main>
 <div id="experiment">
@@ -69,6 +71,166 @@ mjx-container[display="true"]{ overflow-x:auto; overflow-y:hidden; max-width:100
 <p id="compareInfo" hidden>변화량은 반올림 전 현재값에서 기준값을 빼서 구합니다. 두 표시값이 다른데 차이가 소수 셋째 자리까지 반올림해도 0이면 ‘소폭 증가’나 ‘소폭 감소’로 표시합니다. 수위는 같은 시각끼리, 반응기와 막 여과는 각각 선택한 조건끼리 비교합니다. 전환율 차이의 단위는 퍼센트포인트(%p)입니다.</p>
 <div id="theory"></div></details>
 </div>
+<section id="landing" hidden aria-labelledby="landingTitle">
+<section class="ld-hero">
+  <div class="ld-hero-head">
+    <h1 id="landingTitle" tabindex="-1">조건을 바꾸면<br>장치와 숫자가 함께 움직입니다</h1>
+    <p class="ld-lead">수위 제어, 반응기, 막 여과 실험과 학년별 실습 27주제를 브라우저에서 계산합니다. 장치 속 흐름은 수치해석 결과로 그립니다.</p>
+    <div class="ld-actions">
+      <a class="ld-cta" href="#tank">실험실 열기</a>
+      <a class="ld-link" href="#study">학년별 실습 27주제</a>
+    </div>
+  </div>
+  <figure class="ld-hero-stage" style="margin-inline:0">
+    <svg id="ld-hero-svg" class="ld-stage-svg" role="img" viewBox="44 4 492 182" aria-label="교반 단면 체류시간 추적자 펄스 도해"></svg>
+    <figcaption class="ld-stage-meta">
+      <div class="ld-stage-ctrl">
+        <div class="ld-stage-caption">
+          <strong>교반 단면 · 체류시간 추적자 펄스</strong>
+          <span id="ld-hero-cond">누적 유출 비율 (t = 5 min, τ = 5 min)</span>
+          <p id="ld-hero-read" class="ld-hero-read"></p>
+        </div>
+        <div class="ld-stage-presets" role="group" aria-label="관측 시각 조건 비교">
+          <button type="button" class="ld-chip" data-hero-preset="0" aria-pressed="true" aria-controls="ld-hero-svg ld-hero-cond">평균 시간</button>
+          <button type="button" class="ld-chip" data-hero-preset="1" aria-pressed="false" aria-controls="ld-hero-svg ld-hero-cond">평균의 3배</button>
+        </div>
+      </div>
+      <ul class="ld-facts" aria-label="실험실 구성">
+        <li>실험 3종</li>
+        <li>실습 27주제</li>
+        <li>문항 54개</li>
+        <li>인터넷 없이 동작</li>
+      </ul>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="ld-band ld-reveal" aria-labelledby="ldCatTitle">
+  <div class="ld-band-head">
+    <h2 id="ldCatTitle">장치 카탈로그</h2>
+  </div>
+  <div class="ld-catalogue">
+    <article class="ld-cell">
+      <div class="ld-cell-art" id="ld-cat-tank" role="img" aria-label="탱크 수위 제어 장치 도해"></div>
+      <div class="ld-cell-body">
+        <h3>수위 제어</h3>
+        <p class="ld-cell-desc">PID 제어기가 밸브를 움직여 목표 수위를 찾습니다.</p>
+        <p class="ld-cell-spec">탱크 단면 Stokes 해 8개 보간 · 0.2초 간격 계산</p>
+        <a class="ld-cell-link" href="#tank">수위 제어 열기</a>
+      </div>
+    </article>
+    <article class="ld-cell">
+      <div class="ld-cell-art" id="ld-cat-reactor" role="img" aria-label="완전혼합형과 관형 반응기 장치 도해"></div>
+      <div class="ld-cell-body">
+        <h3>반응기</h3>
+        <p class="ld-cell-desc">같은 체류 시간에서 <abbr title="연속 교반 탱크 반응기">CSTR</abbr>, <abbr title="플러그 흐름 반응기">PFR</abbr>, 층류 관형의 전환율을 비교합니다.</p>
+        <p class="ld-cell-spec">교반 단면 Stokes 해 · 층류 분리 흐름 모델</p>
+        <a class="ld-cell-link" href="#reactor">반응기 열기</a>
+      </div>
+    </article>
+    <article class="ld-cell">
+      <div class="ld-cell-art" id="ld-cat-membrane" role="img" aria-label="막 여과 유로 장치 도해"></div>
+      <div class="ld-cell-body">
+        <h3>막 여과</h3>
+        <p class="ld-cell-desc">막간 압력과 저항으로 투과액과 농축액 유량을 나눕니다.</p>
+        <p class="ld-cell-spec">유로 Stokes 해 · 물 수지</p>
+        <a class="ld-cell-link" href="#membrane">막 여과 열기</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="ld-tagline-band" aria-label="핵심 문구">
+  <p class="ld-tagline">
+    <span class="ld-word">식이</span> <span class="ld-word">맞는지는</span><br>
+    <span class="ld-word">장치를</span> <span class="ld-word">움직여</span> <span class="ld-word">보면</span> <span class="ld-word">압니다.</span>
+  </p>
+</section>
+
+<section class="ld-band ld-reveal" aria-labelledby="ldFlowTitle">
+  <div class="ld-band-head">
+    <h2 id="ldFlowTitle">공부하는 순서</h2>
+  </div>
+  <div class="ld-steps">
+    <div class="ld-step">
+      <span class="ld-step-num">01</span>
+      <h3>예상하기</h3>
+      <p>질문을 읽고 값이 어느 쪽으로 바뀔지 먼저 정합니다.</p>
+    </div>
+    <div class="ld-step">
+      <span class="ld-step-num">02</span>
+      <h3>조절하기</h3>
+      <p>두 조건을 번갈아 누르거나 슬라이더를 움직여 그림과 그래프가 어떻게 바뀌는지 봅니다.</p>
+    </div>
+    <div class="ld-step">
+      <span class="ld-step-num">03</span>
+      <h3>확인하기</h3>
+      <p>직접 계산한 답을 채점합니다. 틀린 문제는 학년별 다시 풀기에 모입니다.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ld-band ld-reveal" aria-labelledby="ldYearTitle">
+  <div class="ld-band-head">
+    <h2 id="ldYearTitle">학년별 실습</h2>
+    <a class="ld-link" href="#study">전체 27주제 보기</a>
+  </div>
+  <ul class="ld-years">
+    <li><a href="#study" data-lesson="split" aria-label="1학년 실습 열기 · 6주제 분율과 전체량"><span class="ld-year-tag">1학년</span><span class="ld-year-count">6주제</span><span class="ld-year-focus">분율과 전체량</span><span class="ld-year-go" aria-hidden="true">열기</span></a></li>
+    <li><a href="#study" data-lesson="drain" aria-label="2학년 실습 열기 · 7주제 구동력, 단위와 기준량"><span class="ld-year-tag">2학년</span><span class="ld-year-count">7주제</span><span class="ld-year-focus">구동력, 단위와 기준량</span><span class="ld-year-go" aria-hidden="true">열기</span></a></li>
+    <li><a href="#study" data-lesson="flash" aria-label="3학년 실습 열기 · 7주제 전달 방향과 장치 처리량"><span class="ld-year-tag">3학년</span><span class="ld-year-count">7주제</span><span class="ld-year-focus">전달 방향과 장치 처리량</span><span class="ld-year-go" aria-hidden="true">열기</span></a></li>
+    <li><a href="#study" data-lesson="delay" aria-label="4학년 실습 열기 · 7주제 시간 응답과 병목"><span class="ld-year-tag">4학년</span><span class="ld-year-count">7주제</span><span class="ld-year-focus">시간 응답과 병목</span><span class="ld-year-go" aria-hidden="true">열기</span></a></li>
+  </ul>
+</section>
+
+<section class="ld-carbon ld-reveal" aria-labelledby="ldProofTitle">
+  <h2 id="ldProofTitle">숫자는 다른 도구로 한 번 더 풉니다</h2>
+  <div class="ld-carbon-grid">
+    <figure class="ld-vitrine" style="margin:0">
+      <svg id="ld-vitrine-pipe" role="img" viewBox="46 8 488 184" aria-label="원관 층류 속도 분포 도해"></svg>
+      <figcaption class="ld-vitrine-label">
+        <span>관 마찰 층류 속도 분포 · <span class="ld-tool">scikit-fem</span> 대조</span>
+        <p id="ld-vitrine-read" class="ld-vitrine-read"></p>
+      </figcaption>
+    </figure>
+    <div class="ld-proof-list">
+      <p>실습 27주제마다 네 조건의 출력 세 개를 <span class="ld-tool">FiPy</span>, <span class="ld-tool">fluids</span>, <span class="ld-tool">SciPy</span>, <span class="ld-tool">NumPy</span>로 다시 계산해 대조합니다.</p>
+      <p>체류시간 추적자는 <span class="ld-tool">FiPy</span>로, 층류 관형 전환율은 <span class="ld-tool">SciPy</span> 적분과 지수 적분 식으로, 관 마찰 속도 분포는 <span class="ld-tool">scikit-fem</span>으로, 열교환기 온도는 <span class="ld-tool">solve_ivp</span>로 확인합니다.</p>
+      <p class="ld-proof-note">교육용 모형으로 계산한 값입니다. 실측값이나 실제 장치의 운전 기준으로 쓸 수 없습니다.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ld-band ld-reveal" aria-labelledby="ldFaqTitle">
+  <div class="ld-band-head">
+    <h2 id="ldFaqTitle">자주 묻는 질문</h2>
+  </div>
+  <dl class="ld-faq">
+    <div class="ld-faq-row"><dt>설치해야 하나요?</dt><dd>필요 없습니다. ProcessLab.html 파일 하나를 브라우저로 열면 됩니다.</dd></div>
+    <div class="ld-faq-row"><dt>인터넷이 없어도 되나요?</dt><dd>됩니다. 외부 글꼴이나 서버 요청 없이 계산합니다.</dd></div>
+    <div class="ld-faq-row"><dt>진도가 저장되나요?</dt><dd>현재 페이지 안에서만 유지되고 새로고침하면 초기화됩니다. 실험 결과는 CSV로 저장할 수 있습니다.</dd></div>
+    <div class="ld-faq-row"><dt>휴대폰에서도 되나요?</dt><dd>됩니다. 320px 폭부터 확인했습니다. 그래프는 한 손가락으로 좌우로 쓸어 값을 바꿉니다.</dd></div>
+    <div class="ld-faq-row"><dt>계산값을 보고서에 써도 되나요?</dt><dd>교육용 모형의 값입니다. 실측값이나 운전 기준으로 쓸 수 없습니다.</dd></div>
+    <div class="ld-faq-row"><dt>키보드로도 쓸 수 있나요?</dt><dd>Tab으로 이동하고 슬라이더는 방향키로 한 단계씩 바꿉니다. 동작 줄이기를 켜면 움직임 없이 최종값을 보여 줍니다.</dd></div>
+  </dl>
+</section>
+
+<section class="ld-close ld-reveal" aria-labelledby="ldCloseTitle">
+  <h2 id="ldCloseTitle">바로 조건을 바꿔 보세요</h2>
+  <div class="ld-actions" style="margin-top:0">
+    <a class="ld-cta" href="#tank">실험실 열기</a>
+    <a class="ld-link" href="#study">학년별 실습 27주제</a>
+  </div>
+</section>
+
+<footer class="ld-footer">
+  <div class="ld-footer-inner">
+    <span>Process Lab · 화학공학 실험실</span>
+    <a href="https://github.com/steven0224-glitch/process-lab" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
+    <span class="ld-footer-meta">개인정보를 수집하거나 전송하지 않습니다.</span>
+  </div>
+</footer>
+</section>
 <section id="study" hidden aria-labelledby="studyTitle"></section>
 </main>
 <dialog id="editor" aria-labelledby="editLabel">
@@ -83,12 +245,15 @@ mjx-container[display="true"]{ overflow-x:auto; overflow-y:hidden; max-width:100
 <script src="models.js"></script>
 <script src="hardware.js"></script>
 <script src="fields.js"></script>
+<script src="tracer.js"></script>
 <script src="advection.js"></script>
+<script src="transfer.js"></script>
 <script src="flow.js"></script>
 <script src="lessons.js"></script>
 <script src="practice.js"></script>
 <script src="benchmarks.js"></script>
 <script src="plates.js"></script>
+<script src="landing.js"></script>
 <script src="motion.js"></script>
 <script src="study.js"></script>
 <script src="lab.js"></script>

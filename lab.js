@@ -63,13 +63,16 @@ const experiments = {
   },
   reactor:{
     title:"두 반응기의 전환율",intro:"파란색이 진할수록 A의 농도가 높습니다. 출구에 남은 A의 비율과 전환율의 합은 100%입니다.",
-    plot:"체류 시간과 전환율",labels:["CSTR","PFR"],x:"min",y:"%",ymax:100,model:reactor,
+    plot:"체류 시간과 전환율",labels:["CSTR","PFR","층류 관형"],x:"min",y:"%",ymax:100,
+    // Column 4: segregated laminar-flow reactor at the same tau and k (models.js laminar).
+    model:p=>reactor(p).map(r=>[...r,laminar(r[0],r[3])]),
     fields:[
       ["체류 시간",0,10,.05,2,"min","반응기 부피를 유입 체적 유량으로 나눈 값입니다."],
       ["반응 온도",10,60,1,25,"°C","두 반응기 내부의 온도를 일정하게 유지합니다."],
       ["25 °C에서 속도 상수",.05,1,.05,.5,"min⁻¹","온도에 따라 바뀐 값은 장치 그림 아래에 표시됩니다."]
     ],
-    metrics:[["CSTR 전환율",1,"%"],["PFR 전환율",2,"%"],["속도 상수",3,"min⁻¹",3]],
+    // The laminar view trades the rate-constant reading (also printed under the drawing) for its conversion.
+    get metrics(){return [["CSTR 전환율",1,"%"],["PFR 전환율",2,"%"],laminarView?["층류 전환율",4,"%"]:["속도 상수",3,"min⁻¹",3]]},
     challenge:"25 °C, 속도 상수 0.50 min⁻¹에서 PFR 전환율이 80%를 처음 넘는 체류 시간을 0.05분 단위로 찾으세요.",
     required:[1,2],
     check:(rows,[t],r)=>(r[2]<80?"시간을 늘려 보세요. ":rows[Math.round(t*20)-1][2]>80?"더 짧게 줄일 수 있어요. ":"성공! ")+ "PFR 전환율 "+fmt(r[2],2)+"%",
@@ -77,6 +80,7 @@ const experiments = {
       ["반응기 가정", "", "일정한 밀도, 정상상태, 등온, 비가역 1차 반응 A → B를 가정합니다. 공간 시간 τ는 반응기 부피를 입구 체적 유량으로 나눈 값입니다. 가로축은 서로 다른 설계 조건을 나타냅니다. 0분은 반응할 시간이 없어 A가 그대로 남는 수학적 한계입니다."],
       ["완전혼합형 반응기", "CSTR    X = kτ / (1 + kτ)", "완전혼합형 반응기(CSTR)는 내부와 출구의 농도가 같습니다. 공급 몰유량에 전환율을 곱한 값이 반응 속도와 부피의 곱과 같아집니다."],
       ["관형 반응기", "PFR    X = 1 − exp(−kτ)", "관형 반응기에서 플러그 흐름(PFR)을 가정하면 흐름 방향으로 A의 농도가 감소합니다. dC/dτ = −kC를 입구 농도부터 적분합니다. 예시 활성화 에너지 42 kJ/mol을 사용합니다."],
+      ["층류 관형 반응기", "1 − X = (1 − a)e⁻ᵃ + a²E₁(a)    a = kτ/2", "관 안의 속도가 포물선 분포 u = 2ū(1 − r²/R²)이고 반경 방향 확산이 없으면 각 유선이 따로 반응합니다. 체류시간 분포 E(t) = τ²/(2t³) (t ≥ τ/2)로 출구 농도를 평균하면 위 식이 나옵니다. E₁은 지수 적분입니다. 같은 τ에서 전환율은 항상 PFR보다 낮습니다. kτ가 약 0.17보다 크면 CSTR보다 높고, 그보다 작으면 CSTR보다 0.1%p 이내로 조금 낮습니다. 흐름 막대에서 층류 분포를 고르면 그래프에 회색 점선으로 나타납니다. 실제 관에서는 반경 방향 분자 확산이 층 사이 농도 차를 줄이므로 전환율이 이 값과 PFR 사이에 놓입니다."],
       ["온도와 속도 상수", "k(T) = k₂₅ exp[(42000/8.314)(1/298.15 − 1/T)]", "온도 T는 K, 속도 상수 k는 min⁻¹입니다. 전환율 X에 100을 곱해 백분율로 표시합니다. 그림에서 출구에 남은 A의 비율은 입구 농도에 대한 출구 농도의 비로, 1 − X입니다. 관을 따라 나타나는 색은 체류 시간에 따른 농도를 단계별로 그린 것입니다. 입자의 이동은 부피가 일정할 때 체류 시간에 따른 상대 속도를 나타내며, 온도가 오르면 입자색이 청록색에서 주황색으로 변합니다."]
     ], source:["미시간대학교 반응공학 설계식","https://public.websites.umich.edu/~elements/7e/02chap/summary.html"]
   },
@@ -158,20 +162,28 @@ function vessel(x,y,w,h,fraction,liquid) {
 }
 const concentration=f=>`color-mix(in srgb, var(--water) ${fmt(f*100,3)}%, var(--bright))`;
 const remaining=x=>x>=99.95?"0.1% 미만":fmt(100-x)+"%";
+const tubeLabel=r=>laminarView?"층류 관형 · A "+remaining(r[4]):"PFR 관형 · A "+remaining(r[2]);
+// Laminar view: a longitudinal section as nested strokes. Each layer follows
+// one streamline at radius r with speed 2ū(1 − r²), so it needs 1/(2(1 − r²))
+// of the plug-flow time to reach the same point of the tube.
+const lanes=[["wall",28,.82],["middle",18,.47],["core",8,.15]].map(([id,width,r])=>[id,width,1/(2*(1-r*r))]);
+let laminarView=false;
 function tube(d){
-  const bands=repeat(40,i=>{
+  const bands=(width,f)=>`<g stroke-width="${width}">`+repeat(40,i=>{
     const end=((40-i)/40)**2;
-    return `<use href="#tube" stroke="${concentration(Math.exp(-d*end))}" stroke-dasharray="${end} 2"/>`;
-  });
+    return `<use href="#tube" data-end="${end}" data-f="${f}" stroke="${concentration(Math.exp(-d*end*f))}" stroke-dasharray="${end} 2"/>`;
+  })+"</g>";
   const route="M413 62H575a31 31 0 0 1 0 62H445a31 31 0 0 0 0 62H601";
+  const edge=width=>`<use href="#tube" stroke="var(--ink)" stroke-opacity=".35" stroke-width="${width+1.6}"/>`;
+  const layers=laminarView?lanes.map(([id,width,f],j)=>(j?edge(width):"")+bands(width,f)+flow.line(id,route,width,"var(--thermal)",17*width,.05)).join(""):bands(28,1);
   return `<defs><path id="tube" pathLength="1" d="${route}"/></defs>
     <g fill="none" stroke-width="28"><use href="#tube" stroke="${dark}" stroke-width="38"/>
-    <use href="#tube" stroke="#91aabd" stroke-width="35"/><use href="#tube" stroke="#f8fdff" stroke-width="32"/>${bands}
+    <use href="#tube" stroke="#91aabd" stroke-width="35"/><use href="#tube" stroke="#f8fdff" stroke-width="32"/>${layers}
     <use href="#tube" stroke="#17476b" opacity=".32" stroke-width="4" transform="translate(0 11)"/>
     <use href="#tube" stroke="#fff" opacity=".72" stroke-width="3.4" transform="translate(0 -9)"/>
     <use href="#tube" stroke="#fff" opacity=".28" stroke-width="2" transform="translate(0 -5)"/></g>
-    ${flow.line("channel",route,6,"var(--thermal)",54,.08)}
-    <g opacity=".66" transform="translate(0 6)">${flow.line("channel",route,2,"#51bdef",21,.06)}</g>
+    ${laminarView?"":flow.line("channel",route,6,"var(--thermal)",54,.08)+
+    `<g opacity=".66" transform="translate(0 6)">${flow.line("channel",route,2,"#51bdef",21,.06)}</g>`}
     ${[62,124,186].map(y=>[458,564].map(x=>`<rect x="${x-6}" y="${y-19}" width="12" height="38" rx="2" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>${bolt(x,y,.69)}`).join("")).join("")}
     ${flange(412,62,1.55)}${flange(603,186,1.55)}`;
 }
@@ -275,7 +287,7 @@ function apparatus(r,angle) {
     ${flow.line("channel","M359 62H413M601 186H650",5,"var(--thermal)")}${arrow(380,62)}${arrow(651,186)}
     ${tube(c*r[0])}${arrow(520,62)}${arrow(504,124,180)}${arrow(520,186)}
     ${text(185,241,"CSTR 완전혼합형 · A "+remaining(a),"label outlet")}
-    ${text(502,241,"PFR 관형 · A "+remaining(b),"label outlet")}`;
+    ${text(502,241,tubeLabel(r),"label outlet")}`;
   const permeate=repeat(11,i=>`<path class="fluxArrow" d="M${200+i*28} 137v26m-5-6 5 6 5-6" fill="none" stroke="var(--blue)" stroke-width="2.25"/>`);
   const rail=(y)=>`<rect x="149" y="${y}" width="378" height="21" rx="4" stroke="${dark}" stroke-width="1.6" fill="${rim}"/>
     ${repeat(11,i=>bolt(165+i*34.5,y+10.5,.93))}`;
@@ -329,12 +341,16 @@ function updateField(i) {
 }
 function select(reset=false) {
   const hash=location.hash.slice(1);
+  // No hash (a fresh open) or #home shows the landing page.
+  const landing = hash==="" || hash==="home";
   const studying = hash==="study" || hash.startsWith("study/");
-  const returning = !$("study").hidden;
-  $("experiment").hidden=studying;
+  const returning = !$("study").hidden || !$("landing").hidden;
+  $("landing").hidden=!landing;
+  $("experiment").hidden=studying||landing;
   $("study").hidden=!studying;
-  $("save").hidden=studying;
-  $("skip").textContent=studying?"실습 내용으로 이동":"실험 조건으로 이동";
+  $("save").hidden=studying||landing;
+  $("skip").textContent=landing?"본문으로 이동":studying?"실습 내용으로 이동":"실험 조건으로 이동";
+  if(!landing)$("home").removeAttribute("aria-current");
   if(studying){
     pause();
     if($("editor").open)$("editor").close();
@@ -344,6 +360,15 @@ function select(reset=false) {
     return;
   }
   $("learn").removeAttribute("aria-current");
+  if(landing){
+    pause();
+    if($("editor").open)$("editor").close();
+    document.querySelectorAll("nav a").forEach(a=>a.removeAttribute("aria-current"));
+    $("home").setAttribute("aria-current","page");
+    document.title="Process Lab | 화학공학 실험실";
+    // The first visit still prepares the tank lab behind the landing page.
+    if(key)return;
+  }
   const next=Object.hasOwn(experiments,hash)?hash:"tank";
   if(!reset && !returning && key===next)return;
   pause();
@@ -355,12 +380,14 @@ function select(reset=false) {
   key=next; ex=experiments[key];
   const draft=reset?null:drafts.get(key);
   reference=draft?.reference;
-  document.querySelectorAll("nav a").forEach(a=>{
-    if(a.hash==="#"+key)a.setAttribute("aria-current","page");
-    else a.removeAttribute("aria-current");
-  });
+  if(!landing){
+    document.querySelectorAll("nav a").forEach(a=>{
+      if(a.hash==="#"+key)a.setAttribute("aria-current","page");
+      else a.removeAttribute("aria-current");
+    });
+    document.title=ex.title+" | Process Lab";
+  }
   $("title").textContent=ex.title;
-  document.title=ex.title+" | Process Lab";
   $("subtitle").textContent=ex.intro;
   $("graphTitle").textContent=ex.plot;
   $("exercise").textContent=ex.challenge;
@@ -527,22 +554,25 @@ function drawApparatus(r,angle,rebuild,opening=false,values=p){
     const color=concentration(1-a/100);
     $("fluidBody").setAttribute("fill",color);
     $("surface").setAttribute("fill",color);
-    diagram.querySelectorAll("use[stroke-dasharray]").forEach((band,i)=>{
-      band.setAttribute("stroke",concentration(Math.exp(-k*r[0]*((40-i)/40)**2)));
+    diagram.querySelectorAll("use[data-end]").forEach(band=>{
+      band.setAttribute("stroke",concentration(Math.exp(-k*r[0]*band.dataset.end*band.dataset.f)));
     });
     const outlets=diagram.querySelectorAll(".outlet");
     setReading(outlets[0],"CSTR 완전혼합형 · A "+remaining(a));
-    setReading(outlets[1],"PFR 관형 · A "+remaining(b));
+    setReading(outlets[1],tubeLabel(r));
     const heat=(values[1]-10)/50;
     diagram.style.setProperty("--thermal",`color-mix(in srgb, #fc5f12 ${(heat**1.6)*100}%, #00bade)`);
     // A fixed-volume illustration. At tau=0 only the mathematical limit is shown.
     const field=transportField.solve(key,r);
     const speed=r[0]>=.05?(448+62*Math.PI)*field.fast/(60*r[0]):0;
-    flow.show(diagram,key,{channel:speed},speed?`교반 단면 · 관형 플러그 흐름 · ${+field.fast.toFixed(2)}배속`:"체류 시간 0분 · 입구와 출구 농도 동일",speed?field:null);
+    const speeds={channel:speed};
+    if(laminarView)for(const [id,,f] of lanes)speeds[id]=speed/f;
+    flow.show(diagram,key,speeds,speed?`교반 단면 · 관형 ${laminarView?"층류(포물선 분포)":"플러그 흐름"} · ${+field.fast.toFixed(2)}배속`:"체류 시간 0분 · 입구와 출구 농도 동일",speed?field:null);
     $("tracks").style.visibility=speed?"visible":"hidden";
     $("velocityFile").disabled=!speed;
     const profile=r[0]===0?"체류 시간이 0분이므로 두 반응기 모두 입구와 출구의 농도가 같습니다.":"완전혼합형 내부의 농도는 일정하고 관형은 입구에서 출구로 갈수록 낮아집니다.";
-    diagram.setAttribute("aria-label",`출구에 남은 반응물 A의 비율은 CSTR 완전혼합형 ${remaining(r[1])}, PFR 관형 ${remaining(r[2])}입니다. ${profile}`);
+    diagram.setAttribute("aria-label",`출구에 남은 반응물 A의 비율은 CSTR 완전혼합형 ${remaining(r[1])}, PFR 관형 ${remaining(r[2])}, 층류 관형 ${remaining(r[4])}입니다. ${profile}`+
+      (laminarView?" 관형 반응기를 세 층으로 나눠 중심은 빠르고 벽 근처는 느린 층류를 보여 줍니다.":""));
   }else if(key==="membrane"){
     diagram.setAttribute("role","img");
     const rates=[fmt(a+b),balanceRate(b,a),balanceRate(a)];
@@ -580,6 +610,24 @@ function drawApparatus(r,angle,rebuild,opening=false,values=p){
       "선택 시점의 수위와 유량 · 단면 유동 10배속",transportField.solve(key,r));
     $("velocityFile").disabled=false;
   }
+}
+// Static copies of the three apparatus drawings at their default conditions, for the
+// landing catalogue. They render through #diagram, so the current experiment is redrawn
+// afterwards; call once and cache the result.
+function labPreviews(){
+  const saved={key,ex,laminarView,folded:$("rotation").hidden},diagram=$("diagram"),out={};
+  laminarView=false;$("rotation").hidden=true;
+  for(const k of Object.keys(experiments)){
+    key=k;ex=experiments[k];
+    const values=ex.fields.map(f=>f[4]),data=ex.model(values);
+    const row=data[k==="tank"?+$("time").defaultValue:Math.round(values[0]/data[1][0])];
+    drawApparatus(row,+$("angle").defaultValue,true,false,values);
+    out[k]=diagram.innerHTML;
+  }
+  ({key,ex,laminarView}=saved);$("rotation").hidden=saved.folded;
+  diagram.style.removeProperty("--thermal");
+  if(displayed)drawApparatus(displayed.row,displayed.angle,true,false,p);
+  return out;
 }
 function updateTank([,h,,inlet,,rate,total]){
   const top=228-180*(h/100);
@@ -620,6 +668,13 @@ $("explode").onclick=()=>{
   drawApparatus(rows[cursor],+$("angle").value,true,open);
 };
 $("angle").oninput=()=>draw();
+flow.tube=on=>{
+  motion.settle();
+  laminarView=on;
+  drawNumbers(displayed?.row??rows[cursor],true,displayed?.index??cursor);
+  drawApparatus(displayed?.row??rows[cursor],0,true);
+  plot(displayed?.row??rows[cursor],true,displayed?.data??rows,displayed?.index??cursor);
+};
 function showReference(){
   $("save").title=(key==="tank"?"재생을 멈추고 선택한 시점과 ":"선택한 조건과 ")+
     "전체 계산값을 저장합니다."+(reference?" 기준 조건과 계산값도 포함합니다.":"");
@@ -747,13 +802,17 @@ function plot(r,rebuild=true,data=rows,index=cursor){
   // Expose the second series as a ring when both markers land on the same pixel.
   const radius=Math.abs(Y(r[1])-Y(r[2]))<1?7.5:4.5;
   const selected=fmt(r[0],2)+" "+ex.x;
+  // The laminar curve joins the chart only while the tube shows laminar flow.
+  const third=key==="reactor"&&laminarView;
   svg.setAttribute("aria-label",`${ex.plot}. ${selected}, ${ex.labels[0]} ${reading(r[1])} ${ex.y}, ${ex.labels[1]} ${reading(r[2])} ${ex.y}`+
+    (third?`, ${ex.labels[2]} ${reading(r[4])} ${ex.y}`:"")+
     (compare?`, 기준 수위 ${level(sample(base,index)[1])} cm`:""));
   const pathFor=(series,column)=>series.map((v,i)=>(i?"L":"M")+X(v[0]).toFixed(2)+" "+Y(v[column]).toFixed(2)).join("");
   if(!rebuild && $("cursorLine") && !!compare===!!$("baselineCurve")){
     if(changed){
       $("firstCurve").setAttribute("d",pathFor(data,1));
       $("secondCurve").setAttribute("d",pathFor(data,2));
+      if(third)$("thirdCurve").setAttribute("d",pathFor(data,4));
     }
     if(key!=="tank"){
       const caption=svg.querySelector(".selection");
@@ -764,6 +823,7 @@ function plot(r,rebuild=true,data=rows,index=cursor){
     $("point1").setAttribute("cy",Y(r[1]));
     $("point2").setAttribute("cy",Y(r[2]));
     $("point2").setAttribute("r",radius);
+    if(third)$("point3").setAttribute("cy",Y(r[4]));
     return;
   }
   const axes=[0,.25,.5,.75,1].map(n=>{
@@ -777,13 +837,14 @@ function plot(r,rebuild=true,data=rows,index=cursor){
     const val=maxX*i/count;
     xticks+=text(X(val),B+21,+fmt(val,2)+(i===count?" "+ex.x:""),"",i===count?"end":"middle");
   }
-  const labels=compare?["현재","목표","기준"]:ex.labels;
+  const labels=compare?["현재","목표","기준"]:ex.labels.slice(0,third?3:2);
   $("legend").innerHTML=labels.map(s=>"<span>"+s+"</span>").join("");
   function curve(data,column,style){
     const path=pathFor(data,column);
     return `<path d="${path}" fill="none" ${style}/>`;
   }
   const curves=(compare?curve(base,1,'id="baselineCurve" stroke="var(--quiet)" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 4"'):"")+
+    (third?curve(data,4,'id="thirdCurve" stroke="var(--quiet)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 4"'):"")+
     curve(data,2,'id="secondCurve" stroke="var(--orange)" stroke-width="2" stroke-dasharray="6 5"')+
     curve(data,1,'id="firstCurve" stroke="var(--blue)" stroke-width="2.6"');
   svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
@@ -792,6 +853,7 @@ function plot(r,rebuild=true,data=rows,index=cursor){
   svg.innerHTML=axes+xticks+text(L-9,11,ex.y,"","end")+caption+curves+`
     <g id="cursorLine" transform="translate(${X(r[0])} 0)">
       <path d="M0 ${T}V${B}" stroke="var(--quiet)" stroke-dasharray="2 3"/>
+      ${third?`<circle id="point3" cy="${Y(r[4])}" r="3.5" fill="var(--quiet)" stroke="var(--paper)" stroke-width="1.5"/>`:""}
       <circle id="point2" cy="${Y(r[2])}" r="${radius}" fill="var(--orange)" stroke="var(--paper)" stroke-width="1.5"/>
       <circle id="point1" cy="${Y(r[1])}" r="4.5" fill="var(--blue)" stroke="var(--paper)" stroke-width="1.5"/>
     </g>`;
@@ -858,7 +920,7 @@ $("time").oninput=e=>{pause();cursor=+$("time").value;draw(false,!e.isTrusted)};
 $("reset").onclick=()=>select(true);
 $("save").onclick=()=>{
   pause();motion.settle();
-  const columns={tank:["time_s","level_cm","target_cm","inlet_L_s","outlet_L_s","overflow_L_s","overflow_total_L"],reactor:["tau_min","CSTR_pct","PFR_pct","k_min-1"],membrane:["pressure_bar","permeate_L_h","retentate_L_h","flux_LMH","concentration_g_L"]};
+  const columns={tank:["time_s","level_cm","target_cm","inlet_L_s","outlet_L_s","overflow_L_s","overflow_total_L"],reactor:["tau_min","CSTR_pct","PFR_pct","k_min-1","LFR_pct"],membrane:["pressure_bar","permeate_L_h","retentate_L_h","flux_LMH","concentration_g_L"]};
   const settings={tank:["setpoint_cm","Kp","Ki","Kd"],reactor:["selected_tau_min","T_C","k25_min-1"],membrane:["selected_bar","area_m2","feed_L_h","R_1e13_m-1"]};
   const headers=columns[key].concat(settings[key]);
   if(reference)headers.push(...headers.slice(1).map(name=>"baseline_"+name));
@@ -878,7 +940,7 @@ $("save").onclick=()=>{
   link.download=`ProcessLab-${key}-${time===null?"":time+"s-"}${label(p)}${reference?"-vs-"+label(reference.params):""}.csv`;
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
 };
-$("skip").onclick=e=>{e.preventDefault();$($("study").hidden?"controlsTitle":"studyTitle").focus()};
+$("skip").onclick=e=>{e.preventDefault();$(!$("landing").hidden?"landingTitle":$("study").hidden?"controlsTitle":"studyTitle").focus()};
 window.addEventListener("hashchange",()=>select());
 new ResizeObserver(()=>{if(displayed && $("study").hidden)plot(displayed.row,true,displayed.data,displayed.index)}).observe($("chart"));
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});

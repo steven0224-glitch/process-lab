@@ -83,3 +83,24 @@ console.log("PASS · level equilibrium, mass balances, convergence, analytical r
   assert(last===0&&completed&&!callback);
   console.log("PASS · motion retargeting, exact endpoints, navigation, reduced motion and hidden tabs");
 }
+
+// Laminar-flow reactor (segregated, parabolic profile): independent quadrature of
+// 1 − X = ∫ exp(−kt) τ²/(2t³) dt over t ≥ τ/2, written in u = τ/(2t) ∈ (0, 1].
+{
+  const {laminar}=require('./models.js');
+  const quad=(kt)=>{
+    const N=20000;let sum=0;
+    for(let i=0;i<N;i++){const u=(i+.5)/N;sum+=2*u*Math.exp(-kt/(2*u))/N}
+    return 100*(1-sum);
+  };
+  for(const kt of [.01,.169,.5,1,2,5,20])near(laminar(1,kt),quad(kt),2e-6*Math.max(1,kt));
+  near(laminar(1,1),55.67912714496,1e-9);
+  assert.equal(laminar(0,.5),0);
+  for(const kt of [.001,.05,.17,.3,1,3,10,60]){
+    const lfr=laminar(1,kt),pfr=-100*Math.expm1(-kt),cstr=100*kt/(1+kt);
+    assert.ok(lfr<pfr,"PFR converts more at kτ="+kt);
+    if(kt>=.17)assert.ok(lfr>cstr,"LFR above CSTR at kτ="+kt);
+    else assert.ok(cstr-lfr>=0&&cstr-lfr<.1,"LFR within 0.1%p below CSTR at kτ="+kt);
+  }
+  console.log("PASS · laminar-flow reactor against quadrature, PFR bound and CSTR crossover near kτ = 0.17");
+}

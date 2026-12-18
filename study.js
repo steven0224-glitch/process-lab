@@ -44,7 +44,9 @@ const study = (()=>{
       const height=resize||!axis?el.clientHeight:axis.height;
       if(!width||!height || (resize && width===axis?.width && height===axis.height))return;
       const points=Array.from({length:count+1},(_,i)=>lesson.calc(lo+i*step,...others));
-      const all=points.flatMap(p=>p.slice(0,n));
+      // Optional computed comparison curve (residence lesson: tracer on the Stokes section).
+      const traced=lesson.trace?points.map((_,i)=>lesson.trace(lo+i*step,...others)):[];
+      const all=points.flatMap(p=>p.slice(0,n)).concat(traced);
       let upper=Math.max(...all),lower=Math.min(...all);
       if(upper===lower){upper+=1;lower-=1}
       else if(lower>0){
@@ -67,20 +69,24 @@ const study = (()=>{
         `<path id="sweepGuide" d="M0 9V${bottom}" stroke="var(--quiet)" stroke-dasharray="3 3"/>`+
         Array.from({length:n},(_,j)=>`<g stroke="${j?"var(--orange)":"var(--blue)"}" fill="none" stroke-width="2.5">
         <path stroke-dasharray="${j?"7 4":"none"}"/>
-        <circle r="${j?7:4}" fill="${j?"none":"var(--paper)"}"/></g>`).join("");
+        <circle r="${j?7:4}" fill="${j?"none":"var(--paper)"}"/></g>`).join("")+
+        (lesson.trace?`<g stroke="var(--trace)" fill="none" stroke-width="2.5"><path stroke-dasharray="1 5" stroke-linecap="round"/><circle r="4" fill="var(--paper)"/></g>`:"");
       }
       labels.forEach((t,i)=>setReading(el.children[2*i],t));
       el.querySelectorAll("g path").forEach((path,j)=>{
-        path.setAttribute("d",points.map((p,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(p[j]).toFixed(2)).join(""));
+        const series=j<n?points.map(p=>p[j]):traced;
+        path.setAttribute("d",series.map((z,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(z).toFixed(2)).join(""));
       });
     }
     const current=axis.x((values[0]-lo)/step);
     byId("sweepGuide").setAttribute("transform",`translate(${current} 0)`);
+    const traced=lesson.trace?lesson.trace(...values):undefined;
     el.querySelectorAll("circle").forEach((dot,j)=>{
       dot.setAttribute("cx",current);
-      dot.setAttribute("cy",axis.y(result[j]));
+      dot.setAttribute("cy",axis.y(j<n?result[j]:traced));
     });
-    if(final)el.setAttribute("aria-label",name+"에 따른 "+lesson.outputs.slice(0,n).map(([t,z],i)=>t+" "+val(result[i],z)).join(", "));
+    if(final)el.setAttribute("aria-label",name+"에 따른 "+lesson.outputs.slice(0,n).map(([t,z],i)=>t+" "+val(result[i],z)).join(", ")+
+      (lesson.trace?", "+lesson.traceName+" "+val(traced,lesson.outputs[0][1]):""));
   }
   function paint(values,final){
     // Keep electron counts integral. Limit transient precision in SVG labels.
@@ -168,7 +174,7 @@ const study = (()=>{
           <p class="rule">${l.rule}</p>
         </div>
         <div class="curve">
-          <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span>${n}${z?" ("+z+")":""}</span>`).join("")}</div>
+          <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span>${n}${z?" ("+z+")":""}</span>`).join("")}${l.trace?`<span class="trace">${l.traceName} (${l.outputs[0][1]})</span>`:""}</div>
           <svg id="sweep" role="img"></svg>
           <details class="insight"><summary>두 조건의 계산 결과와 해설</summary>
             <table aria-label="두 비교 조건의 계산 결과"><thead><tr><th scope="col">계산량</th>${guide.compare.map(([name])=>`<th scope="col">${name}</th>`).join("")}</tr></thead>

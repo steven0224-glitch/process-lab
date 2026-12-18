@@ -1,6 +1,6 @@
 "use strict";
 // Diagrams share the model values with the graph. Lengths are schematic unless scaled explicitly.
-function plate(type,[a,b,c],[u,v,w],fmt) {
+function plate(type,[a,b,c,d],[u,v,w],fmt) {
   const ink="var(--ink)",blue="var(--blue)",red="var(--orange)",ice="var(--glass)",bg="var(--paper)";
   const path=(d,color=ink,width=2,fill="none",extra="")=>`<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${width}" ${extra}/>`;
   const rect=(x,y,h,k,fill=bg,stroke=ink,r=4)=>`<rect x="${x}" y="${y}" width="${h}" height="${k}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
@@ -98,32 +98,78 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
       label(240,173,"경계 온도 "+fmt(v)+" °C")+arrow(end+10,94,528,94,red,2+u/130)+label(471,133,"열 이동");
   }
   case "counter":{
-    const warm=t=>`hsl(${33-t*.32} 85% ${56-t*.11}%)`;
-    const cool=t=>`hsl(${192+t*.35} 84% ${47-t*.06}%)`;
-    const tint=(name,fn)=>`<linearGradient id="${name}" gradientUnits="userSpaceOnUse" x1="30" x2="545">
-      ${many(17,i=>`<stop offset="${i/16}" stop-color="${fn(a*(b/a)**(i/16))}"/>`)}</linearGradient>`;
-    return `<defs>${tint("hotTube",warm)}${tint("coldTube",cool)}</defs>`+shadow(290,147,238,10)+foot(138,132)+foot(444,132)+
-    run("M24 73H556M24 119H556",17)+rect(75,51,430,90,rim,dark,26)+
-    rect(116,57,348,78,ice,trim,3)+many(6,i=>rect(118,62+11*i,344,7,rim,trim,1))+
-    many(7,i=>rect(156+i*43,57+i%2*20,6,58,steel,trim,1))+
-    many(2,i=>{const x=i?459:107;return rect(x,44,14,104,steel)+many(5,j=>bolt(x+7,51+22*j,.84))})+
-    many(6,i=>{
-      const x=180+i*43,heat=Math.sqrt(c*a*(b/a)**((x-30)/515)/640);
-      return `<g opacity="${.38+.62*heat}" transform="translate(${x} 95) scale(${.58+.49*heat})">
-        <path d="M-3 -12H3V2H8L0 12 -8 2H-3Z" fill="${red}" stroke="#fff" stroke-width="1.4"/></g>`;
-    })+
-    stream("hot","M30 73H544",8,"url(#hotTube)",0,.93)+stream("cold","M545 119H30",8,"url(#coldTube)",17,.93)+
-    arrow(528,73,545,73,red,4)+arrow(47,119,30,119,blue,4)+
-    label(126,29,"a = "+a+" K",red)+label(459,29,"b = "+b+" K",blue)+label(290,180,"역류 · "+fmt(u)+" kW",blue);
+    const ex=transferField.exchanger(a,b,c,d??2);
+    const par=ex.parallel;
+    const warm=t=>`hsl(${Math.max(4,38-t*.26).toFixed(1)} 86% ${Math.max(40,58-t*.12).toFixed(1)}%)`;
+    const cool=t=>`hsl(${Math.min(220,192+t*.28).toFixed(1)} 84% ${Math.max(38,52-t*.08).toFixed(1)}%)`;
+    const tint=(name,fn,arr)=>`<linearGradient id="${name}" gradientUnits="userSpaceOnUse" x1="30" x2="545">
+      ${many(17,i=>{
+        const f=i/16;
+        const val=arr?arr[Math.round(f*(arr.length-1))]:a*(b/a)**f;
+        return `<stop offset="${f}" stop-color="${fn(val)}"/>`;
+      })}</linearGradient>`;
+    const hotW=ex.valid?Math.min(6.5,2.2+.55*ex.ch):3;
+    const coldW=ex.valid?Math.min(6.5,2.2+.55*ex.cc):3;
+    const subC='<tspan dy="3" font-size="74%">c</tspan><tspan dy="-3"> </tspan>';
+    const header=ex.valid
+      ? `${par?"병류":"역류"} · Cₕ ${fmt(ex.ch)} · C${subC}${fmt(ex.cc)} kW/K`
+      : `${par?"병류":"역류"} · 성립 불가`;
+    let profile="";
+    if(ex.valid){
+      const pad=Math.max(4,.12*(ex.tMax-ex.tMin));
+      const lo=ex.tMin-pad,hi=ex.tMax+pad;
+      const px=x=>116+348*x, py=t=>172-64*(t-lo)/(hi-lo);
+      const hotPts=ex.xs.map((x,i)=>(i?"L":"M")+px(x).toFixed(1)+" "+py(ex.th[i]).toFixed(1)).join("");
+      const coldPts=ex.xs.map((x,i)=>(i?"L":"M")+px(x).toFixed(1)+" "+py(ex.tc[i]).toFixed(1)).join("");
+      const th0=py(ex.th[0]),tc0=py(ex.tc[0]),th1=py(ex.th.at(-1)),tc1=py(ex.tc.at(-1));
+      const sep=(y1,y2)=>{
+        if(Math.abs(y2-y1)>=16)return [y1,y2];
+        const mid=(y1+y2)/2;
+        return [Math.max(118,mid-9),Math.min(170,mid+9)];
+      };
+      const [lh0,lc0]=sep(th0,tc0),[lh1,lc1]=sep(th1,tc1);
+      profile=rect(116,108,348,64,bg,"var(--grid)",4)+
+        path(hotPts,red,2.8)+path(coldPts,blue,2.8)+
+        dot(116,th0,3.5,red)+dot(464,th1,3.5,red)+dot(116,tc0,3.5,blue)+dot(464,tc1,3.5,blue)+
+        `<text x="108" y="${lh0.toFixed(1)}" fill="${red}" text-anchor="end" font-size="13">Tₕ ${fmt(ex.th[0])} °C</text>`+
+        `<text x="108" y="${lc0.toFixed(1)}" fill="${blue}" text-anchor="end" font-size="13">T${subC}${fmt(ex.tc[0])} °C</text>`+
+        `<text x="472" y="${lh1.toFixed(1)}" fill="${red}" text-anchor="start" font-size="13">Tₕ ${fmt(ex.th.at(-1))} °C</text>`+
+        `<text x="472" y="${lc1.toFixed(1)}" fill="${blue}" text-anchor="start" font-size="13">T${subC}${fmt(ex.tc.at(-1))} °C</text>`+
+        `<text x="290" y="190" fill="var(--quiet)" text-anchor="middle" font-size="13">길이 방향 온도 분포 (저온 입구 ${ex.tcIn} °C 가정) · Q̇ = ${fmt(u)} kW</text>`;
+    }else{
+      profile=`<rect x="116" y="108" width="348" height="64" rx="4" fill="#fff6f0" stroke="${red}" stroke-width="1.6" stroke-dasharray="5 3"/>`+
+        `<text x="290" y="136" fill="${red}" text-anchor="middle" font-size="14">${par?"병류":"역류"} 유동 성립 불가 · ${ex.reason}</text>`+
+        `<text x="290" y="158" fill="${ink}" text-anchor="middle" font-size="13">ΔTₗₘ과 Q̇ = ${fmt(u)} kW 계산은 그대로 유지됩니다</text>`;
+    }
+    return `<defs>${tint("hotTube",warm,ex.valid?ex.th:null)}${tint("coldTube",cool,ex.valid?ex.tc:null)}</defs>`+
+      `<text x="84" y="18" fill="${red}" text-anchor="middle" font-size="15">a = ${a} K</text>`+
+      `<text x="290" y="18" fill="${ex.valid?ink:red}" text-anchor="middle" font-size="15">${header}</text>`+
+      `<text x="496" y="18" fill="${blue}" text-anchor="middle" font-size="15">b = ${b} K</text>`+
+      run("M24 44H556M24 80H556",15)+rect(75,27,430,70,rim,dark,20)+
+      rect(116,32,348,60,ice,trim,3)+
+      many(2,i=>{const x=i?459:107;return rect(x,22,14,80,steel)+many(4,j=>bolt(x+7,29+22*j,.78))})+
+      many(6,i=>{
+        const x=155+i*54,heat=Math.sqrt(c*a*(b/a)**((x-30)/515)/640);
+        return `<g opacity="${(.36+.64*heat).toFixed(2)}" transform="translate(${x} 62) scale(${(.46+.4*heat).toFixed(2)})">
+          <path d="M-3 -12H3V2H8L0 12 -8 2H-3Z" fill="${red}" stroke="#fff" stroke-width="1.4"/></g>`;
+      })+
+      stream("hot","M30 44H544",7,"url(#hotTube)",0,.93)+
+      stream("cold",par?"M30 80H545":"M545 80H30",7,"url(#coldTube)",17,.93)+
+      arrow(528,44,545,44,red,hotW)+
+      (par?arrow(528,80,545,80,blue,coldW):arrow(47,80,30,80,blue,coldW))+
+      profile;
   }
   case "drain":case "mixer":{
-    const drain=type==="drain";
-    const mixing=drain?many(8,i=>path(`M327 ${67+i*9}h${i%2?9:15}`,"#42627b",1.5)):dots(246,66,v*.3,red)+rect(285,40,6,88,steel)+path("M258 113l60 13M258 126l60-13",dark,4);
+    const drain=type==="drain",dyeInk="var(--trace)";
+    // Residence lesson: tracer concentration computed on the same Stokes section as the particles.
+    const dye=drain?"":`<image href="${transportField.dye(a/b)}" x="231" y="55" width="114" height="86" preserveAspectRatio="none" opacity=".92"/>`;
+    const mixing=drain?many(8,i=>path(`M327 ${67+i*9}h${i%2?9:15}`,"#42627b",1.5)):rect(285,40,6,88,steel)+path("M258 113l60 13M258 126l60-13",dark,4);
     const inner=transportField.markup("#ecfcff","studyTracks");
     return pipe(345,129,171)+stream(drain?"out":"feed","M349 129H514",6)+flange(384,129,.93)+(!drain||u>0?arrow(495,129,510,129):"")+
-      tank(288,drain?u/3:1,inner+mixing)+
+      tank(288,drain?u/3:1,dye+inner+mixing)+
       (drain?label(112,89,"수위 "+fmt(u)+" m",blue)+label(111,122,a+" s")+label(452,103,"지름 "+b+" mm"):
-      pipe(50,84,176)+stream("feed","M51 84H222",6)+flange(197,84,.92)+arrow(156,84,172,84)+label(123,59,"유입")+label(455,101,"유출 "+pct(u),blue)+part("drive",288,31,.78));
+      pipe(50,84,176)+stream("feed","M51 84H222",6)+flange(197,84,.92)+arrow(156,84,172,84)+label(123,59,"유입")+
+      label(455,78,"이상 혼합 "+pct(u),blue)+label(455,102,"단면 계산 "+pct(100*transportField.pulse(a/b)),dyeInk)+part("drive",288,31,.78));
   }
   case "grid":return many(3,i=>cover(55+163*i,70,144,64)+label(127+163*i,108,fmt(i===1?w:u),i===1&&w<0?red:ink)+label(127+163*i,54,["왼쪽","가운데","오른쪽"][i]))+
     label(290,166,u<=.5?"안정 범위  r ≤ 0.5":"불안정  r > 0.5",u<=.5?blue:red);
@@ -152,10 +198,31 @@ function plate(type,[a,b,c],[u,v,w],fmt) {
     const x=54+224*j+(i%5)*48,y=78+50*Math.floor(i/5);
     return path(`M${x-16} ${y-8}v17q16 17 32 0v-17`,ink,3,ice)+dot(x,y,8,j?red:blue,10*(j?v:u)/12-i);
   }))+label(290,182,"속도 / 한계 속도 · 10칸 근사");
-  case "pipe":return shadow(290,138,255)+rect(53,65,474,68,rim)+rect(55,72,470,53,ice,trim,1)+flange(59,99,2.7)+flange(521,99,2.7)+
-     many(7,i=>stream("lane"+i,`M74 ${77+7*i}H360`,3.5,"#088cc8",13*i,.08))+
-     many(7,i=>arrow(91,77+7*i,88+(1-((i-3)/3.5)**2)*a*1190,77+7*i,blue,2))+
-     path("M76 65V38h396v27",ink,1)+label(274,28,b+" m")+label(411,106,"Re "+fmt(a*1e4))+label(291,173,"두 식 모두 "+fmt(u)+" Pa");
+  case "pipe":{
+    const prof=transferField.solvePipe(a,b);
+    const x0=88,cy=95,halfH=33,kx=370;
+    const pts=[];
+    for(let i=prof.n;i>=0;i--)pts.push([x0+kx*prof.u[i],cy-halfH*(i/prof.n)]);
+    for(let i=1;i<=prof.n;i++)pts.push([x0+kx*prof.u[i],cy+halfH*(i/prof.n)]);
+    const curve=pts.map(([x,y],i)=>(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)).join("");
+    const xAvg=(x0+kx*a).toFixed(1);
+    const vecs=[-0.68,-0.34,0,0.34,0.68].map(rf=>{
+      const y=cy+halfH*rf,len=kx*prof.sample(rf);
+      return len>=11?arrow(x0,y,x0+len,y,blue,1.8):path(`M${x0} ${y}h${len.toFixed(1)}`,blue,1.8);
+    }).join("");
+    return shadow(290,141,255)+rect(53,55,474,80,rim)+rect(55,62,470,66,ice,trim,1)+
+      flange(59,95,2.7)+flange(521,95,2.7)+
+      path("M66 95H514","#8aa4b8",1.2,"none",'stroke-dasharray="5 4"')+
+      `<g data-stream="pipe" data-kind="pipe" aria-hidden="true" pointer-events="none" fill="none" stroke-linecap="round"><path id="pipeTracks" stroke="#088cc8" stroke-width="2.4" stroke-opacity=".86"/></g>`+
+      `<path d="${curve}Z" fill="var(--blue)" fill-opacity=".14" stroke="${blue}" stroke-width="2.2"/>`+
+      path(`M${x0} 62V128`,ink,1.4)+
+      path(`M${xAvg} 62V128`,red,1.8,"none",'stroke-dasharray="4 3"')+
+      `<text x="${xAvg}" y="52" fill="${red}" text-anchor="middle" font-size="13">ū</text>`+
+      vecs+
+      path("M76 55V35h268v20",ink,1)+label(210,26,b+" m")+label(446,26,"Re "+fmt(prof.re),blue)+
+      label(290,162,"중심 "+fmt(prof.uMax)+" · 평균 "+fmt(a)+" m/s",blue)+
+      label(290,187,"두 식 모두 "+fmt(u)+" Pa");
+  }
   case "area":{
     const h=x=>136-93*(1-a/100)/(1-x);
     return title("완전혼합형","관형")+many(2,i=>{

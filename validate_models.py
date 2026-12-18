@@ -9,6 +9,7 @@ from pathlib import Path
 import fipy as fp
 import fluids
 import numpy as np
+import skfem
 from scipy.integrate import quad, solve_ivp
 from scipy.optimize import brentq, linprog
 from scipy.linalg import solve, lstsq
@@ -16,16 +17,25 @@ from scipy.linalg import solve, lstsq
 root = Path(__file__).parent
 fixtures = json.loads(subprocess.check_output(["node", "-e", """
 const lessons=require('./lessons.js'), practice=require('./practice.js');
+const transfer=require('./transfer.js');
 const {tank,membrane,reactor}=require('./models.js');
 const study=lessons.map(l=>{
   const guide=practice[l.id], basic=l.fields.map(f=>f[5]); basic[0]=l.check;
   const conditions=[basic, guide.extra[0], ...guide.compare.map(row=>row.slice(1))];
   return [l.id, conditions.map(x=>[x,l.calc(...x)])];
 });
+const pipeProfiles=[[.05,10],[.1,10],[.15,10],[.2,20]].map(([u,l])=>{
+  const p=transfer.solvePipe(u,l);
+  return {u,l,r:Array.from(p.r),vel:Array.from(p.u),uMax:p.uMax,uMean:p.uMean,re:p.re,dp:p.dp};
+});
+const exchangerProfiles=[
+  [50,20,3,2,"counter"],[35,35,3,2,"counter"],[60,15,4,2,"counter"],
+  [50,20,3,5,"parallel"],[60,15,4,5,"parallel"]
+].map(args=>transfer.exchanger(...args));
 const level=[[40,1,0,0],[68,.9,.035,1.8],[80,0,.005,0]].map(p=>tank(p));
 const reaction=[10,25,60].map(T=>[T,reactor([1,T,.5])]);
 const filter=[[2,360,1],[4,300,1],[.5,600,4]].map(x=>[x,membrane([1,...x])]);
-console.log(JSON.stringify({study,level,reaction,filter}));
+console.log(JSON.stringify({study,level,reaction,filter,pipeProfiles,exchangerProfiles}));
 """], cwd=root))
 
 
@@ -69,7 +79,7 @@ def decay(time, tau):
     return sol.y[0, -1]
 
 
-def independent(key, a, b, c=None):
+def independent(key, a, b, c=None, d=None):
     if key == "split":
         d, bottom = solve([[1, 1], [.9, .1]], [b, a*b/100])
         return d, bottom, .9*d+.1*bottom
@@ -86,7 +96,19 @@ def independent(key, a, b, c=None):
         return heat_flux(a, b)
     if key == "exchanger":
         mean = quad(lambda x: a*(b/a)**x, 0, 1)[0]
-        return mean*c, mean, (a+b)/2
+        q = mean*c
+        if d is not None:
+            inv_cc = 1/d - (a-b)/q
+            if inv_cc > 1e-12:
+                cc = 1/inv_cc
+                tc0 = 20.0 + q/cc
+                sol = solve_ivp(lambda x, y: [-c/d*(y[0]-y[1]), -c/cc*(y[0]-y[1])],
+                                (0, 1), [tc0 + a, tc0], rtol=1e-10, atol=1e-12)
+                assert sol.success
+                np.testing.assert_allclose(sol.y[1, -1], 20.0, rtol=1e-8, atol=1e-8)
+                np.testing.assert_allclose(sol.y[0, -1] - sol.y[1, -1], b, rtol=1e-8, atol=1e-8)
+                np.testing.assert_allclose(d*(sol.y[0, 0] - sol.y[0, -1]), q, rtol=1e-8, atol=1e-8)
+        return q, mean, (a+b)/2
     if key == "drain":
         # Integrate dt/dsqrt(h); nonsingular all the way to an empty tank.
         time = lambda h: quad(lambda z: 2/(.6*(b/1000)**2*np.sqrt(19.62)), np.sqrt(h), np.sqrt(c))[0]
@@ -126,7 +148,23 @@ def independent(key, a, b, c=None):
     if key == "friction":
         re = fluids.Reynolds(V=a,D=.01,rho=1000,mu=.001)
         fd = fluids.friction_factor(Re=re)
-        return fluids.dP_from_K(K=fd*b/.01,rho=1000,V=a), fd, fluids.friction_factor(Re=re,Darcy=False)
+        dp = fluids.dP_from_K(K=fd*b/.01,rho=1000,V=a)
+        R = 0.005
+        mesh = skfem.MeshLine(np.linspace(0., R, 41))
+        basis = skfem.Basis(mesh, skfem.ElementLineP2())
+        @skfem.BilinearForm
+        def visc(u, v, w):
+            return w.x[0] * u.grad[0] * v.grad[0]
+        @skfem.LinearForm
+        def drive(v, w):
+            return (dp / (b * 0.001)) * w.x[0] * v
+        A = visc.assemble(basis)
+        rhs = drive.assemble(basis)
+        wall = basis.get_dofs(lambda x: np.isclose(x[0], R))
+        u_fem = skfem.solve(*skfem.condense(A, rhs, D=wall))
+        r_dof = basis.doflocs[0]
+        np.testing.assert_allclose(u_fem, 2*a*(1 - (r_dof/R)**2), rtol=1e-10, atol=1e-12)
+        return dp, fd, fluids.friction_factor(Re=re,Darcy=False)
     if key == "volume":
         pfr = quad(lambda x: b/(c*(1-x)),0,a/100)[0]
         stirred = brentq(lambda v: v*c*(1-a/100)-b*a/100,0,2500)
@@ -205,7 +243,103 @@ for (area,feed,resistance), data in fixtures["filter"]:
         q = solve([[1,1],[.001*1e13*resistance/area/3.6e6,0]],[feed,p*1e5])
         np.testing.assert_allclose(q,[qp,qr],atol=1e-8)
         np.testing.assert_allclose([qp,feed],[j*area,conc*qr])
+# Cross-check JS transfer.js pipe profiles against analytical Poiseuille & fluids
+max_pipe_err = 0.0
+for prof in fixtures["pipeProfiles"]:
+    r = np.array(prof["r"])
+    u_js = np.array(prof["vel"])
+    u_exact = 2 * prof["u"] * (1 - (r / 0.005) ** 2)
+    max_pipe_err = max(max_pipe_err, float(np.max(np.abs(u_js - u_exact))))
+    np.testing.assert_allclose(u_js, u_exact, rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(prof["uMax"], 2 * prof["u"], rtol=1e-12)
+    np.testing.assert_allclose(prof["uMean"], prof["u"], rtol=2e-3)
+# Cross-check JS transfer.js exchanger profiles against scipy.integrate.solve_ivp
+max_ex_err = 0.0
+max_bal_err = 0.0
+for ex in fixtures["exchangerProfiles"]:
+    assert ex["valid"]
+    xs = np.array(ex["xs"])
+    sign = 1.0 if ex["parallel"] else -1.0
+    ua, ch, cc = ex["ua"], ex["ch"], ex["cc"]
+    y0 = [ex["th"][0], ex["tc"][0]]
+    sol = solve_ivp(lambda x, y: [-ua/ch*(y[0]-y[1]), sign*ua/cc*(y[0]-y[1])],
+                    (0, 1), y0, t_eval=xs, rtol=1e-10, atol=1e-12)
+    assert sol.success
+    err = float(max(np.max(np.abs(sol.y[0] - ex["th"])), np.max(np.abs(sol.y[1] - ex["tc"]))))
+    max_ex_err = max(max_ex_err, err)
+    np.testing.assert_allclose(ex["th"], sol.y[0], rtol=1e-8, atol=1e-8)
+    np.testing.assert_allclose(ex["tc"], sol.y[1], rtol=1e-8, atol=1e-8)
+    qh = ch * (ex["th"][0] - ex["th"][-1])
+    qc = cc * abs(ex["tc"][-1] - ex["tc"][0])
+    max_bal_err = max(max_bal_err, abs(qh - ex["q"]), abs(qc - ex["q"]))
+    np.testing.assert_allclose([qh, qc], [ex["q"], ex["q"]], rtol=1e-10, atol=1e-10)
+print(f"PASS: transfer profiles (max pipe err={max_pipe_err:.2e} m/s, max exchanger ODE err={max_ex_err:.2e} K, max Q residual={max_bal_err:.2e} kW)")
 print("PASS: 27 x 4 conditions x 3 outputs and three main experiments")
+
+
+def tracer_check():
+    """Re-solve the residence-lesson tracer pulse with FiPy (implicit Euler,
+    FiPy's Van Leer term, ports as cell sources) and compare F(theta) with
+    the explicit SSP-RK2 solution stored in tracer.js. Same face fluxes."""
+    import re
+    sys.path.insert(0, str(root))
+    import solve_tracer as st
+    atlas = json.loads(re.search(r"const atlas=(\{.*\});", (root/"fields.js").read_text()).group(1))
+    stored = json.loads((root/"tracer.js").read_text().split("const tracer=")[1].split(";\n")[0])
+    fx, fy = st.mixer_fluxes(atlas)
+    ny, nx, a = fx.shape[0], fy.shape[1], st.ASPECT
+    mesh = fp.Grid2D(nx=nx, ny=ny, dx=1/nx, dy=a/ny)
+    vx, vy = np.zeros(mesh.numberOfFaces), np.zeros(mesh.numberOfFaces)
+    rows = (ny+1)*nx                                  # horizontal faces come first
+    vy[nx:rows-nx] = fy[1:-1].ravel()*nx*a            # interior faces only;
+    vx[rows:] = (fx*ny).ravel()                       # ports enter as sources
+    vx[rows:][np.tile(np.r_[True, np.zeros(nx-1, bool), True], ny)] = 0
+    velocity = fp.FaceVariable(mesh=mesh, rank=1, value=np.array([vx, vy]))
+    cell = a/(nx*ny)
+    inlet, outlet = np.zeros(nx*ny), np.zeros(nx*ny)
+    inlet[::nx], outlet[nx-1::nx] = fx[:, 0]*a/cell, fx[:, -1]*a/cell
+    c = fp.CellVariable(mesh=mesh, value=0., hasOld=True)
+    source = fp.CellVariable(mesh=mesh, value=0.)
+    equation = (fp.TransientTerm() + fp.VanLeerConvectionTerm(coeff=velocity)
+                == fp.DiffusionTerm(coeff=1/st.PECLET) + source - fp.ImplicitSourceTerm(coeff=fp.CellVariable(mesh=mesh, value=outlet)))
+    dt, left = .005, 0.
+    for k in range(400):                              # theta = 0 ... 2
+        source.value = inlet/st.PULSE if (k+.5)*dt < st.PULSE else 0*inlet
+        c.updateOld()
+        for sweep in range(3):
+            equation.sweep(var=c, dt=dt)
+        left += dt*float(outlet @ c.value)*cell/a
+        if k+1 in (100, 200, 400):
+            theta = (k+1)*dt
+            ref = stored["out"][round(theta/stored["step"])]
+            # Implicit Euler smears the steep first breakthrough; later values agree closely.
+            assert abs(left-ref) < (.015 if theta < 1 else .005), (theta, left, ref)
+            print(f"tracer theta={theta:g}: FiPy {left:.4f}, stored {ref:.4f}", flush=True)
+    assert abs(left + float(c.value.sum())*cell/a - 1) < 1e-6
+
+
+tracer_check()
+print("PASS: residence tracer pulse agrees with an independent FiPy solution")
+
+
+def laminar_check():
+    """Laminar-flow reactor column of the reactor experiment against SciPy:
+    segregated first order with E(t) = tau^2/(2t^3), t >= tau/2."""
+    from scipy.special import exp1
+    cases = [[tau, T, k] for tau in (.05, .5, 2, 10) for T in (10, 25, 60) for k in (.05, .5, 1)]
+    values = json.loads(subprocess.check_output(["node", "-e", f"""
+const {{reactor,laminar}}=require('./models.js');
+console.log(JSON.stringify({json.dumps(cases)}.map(([tau,T,k])=>{{const r=reactor([tau,T,k])[Math.round(tau*20)];return [r[3],laminar(tau,r[3])]}})));
+"""], cwd=root))
+    for (tau, T, k25), (k, lfr) in zip(cases, values):
+        a = k*tau/2
+        tail = quad(lambda t: np.exp(-k*t)*tau**2/(2*t**3), tau/2, np.inf, epsabs=1e-13, limit=200)[0]
+        np.testing.assert_allclose(lfr, 100*(1-tail), atol=1e-7)
+        np.testing.assert_allclose(lfr, 100*(1-((1-a)*np.exp(-a)+a*a*exp1(a))), atol=1e-9)
+
+
+laminar_check()
+print("PASS: laminar-flow reactor matches SciPy quadrature and E1 closed form")
 
 
 target = root/"benchmarks.js"

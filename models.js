@@ -29,6 +29,30 @@ function reactor([tau, temp, ref]) {
     return [time, 100 * d / (1 + d), -100 * Math.expm1(-d), k];
   });
 }
+// Exponential integral, returned as exp(x)·E1(x) for x > 0 so large x keeps
+// full precision. Series below 1, Lentz continued fraction above (A&S 5.1.11, 5.1.22).
+function scaledE1(x) {
+  if (x < 1) {
+    let sum = 0, term = 1;
+    for (let k = 1; k < 40; k++) { term *= -x / k; sum += term / k; }
+    return Math.exp(x) * (-0.5772156649015329 - Math.log(x) - sum);
+  }
+  let b = x + 1, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 300; i++) {
+    const a = -i * i;
+    b += 2; d = 1 / (a * d + b); c = b + a / c;
+    const step = c * d;
+    h *= step;
+    if (Math.abs(step - 1) < 1e-16) break;
+  }
+  return h;
+}
+// Laminar-flow reactor, segregated first order, parabolic profile:
+// E(t) = tau^2/(2t^3) for t >= tau/2, so 1 - X = (1 - a)e^-a + a^2 E1(a), a = k tau/2.
+function laminar(tau, k) {
+  const a = k * tau / 2;
+  return a === 0 ? 0 : 100 * (1 - Math.exp(-a) * (1 - a + a * a * scaledE1(a)));
+}
 function membrane([pressure, area, feed, resistance]) {
   return Array.from({length: 181}, (_, i) => {
     const p = i / 100;
@@ -37,4 +61,4 @@ function membrane([pressure, area, feed, resistance]) {
     return [p, permeate, feed - permeate, flux, feed / (feed - permeate)];
   });
 }
-if (typeof module !== "undefined") module.exports = {tank, reactor, membrane};
+if (typeof module !== "undefined") module.exports = {tank, reactor, membrane, laminar};

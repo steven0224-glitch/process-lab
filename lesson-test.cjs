@@ -87,3 +87,42 @@ for(const {id,fields,calc} of list){
 near(byId.osmosis.calc(...practice.osmosis.compare[1].slice(1))[2],0);
 near(byId.drain.calc(...practice.drain.compare[1].slice(1))[0],0);
 console.log("PASS 54 questions, incorrect-answer cases and 54 comparison presets");
+
+const transfer=require("./transfer.js");
+for(const u of [.01,.05,.1,.15,.2]){
+  const p=transfer.solvePipe(u,10);
+  near(p.uMax,2*u);
+  near(p.u[p.n],0);
+  assert(Math.abs(p.uMean-u)<2e-3*u);
+  for(let i=0;i<=p.n;i++){
+    const rf=i/p.n;
+    near(p.u[i],2*u*(1-rf*rf));
+  }
+}
+const exCounter=transfer.exchanger(50,20,3,2,"counter");
+assert(exCounter.valid&&exCounter.cc>0);
+near(exCounter.th[0]-exCounter.tc[0],50);
+near(exCounter.th.at(-1)-exCounter.tc.at(-1),20);
+near(exCounter.tc.at(-1),20);
+near(exCounter.ch*(exCounter.th[0]-exCounter.th.at(-1)),exCounter.q);
+near(exCounter.cc*(exCounter.tc[0]-exCounter.tc.at(-1)),exCounter.q);
+
+const exBalanced=transfer.exchanger(35,35,3,2,"counter");
+assert(exBalanced.valid);
+near(exBalanced.cc,2);
+near(exBalanced.th[0]-exBalanced.tc[0],35);
+near(exBalanced.th.at(-1)-exBalanced.tc.at(-1),35);
+
+const exParallel=transfer.exchanger(50,20,3,5,"parallel");
+assert(exParallel.valid&&exParallel.cc>0);
+near(exParallel.th[0]-exParallel.tc[0],50);
+near(exParallel.th.at(-1)-exParallel.tc.at(-1),20);
+near(exParallel.tc[0],20);
+near(exParallel.ch*(exParallel.th[0]-exParallel.th.at(-1)),exParallel.q);
+near(exParallel.cc*(exParallel.tc.at(-1)-exParallel.tc[0]),exParallel.q);
+
+assert(!transfer.exchanger(20,50,3,5,"parallel").valid);
+assert(!transfer.exchanger(35,35,3,5,"parallel").valid);
+assert(!transfer.exchanger(50,20,3,2,"parallel").valid);
+assert(!transfer.exchanger(50,20,3,5,"counter").valid);
+console.log("PASS transfer.js pipe velocity profile and exchanger counter/parallel balances");

@@ -1,13 +1,16 @@
 /* Hallmark · scope: app · shape: instrument · theme: custom · signature: calibrated tank cutaway · imagery: data */
 /* Hallmark · pre-emit critique: P5 H4 E5 S4 R4 V4 · weakest: R, controllers compete with the plot. Keep a single reading rail. */
 :root {
-  --paper:#fbfbf8; --ink:#162538; --quiet:#506074; --grid:#d8dee1; --sheet:#eff3f4;
-  --shade:rgb(15 31 53 / .38);
-  --blue:#114fc0; --water:#2071db; --glass:#d6e8fa; --orange:#b0431c; --bright:#f6fbff;
+  --paper:#f6f8f7; --stage:#fcfdfc; --ink:#0f0e12; --quiet:#4e565e; --grid:#dce1df; --sheet:#eef2f0;
+  --carbon:#0f0e12; --carbon-ink:#f6f8f7; --carbon-muted:#b2b2b2; --carbon-rule:#2a2830;
+  --shade:rgb(15 14 18 / .44);
+  --blue:#114fc0; --water:#2071db; --glass:#d6e8fa; --orange:#b0431c; --bright:#f6fbff; --trace:#b8285c; --thermal-ref:#1698be;
   --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
   --digits:"SFMono-Regular",Menlo,Consolas,monospace;
   font:16px/1.5 var(--sans);color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;
+  caret-color:var(--ink);
 }
+::selection{background:var(--carbon);color:var(--carbon-ink)}
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip}
 html{scroll-padding-block:12px}
@@ -15,41 +18,43 @@ body{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
 button,input,summary,a{touch-action:manipulation;cursor:pointer}
 button,a,summary{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;min-height:44px}
-:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
-.skip{position:fixed;inset-block-start:-10rem;inset-inline-start:1rem;background:var(--paper);padding:12px;z-index:2}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.skip{position:fixed;inset-block-start:-10rem;inset-inline-start:1rem;background:var(--carbon);color:var(--carbon-ink);padding:12px 16px;z-index:2;text-decoration:none}
 .skip:focus{top:12px}
-header{border-bottom:1px solid var(--grid)}
+header{border-bottom:1px solid var(--grid);background:var(--paper)}
 .bar,main{width:min(1216px,92%);margin-inline:auto}
 .bar,.brand,nav,.heading,.textbtn,.transport,#legend,#legend span{display:flex;align-items:center}
 .bar,.heading{justify-content:space-between;gap:16px}
-.brand{font:750 23px/1.1 var(--sans);letter-spacing:-.85px;gap:12px}
-.brand svg{width:32px;color:var(--blue)}
-nav{gap:12px;align-self:stretch}
-nav a{display:grid;place-items:center;font-weight:600;min-height:72px;color:var(--quiet);text-decoration:none;border-bottom:3px solid transparent;padding:4px 12px 0}
-nav a[aria-current]{color:var(--blue);border-color:currentColor}
+.brand{font:600 21px/1.1 var(--sans);letter-spacing:-.03em;gap:12px}
+.brand svg{width:28px;color:var(--ink)}
+nav{gap:8px;align-self:stretch}
+nav a{display:grid;place-items:center;font-weight:500;font-size:15px;min-height:66px;color:var(--quiet);text-decoration:none;border-bottom:2px solid transparent;padding:4px 12px 0}
+nav a[aria-current]{color:var(--ink);border-color:var(--ink)}
 nav a:focus-visible{outline-offset:-7px}
 .textbtn{gap:8px;font-weight:550;font-size:14px;color:var(--quiet)}
 .textbtn svg,#play svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .intro{display:flex;align-items:baseline;gap:24px;margin:32px 0 24px}
 h1,h2,p,dl,dd{margin:0}
 h1,h2{line-height:1.25;text-wrap:balance;min-width:0}
-h1{font-size:32px;letter-spacing:-1.2px}
+h1{font-size:32px;font-weight:400;letter-spacing:-.03em}
 h2{font-size:18px;font-weight:600;letter-spacing:-.35px}
 .intro p{color:var(--quiet)}
 .workbench{display:grid;grid-template-columns:minmax(0,2.12fr) minmax(290px,1fr);column-gap:40px;grid-template-areas:"rig inputs" "plot inputs";align-items:start}
 @media(min-width:821px){.workbench{grid-template-rows:auto 1fr}}
-.apparatus{grid-area:rig;background:var(--sheet);border-radius:12px;padding:12px 24px 20px}
+.apparatus{grid-area:rig;background:var(--sheet);border:1px solid var(--grid);border-radius:0;padding:12px 24px 20px}
 #diagram{margin:auto;max-width:690px;container-type:inline-size;--caption:calc(35px - 3cqi)}
 #cellTools,#rotation{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #rotation{font-size:14px;white-space:nowrap;color:var(--quiet)}
 #rotation input{width:clamp(92px,26vw,150px)}
 #explode[aria-pressed=true]{color:var(--blue)}
 @media(prefers-reduced-motion:no-preference){
-  a{transition:color 140ms ease-out,background-color 140ms ease-out}
-  button{transition:scale 120ms ease-out,background-color 140ms ease-out,color 140ms ease-out}
-  button:active{scale:.96}
-  .opening .plate{animation:separate 260ms cubic-bezier(.2,.7,.25,1)}
-  .opening .through,.opening .parts{animation:reveal 260ms ease-out}
+  a{transition:color 220ms cubic-bezier(.22,1,.36,1),background-color 220ms cubic-bezier(.22,1,.36,1)}
+  button{transition:transform 160ms cubic-bezier(.22,1,.36,1),background-color 220ms cubic-bezier(.22,1,.36,1),color 220ms cubic-bezier(.22,1,.36,1)}
+  button:active{transform:scale(.98)}
+  #landing:not([hidden]),#experiment:not([hidden]),#study:not([hidden]){animation:viewEnter 260ms cubic-bezier(.22,1,.36,1)}
+  @keyframes viewEnter{from{opacity:0;transform:translateY(8px)}}
+  .opening .plate{animation:separate 260ms cubic-bezier(.22,1,.36,1)}
+  .opening .through,.opening .parts{animation:reveal 260ms cubic-bezier(.22,1,.36,1)}
   @keyframes separate{from{transform:translateY(var(--shift))}}
   @keyframes reveal{0%,55%{opacity:0}}
 }
@@ -120,25 +125,25 @@ input::-moz-range-thumb{width:14px;height:14px;border:3px solid var(--blue);bord
 #chart text{font-size:12px}
 #chart .selection{fill:var(--blue);font-weight:600}
 .transport{gap:16px}
-#play{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--blue);color:var(--bright);min-width:106px;border-radius:8px;font-size:15px;font-weight:600}
+#play{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--carbon);color:var(--carbon-ink);min-width:106px;border-radius:0;font-size:15px;font-weight:500}
 #clock{min-width:74px}
 #spill{display:flex;align-items:center;justify-content:space-between;gap:0 16px;flex-wrap:wrap;margin-top:8px;font-size:14px}
 #spillSummary{font-weight:550;color:var(--orange);padding-block:8px}
 #jumpSpill{color:var(--blue);font-weight:550;text-decoration:underline;text-underline-offset:4px}
-#editor{width:min(352px,calc(100% - 32px));border:1px solid var(--grid);border-radius:12px;padding:20px;color:var(--ink);background:var(--paper)}
+#editor{width:min(352px,calc(100% - 32px));border:1px solid var(--ink);border-radius:0;padding:20px;color:var(--ink);background:var(--paper)}
 #editor::backdrop{background:var(--shade)}
 #editLabel{font-weight:650;font-size:18px}
 .amountLine,.actions{display:flex;align-items:center;gap:12px}
 .amountLine{margin-block:16px 8px}
-#amount{font:500 20px var(--digits);cursor:text;min-width:0;flex:1;border:1px solid var(--quiet);border-radius:6px;color:inherit;background:inherit;padding:8px 12px;min-height:48px}
-#amount:focus{outline:2px solid var(--blue);outline-offset:1px}
+#amount{font:500 20px var(--digits);cursor:text;min-width:0;flex:1;border:1px solid var(--quiet);border-radius:0;color:inherit;background:inherit;padding:8px 12px;min-height:48px}
+#amount:focus{outline:2px solid var(--ink);outline-offset:1px}
 #amount[aria-invalid=true]{border-color:var(--orange);outline-color:var(--orange)}
 #limits,#issue{font-size:14px;color:var(--quiet)}
 #limits{white-space:pre-line}
 #issue:not(:empty){margin-top:8px;color:var(--orange);font-weight:550}
 .actions{margin-top:20px;justify-content:flex-end}
-.actions button{min-width:72px;border-radius:8px;font-weight:600}
-.actions button[type=submit]{color:var(--bright);background:var(--blue)}
+.actions button{min-width:72px;border-radius:0;font-weight:500}
+.actions button[type=submit]{color:var(--carbon-ink);background:var(--carbon)}
 @media(max-height:340px){
 #editor{max-height:calc(100% - 12px);padding:8px 16px 12px;line-height:1.35}
 .amountLine{margin-block:8px}
@@ -148,7 +153,7 @@ input::-moz-range-thumb{width:14px;height:14px;border:3px solid var(--blue);bord
 nav a:hover,.textbtn:hover,summary:hover{color:var(--blue)}
 .reading:hover{text-decoration-style:solid}
 #answer button:hover time,#prepare:hover{text-decoration-thickness:2px}
-#play:hover,.actions button[type=submit]:hover{background:var(--ink)}
+#play:hover,.actions button[type=submit]:hover{background:var(--blue);color:var(--bright)}
 #cancel:hover{background:var(--sheet)}
 }
 [hidden]{display:none!important}
@@ -168,6 +173,7 @@ summary{padding:20px 0;font-weight:600}
 #flowBar>span{flex:1}
 #flowBar .vectors{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;white-space:nowrap;color:var(--ink);margin-inline:8px}
 #flowBar input{margin:0;accent-color:var(--blue);width:15px;height:15px}
+#flowBar select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--grid);border-radius:0;padding:4px 8px;min-height:36px;cursor:pointer}
 @media(max-width:600px){#diagram+#flowBar{flex-wrap:wrap;row-gap:0}#diagram+#flowBar>span{flex:1 0 100%}#flowBar .vectors{margin:0}}
 #flowBar button{white-space:nowrap;font-size:13px;gap:8px;min-height:44px}
 #flowBar button::before{content:"";width:9px;height:11px;box-sizing:border-box;border-inline:3px solid}
@@ -187,8 +193,8 @@ nav{order:3;width:100%;justify-content:space-between;gap:0}nav a{min-height:48px
 .intro{margin:24px 0 16px}h1{font-size:26px}.intro p{font-size:15px}
 .workbench{grid-template-columns:minmax(0,1fr);grid-template-areas:"rig" "readings" "plot" "inputs"}
 .apparatus{display:contents}
-.drawing{grid-area:rig;background:var(--sheet);border-radius:12px 12px 0 0;padding:12px 16px 0}
-#numbers{grid-area:readings;margin:0;padding:8px 16px 12px;background:var(--sheet);border-radius:0 0 12px 12px}
+.drawing{grid-area:rig;background:var(--sheet);border:1px solid var(--grid);border-bottom:0;border-radius:0;padding:12px 16px 0}
+#numbers{grid-area:readings;margin:0;padding:8px 16px 12px;background:var(--sheet);border:1px solid var(--grid);border-top:0;border-radius:0}
 #controls{width:100%;margin-top:24px;padding-top:20px;border-top:1px solid var(--grid)}
 #params{display:grid;column-gap:24px;grid-template-columns:repeat(2,minmax(0,1fr))}
 }

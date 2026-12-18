@@ -13,13 +13,34 @@ const flow=(()=>{
   vectorLabel.className="vectors";
   vectorLabel.firstChild.onchange=()=>transportField.vectors(vectorLabel.firstChild.checked);
   bar.insertBefore(vectorLabel,button);
-  let root,scene,items=[],rates={},phase={},last,frame,inView=false,paused=reduced.matches;
+  const modeSelect=document.createElement("select");
+  modeSelect.setAttribute("aria-label","열교환기 흐름 방식");
+  modeSelect.innerHTML='<option value="counter">역류</option><option value="parallel">병류</option>';
+  modeSelect.hidden=true;
+  bar.insertBefore(modeSelect,button);
+  // Reactor lab only: lab.js sets api.tube to redraw the tube as plug or laminar flow.
+  const tubeSelect=document.createElement("select");
+  tubeSelect.setAttribute("aria-label","관형 반응기 흐름 모형");
+  tubeSelect.innerHTML='<option value="plug">플러그 흐름</option><option value="laminar">층류 분포</option>';
+  tubeSelect.hidden=true;
+  tubeSelect.onchange=()=>api.tube?.(tubeSelect.value==="laminar");
+  bar.insertBefore(tubeSelect,button);
+  const fmtNum=x=>String(Math.abs(x)<1e-12?0:Number(x.toPrecision(4)));
+  let root,scene,items=[],rates={},phase={},last,frame,inView=false,paused=reduced.matches,lastCounter=null;
+  modeSelect.onchange=()=>{
+    transferField.mode=modeSelect.value;
+    if(lastCounter&&scene==="counter"){
+      lastCounter.host.innerHTML=plate("counter",lastCounter.values,lastCounter.outputs,fmtNum);
+      lesson(lastCounter.host,"counter",lastCounter.values,lastCounter.outputs);
+    }
+  };
   const observer=new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.target===root)inView=entry.isIntersecting;
     schedule();
   });
   function draw(dt){
     transportField.draw(dt);
+    transferField.drawPipe(dt);
     for(const key in rates)phase[key]=(phase[key]||0)+rates[key]*dt;
     for(const {node,key,kind,seed} of items){
       const d=phase[key]||0;
@@ -58,16 +79,22 @@ const flow=(()=>{
   reduced.addEventListener("change",()=>toggle(reduced.matches));
   document.addEventListener("visibilitychange",schedule);
   toggle(paused);
-  function show(host,id,speeds,caption,field){
+  function show(host,id,speeds,caption,field,pipeProfile){
     transportField.bind(host,field);
+    transferField.bindPipe(host,pipeProfile);
     vectorLabel.hidden=!field||host.id!=="diagram"||!host.querySelector("#tracks");
     if(scene!==id || root!==host){
+      if(scene==="counter"&&id!=="counter"){transferField.mode="counter";modeSelect.value="counter"}
       observer.disconnect();
       inView=false;phase={};items=[];root=host;scene=id;
       root.after(bar);
       observer.observe(root);
       button.setAttribute("aria-controls",root.id);
     }
+    modeSelect.hidden=id!=="counter";
+    tubeSelect.hidden=id!=="reactor";
+    if(id==="counter")modeSelect.value=transferField.mode;
+    bar.style.flexWrap=id==="counter"?"wrap":"";
     if(hint.textContent!==caption)hint.textContent=caption;
     const changed=!items.length || !items[0].node.isConnected || !!rates.spill!==!!speeds.spill;
     if(changed){
@@ -83,7 +110,7 @@ const flow=(()=>{
     }
     rates=speeds;
     button.disabled=!items.some(item=>rates[item.key]);
-    if(changed||field)draw(0);
+    if(changed||field||pipeProfile)draw(0);
     schedule();
   }
   // Rounded highlights run inside a translucent fluid core. Keep the two
@@ -99,8 +126,8 @@ const flow=(()=>{
   const drift=(key,i,svg)=>`<g data-stream="${key}" data-kind="drift" data-seed="${i*2.4}">${svg}</g>`;
   // Quantities with different units each have a visual scale. No speed is
   // inferred from a temperature difference when the model has no flow rate.
-  function lesson(host,type,[a,b,c],[u,v,w]){
-    let speeds={},caption="",field;
+  function lesson(host,type,[a,b,c,d],[u,v,w]){
+    let speeds={},caption="",field,pipeProfile;
     switch(type){
       case "separator":
         speeds={feed:b*.8,top:u*.8,bottom:v*.8};caption="유량에 따른 두 출구의 흐름";break;
@@ -115,8 +142,21 @@ const flow=(()=>{
         speeds={gas:3*Math.sqrt(type==="gas"?b:a+273.15)};caption="온도에 따른 입자 운동 예시";break;
       case "piston":
         speeds={inside:31};caption="닫힌계 내부의 입자 운동 예시";break;
-      case "counter":
-        speeds={hot:84,cold:84};caption="고온 →　← 저온 · 색은 두 유체의 온도차";break;
+      case "counter":{
+        lastCounter={host,values:[a,b,c,d],outputs:[u,v,w]};
+        const ex=transferField.exchanger(a,b,c,d??2);
+        if(ex.valid){
+          const scale=Math.min(28,220/Math.max(ex.ch,ex.cc,1));
+          speeds={hot:ex.ch*scale,cold:ex.cc*scale};
+          caption=ex.parallel
+            ? `병류 · 고온 →　저온 → · 저온측 ${+ex.cc.toPrecision(3)} kW/K`
+            : `역류 · 고온 →　← 저온 · 저온측 ${+ex.cc.toPrecision(3)} kW/K`;
+        }else{
+          speeds={hot:0,cold:0};
+          caption=`${ex.parallel?"병류":"역류"} · 성립 불가`;
+        }
+        break;
+      }
       case "drain":
         field=transportField.solve("drain",[u,.6*(b/1000)**2*Math.sqrt(2*9.81*u)]);
         speeds={out:80*(b/40)**2*Math.sqrt(u)};caption=u?"수위 하강률을 적용한 단면 예시 · 60배속":"배수 완료";break;
@@ -130,9 +170,12 @@ const flow=(()=>{
         const transfer=Math.abs(net)<1e-10?0:net*(type==="osmosis"?47:2.3);
         speeds={transfer};caption=transfer?(transfer>0?"오른쪽으로 순이동":"왼쪽으로 순이동"):"평형 · 순이동 없음";break;
       }
-      case "pipe":
-        for(let i=0;i<7;i++)speeds["lane"+i]=(1-((i-3)/3.5)**2)*a*940;
-        caption=`층류 · 중심 유속 ${+(2*a).toPrecision(4)} m/s`;break;
+      case "pipe":{
+        pipeProfile=transferField.solvePipe(a,b);
+        speeds={pipe:a*640};
+        caption=`층류 · 중심 ${+pipeProfile.uMax.toPrecision(4)} · 평균 ${+a.toPrecision(4)} m/s`;
+        break;
+      }
       case "pellet":
         speeds={inward:a?14*w:0};caption=a?"표면에서 입자 안쪽으로 확산":"균일 농도 극한";break;
       case "spring":
@@ -143,7 +186,8 @@ const flow=(()=>{
         speeds={first:type==="line"?u:1.5*a,second:type==="line"?u:1.5*a*b/100};
         caption=type==="line"?"병목이 정하는 처리량":"단계 사이에 남은 물질의 양";break;
     }
-    show(host,type,speeds,caption,field);
+    show(host,type,speeds,caption,field,pipeProfile);
   }
-  return {show,line,drift,lesson};
+  const api={show,line,drift,lesson};
+  return api;
 })();

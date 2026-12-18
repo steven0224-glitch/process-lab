@@ -165,5 +165,41 @@ const transportField=(()=>{
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   }
-  return {solve,bind,markup,draw,download,advance,vectors};
+  // Tracer pulse from solve_tracer.py, theta = t/tau. Past the computed range
+  // the remaining tracer decays at the fitted slowest rate.
+  function pulse(theta){
+    const {out,step,decay}=tracer,last=out.length-1,x=theta/step;
+    if(!(theta>0))return 0;
+    if(x>=last)return 1-(1-out[last])*Math.exp(-decay*(theta-last*step));
+    const i=Math.floor(x);
+    return out[i]+(x-i)*(out[i+1]-out[i]);
+  }
+  const frames=[],dyes=new Map();
+  function frame(i){
+    if(!frames[i])frames[i]=Uint8Array.from(atob(tracer.frames[i]),c=>c.charCodeAt(0));
+    return frames[i];
+  }
+  // Frames hold sqrt(c/cref). Interpolate concentration, not the encoded value.
+  function dye(theta){
+    const key=Math.round(Math.max(0,theta)*200)/200;
+    if(dyes.has(key))return dyes.get(key);
+    const {width,height,frame:gap}=tracer,last=tracer.frames.length-1;
+    const x=Math.min(key/gap,last),i=Math.min(last-1,Math.floor(x)),a=x-i;
+    // Beyond the stored frames the pattern keeps its shape and fades with the tracer left inside.
+    const fade=key>last*gap?(1-pulse(key))/(1-pulse(last*gap)):1;
+    const p=frame(i),q=frame(i+1),canvas=document.createElement("canvas");
+    canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext("2d"),img=ctx.createImageData(width,height);
+    for(let k=0;k<p.length;k++){
+      const c=((1-a)*(p[k]/255)**2+a*(q[k]/255)**2)*fade;
+      // Gamma below 1/2 keeps the late corner tail visible; the dye is qualitative.
+      img.data.set([214,51,108,Math.round(255*Math.min(1,c)**.35)],4*k);
+    }
+    ctx.putImageData(img,0,0);
+    const url=canvas.toDataURL();
+    if(dyes.size>400)dyes.clear();
+    dyes.set(key,url);
+    return url;
+  }
+  return {solve,bind,markup,draw,download,advance,vectors,pulse,dye};
 })();
