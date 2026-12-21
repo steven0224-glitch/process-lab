@@ -62,6 +62,12 @@ const practice={
     basic:["ln(Pˢᵃᵗ/kPa) = 13.8193 − 2696.04/(55 + 224.317)입니다. 양변에 자연지수 함수를 적용합니다.",4.167,"지금 값은 pressure의 자연로그입니다. 지수 함수를 적용해 pressure를 구하세요."],
     extra:[[35,80],2,"saturation vapor pressure를 외부 pressure 80 kPa와 같게 둡니다. t = 2696.04/(13.8193 − ln 80) − 224.317입니다.",35,"현재 liquid temperature와 주어진 pressure에서 끓기 시작하는 boiling point는 다릅니다."]
   },
+  equilibrium:{
+    compare:[["Endothermic +40",500,40,1],["Exothermic −40",500,-40,1]],
+    insight:"같은 500 K에서 endothermic reaction은 K가 11.1로 커져 conversion이 85.7%가 되고, exothermic reaction은 K가 0.090으로 작아져 14.9%에 그칩니다. 400 K에서는 두 reaction의 K가 같습니다.",
+    basic:["K = exp[−(40,000/8.314)(1/450 − 1/400)] = 3.805입니다. P = 1 bar이므로 ε = √(3.805/(3.805 + 4))를 %로 바꿉니다.",79.19,"K/(1 + K)는 A ⇌ B처럼 몰수가 변하지 않는 reaction의 식입니다. A ⇌ 2B는 전체 몰수가 1 + ε로 늘어납니다."],
+    extra:[[400,40,4],0,"400 K에서 K = 1입니다. ε = √(1/(1 + 4 × 4))를 %로 바꿉니다.",44.72,"1 bar일 때의 conversion입니다. 몰수가 늘어나는 reaction은 pressure가 높을수록 덜 진행합니다."]
+  },
   osmosis:{
     compare:[["ΔP 1 bar",50,300,1],["Equilibrium",50,300,1.2471]],
     insight:"50 mmol/L는 50 mol/m³입니다. pressure 차이를 osmotic pressure 차 1.2471 bar에 맞추면 두 효과가 서로 상쇄됩니다. pressure 차이를 더 높여 이동 방향을 확인하세요.",
@@ -85,6 +91,12 @@ const practice={
     insight:"감압하면 76 kPa에서 첫 기포가 생기고 62.5 kPa에서 마지막 액적이 사라집니다. V/F는 feed 중 기화한 vapor fraction이고, vapor 속 A의 mole fraction은 y입니다.",
     basic:["liquid phase x = (64 − 40)/60 = 0.40, vapor phase y = 100 × 0.40/64 = 0.625입니다. (0.60 − x)/(y − x)를 %로 바꿉니다.",62.5,"계산한 값은 vapor phase 속 A의 mole fraction입니다. V/F는 두 phase의 composition으로 lever rule을 써서 구합니다."],
     extra:[[80,50],1,"dew point에서 feed composition이 vapor phase composition과 같습니다. P = 1/(0.50/100 + 0.50/40)입니다.",70,"saturation vapor pressure를 mole fraction으로 가중해 더한 값은 bubble point pressure입니다."]
+  },
+  azeotrope:{
+    compare:[["Ideal A₁₂ = 0",40,0,60],["Margules A₁₂ = 1.5",40,1.5,60]],
+    insight:"x₁ = 0.40에서 ideal solution의 bubble point pressure는 76 kPa이지만 A₁₂ = 1.5이면 114 kPa로 높아집니다. 두 순성분의 saturation pressure보다 높은 pressure가 maximum-pressure azeotrope의 신호입니다.",
+    basic:["γ₁ = e^(1.5 × 0.49) = 2.085, γ₂ = e^(1.5 × 0.09) = 1.145입니다. P = 0.30 × 2.085 × 100 + 0.70 × 1.145 × 60을 계산합니다.",72,"72 kPa는 activity coefficient를 1로 둔 Raoult's law 값입니다."],
+    extra:[[67,1.5,60],1,"γ₁ = e^(1.5 × 0.33²), γ₂ = e^(1.5 × 0.67²)입니다. y₁ = 0.67γ₁ × 100/P를 %로 바꿉니다.",77.19,"Raoult's law로 계산한 값입니다. azeotrope 근처에서는 vapor와 liquid의 composition이 거의 같습니다."]
   },
   friction:{
     compare:[["0.05 m/s",.05,10],["0.10 m/s",.1,10]],
@@ -127,6 +139,12 @@ const practice={
     insight:"입력을 준 뒤 10초까지는 변화가 없습니다. 그때부터 time constant 20초가 지나면 최종 변화량의 약 63.2%에 도달합니다.",
     basic:["실제로 response가 진행된 시간은 50 − 10 = 40초입니다. 진행률은 100 × (1 − exp(−40/20))입니다.",91.79,"dead time 10초까지 변화가 없습니다. 지수 안의 시간에서 먼저 빼세요."],
     extra:[[45,15,25],2,"입력에서 response 시작까지 15초, 시작에서 63.2%까지 25초입니다. 두 시간을 더합니다.",25,"time constant는 response가 시작된 뒤부터 잰 시간입니다."]
+  },
+  stability:{
+    compare:[["Kc 2",2,5,1],["Kc 9",9,5,1]],
+    insight:"τI = 5 min, θ = 1 min이면 Kcu = 7.85입니다. Kc 2는 gain margin 3.9로 response가 가라앉고, Kc 9는 gain margin 0.87로 진동이 점점 커집니다.",
+    basic:["τI = 5 min이면 phase 조건이 ωθ = π/2가 되어 ω = π/2 rad/min입니다. 이때 Kcu = 5ω = 7.854이고, 이를 Kc 2로 나눕니다.",7.854,"7.854는 ultimate gain입니다. gain margin은 Kcu를 현재 Kc로 나눈 값입니다."],
+    extra:[[1,5,0.5],1,"θ = 0.5 min이면 ω = π/(2 × 0.5) rad/min입니다. Kcu = 5ω입니다.",7.854,"θ = 1 min일 때의 값입니다. dead time이 절반이면 crossover frequency는 두 배가 됩니다."]
   },
   fit:{
     compare:[["마지막 8 cm",8,2],["마지막 12 cm",12,2]],

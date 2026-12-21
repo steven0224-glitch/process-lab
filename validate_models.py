@@ -1,4 +1,4 @@
-"""Independent numerical comparisons for the 27 lessons and main experiments.
+"""Independent numerical comparisons for the 30 lessons and main experiments.
 Requires Node, Python, scipy, numpy, FiPy and fluids. No network calls.
 """
 import json
@@ -199,6 +199,26 @@ def independent(key, a, b, c=None, d=None):
     if key == "yield":
         mass = 200*np.cumprod(np.array([a,b,c])/100)
         return mass[-1]/2, mass[-1], -np.diff(np.r_[200,mass]).sum()
+    if key == "equilibrium":
+        K = np.exp(-b*1000/8.314*(1/a-1/400))
+        e = brentq(lambda e: 4*e*e*c/(1-e*e)-K, 0, 1-1e-15)
+        return 100*e, K, 100*2*e/(1+e)
+    if key == "azeotrope":
+        x = np.array([a/100, 1-a/100])
+        gamma = np.exp(b*x[::-1]**2)
+        psat = np.array([100., c])
+        p = brentq(lambda p: (x*gamma*psat/p).sum()-1, 1e-6, 1e4)
+        y = x*gamma*psat/p
+        return p, 100*y[0], (y[0]/x[0])/(y[1]/x[1]) if 0<a<100 else gamma[0]*psat[0]/(gamma[1]*psat[1])
+    if key == "stability":
+        loop = lambda w: (1+1/(1j*w*b))/(5j*w+1)*np.exp(-1j*w*c)
+        ws = np.geomspace(1e-4, 1e3, 20000)
+        phase = np.unwrap(np.angle(loop(ws)))
+        i = int(np.argmax(phase <= -np.pi))
+        # Phase near ws[i-1] without wrapping: add the small angle step from that grid point.
+        w = brentq(lambda w: phase[i-1]+np.angle(loop(w)/loop(ws[i-1]))+np.pi, ws[i-1], ws[i])
+        ku = 1/abs(loop(w))
+        return ku/a, ku, 2*np.pi/w
     if key == "capacity":
         result = linprog([-1],A_ub=np.ones((3,1)),b_ub=[a,b,c])
         assert result.success
@@ -216,7 +236,8 @@ tools = {
     **dict.fromkeys(["residence","delay","maxwell"], "SciPy · Differential equations"),
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
-    "polymer":"NumPy · Functional group balance", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares"
+    "polymer":"NumPy · Functional group balance",
+    "equilibrium":"SciPy · Reaction equilibrium", "azeotrope":"SciPy · Activity coefficient VLE", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares"
 }
 benchmarks = {}
 for key, cases in fixtures["study"]:
@@ -274,7 +295,7 @@ for ex in fixtures["exchangerProfiles"]:
     max_bal_err = max(max_bal_err, abs(qh - ex["q"]), abs(qc - ex["q"]))
     np.testing.assert_allclose([qh, qc], [ex["q"], ex["q"]], rtol=1e-10, atol=1e-10)
 print(f"PASS: transfer profiles (max pipe err={max_pipe_err:.2e} m/s, max exchanger ODE err={max_ex_err:.2e} K, max Q residual={max_bal_err:.2e} kW)")
-print("PASS: 27 x 4 conditions x 3 outputs and three main experiments")
+print(f"PASS: {len(fixtures['study'])} x 4 conditions x 3 outputs and three main experiments")
 
 
 def tracer_check():

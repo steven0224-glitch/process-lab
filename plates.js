@@ -255,6 +255,39 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   case "delay":return label(290,30,"입력부터 지난 시간 "+a+" s")+
     path("M42 95H538",ink,2)+path(`M42 95h${b*4}`,red,6)+path(`M${42+b*4} 95h${c*4}`,blue,6)+
     dot(42+a*4,95,10)+label(122,142,"Dead time "+b+" s",red)+label(438,142,"Time constant "+c+" s",blue)+label(290,183,a<=b?"Response 대기":"진행률 "+pct(u));
+  case "equilibrium":{
+    // K and α span orders of magnitude: start-anchored so the words stay put and only digits grow rightward.
+    // Pure A charged; n_A = 1 − ε, n_B = 2ε. Dots and bars share the model values.
+    const e=u/100,yb=w/100;
+    return note(150,24,slot("T "+a+" K",3)+" · "+slot("P "+c+" bar",2))+
+      tank(150,.82,dots(98,72,10*(1-e),blue,7)+dots(98,108,20*e,red,7))+
+      signed(430,40,"ΔH° "+b+" kJ/mol",ink,3)+`<text x="370" y="70" fill="${blue}">${slot("K "+fmt(v),5)}</text>`+
+      note(430,100,slot("A mole fraction "+pct(100*(1-yb)),5),blue)+rect(310,110,Math.max(2,240*(1-yb)),14,blue,blue,2)+
+      note(430,150,slot("B mole fraction "+pct(w),5),red)+rect(310,160,Math.max(2,240*yb),14,red,red,2)+
+      note(150,190,slot("Conversion "+pct(u),5),blue);
+  }
+  case "control":{
+    // Setpoint step on a FOPTD loop: 5y′ = −y + u(t − θ), u = Kc(e + ∫e/τI). Euler, 0.02 min.
+    const dt=.02,lag=Math.round(c/dt),hist=new Array(lag+1).fill(0);let y=0,I=0,pts=[];
+    for(let k=0;k<=2000;k++){
+      if(k%25===0)pts.push([60+12*k*dt,Math.min(166,Math.max(40,150-50*y))]);
+      const e=1-y;I+=e*dt;hist.push(a*(e+I/b));y+=dt*(-y+hist.shift())/5;
+    }
+    return note(290,24,"Setpoint 1 · 0–40 min response")+path("M60 40V150H540")+
+      path("M60 100H540",ink,1,"none",'stroke-dasharray="6 5"')+note(44,106,"1")+note(44,156,"0")+
+      path("M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L"),u<1?red:blue,3)+
+      note(170,188,slot("Gain margin "+fmt(u),5),u<1?red:blue)+note(430,188,slot("Pu "+fmt(w)+" min",5));
+  }
+  case "vle":{
+    // P–x–y at fixed temperature: bubble curve (x, P) and dew curve (y, P), tie line at the slider x.
+    const curve=[...Array(41)].map((_,i)=>{const x=i/40,g1=Math.exp(b*(1-x)**2),g2=Math.exp(b*x*x),p=100*x*g1+c*(1-x)*g2;return [x,100*x*g1/p,p]});
+    const ps=curve.map(q=>q[2]),lo=.9*Math.min(...ps),hi=1.05*Math.max(...ps),X=s=>70+460*s,Y=p=>160-112*(p-lo)/(hi-lo);
+    const line=(k,color)=>path("M"+curve.map(q=>X(q[k]).toFixed(1)+" "+Y(q[2]).toFixed(1)).join("L"),color,3);
+    return path("M70 48V160H530")+line(0,blue)+line(1,red)+
+      path(`M${X(a/100)} ${Y(u)}H${X(v/100)}`,ink,1.5,"none",'stroke-dasharray="5 4"')+dot(X(a/100),Y(u),6,blue)+dot(X(v/100),Y(u),6,red)+
+      title("Bubble curve","Dew curve")+note(530,184,"x₁, y₁")+
+      note(170,188,slot("P "+fmt(u)+" kPa",5))+`<text x="320" y="188" fill="${ink}">${slot("α₁₂ "+fmt(w),5)}</text>`;
+  }
   case "fit":return path("M106 24v128h365")+path(`M106 152l355 -${8*b*4}`,red,3)+path(`M106 152l355 -${8*u*4}`,blue,3,"none",'stroke-dasharray="7 4"')+
     many(4,i=>dot(106+355*(i+1)/4,152-8*[2,4,6,a][i],6,ink)+note(106+355*(i+1)/4,184,(i+1)+" V"))+label(75,35,"cm")+label(192,35,"최적",blue)+label(310,35,"내 직선",red);
   case "spring":{

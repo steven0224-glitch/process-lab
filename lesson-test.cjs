@@ -8,7 +8,8 @@ const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchang
   drain:(Math.SQRT2-.6*.03**2*Math.sqrt(19.62)*150)**2,heat:.4,pump:1.5,
   vapor:64.5242,osmosis:1.49652,rate:.48,enzyme:6,flash:800/9,friction:480,volume:32,
   diffusion:-5,catalyst:80.597208,polymer:1.99/.109,residence:86.4664717,delay:86.4664717,
-  fit:2.4,maxwell:150*Math.exp(-3),potential:.41131,charge:772000/96485,yield:64.8,capacity:50};
+  fit:2.4,maxwell:150*Math.exp(-3),potential:.41131,charge:772000/96485,yield:64.8,capacity:50,
+  equilibrium:69.82388248163997,azeotrope:110.63500471790604,stability:5*Math.PI/4};
 assert.equal(list.length,Object.keys(checks).length);
 assert.equal(list.length,Object.keys(byId).length);
 let visited=0;
@@ -63,6 +64,17 @@ near(byId.maxwell.calc(20,10,200)[2],100/Math.E);
 near(byId.potential.calc(0,2,298)[0],.5);
 near(byId.delay.calc(10,10,5)[0],0);
 near(byId.capacity.calc(90,90,105)[0],90);
+for(let h=-80;h<=80;h+=5){
+  near(byId.equilibrium.calc(400,h,1)[1],1);
+  for(const t of [300,500,700]){const [x,K,y]=byId.equilibrium.calc(t,h,2),e=x/100;near(4*e*e*2/(1-e*e),K);near(y,200*e/(1+e))}
+}
+for(let th=.5;th<=4;th+=.5){
+  const [,ku,pu]=byId.stability.calc(1,5,th);near(ku,5*Math.PI/(2*th));near(pu,4*th);
+}
+for(let x=0;x<=100;x+=5){
+  const [p,y]=byId.azeotrope.calc(x,0,60);near(p,100*x/100+60*(1-x/100));near(y,100*x/p);
+}
+near(byId.azeotrope.calc(100*(1+Math.log(100/60)/1.5)/2,1.5,60)[2],1);
 console.log("PASS",list.length,"exercises,",visited,"slider samples, all input corners, balances, inverses and physical limits");
 
 const practice=require("./practice.js");
@@ -70,7 +82,8 @@ const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchange
   drain:295.625396673,heat:3,pump:.5,vapor:61.36297,osmosis:.50232,rate:.8,enzyme:9,flash:400/7,
   friction:.02,volume:20*Math.log(4),diffusion:20,catalyst:1.5*(4/Math.tanh(4)-1),polymer:50,
   residence:Math.exp(-1)/4,delay:40,fit:19.5,maxwell:25,potential:1000*2*Math.log(10)*8.314*300/96485,
-  charge:600,yield:92,capacity:80};
+  charge:600,yield:92,capacity:80,
+  equilibrium:100/Math.sqrt(17),azeotrope:67.01825197865381,stability:5*Math.PI};
 for(const {id,fields,calc} of list){
   const {basic,extra,compare}=practice[id];
   assert.notDeepEqual(compare[0].slice(1),compare[1].slice(1));
@@ -86,7 +99,7 @@ for(const {id,fields,calc} of list){
 }
 near(byId.osmosis.calc(...practice.osmosis.compare[1].slice(1))[2],0);
 near(byId.drain.calc(...practice.drain.compare[1].slice(1))[0],0);
-console.log("PASS 54 questions, incorrect-answer cases and 54 comparison presets");
+console.log("PASS",2*list.length,"questions, incorrect-answer cases and",2*list.length,"comparison presets");
 
 const transfer=require("./transfer.js");
 for(const u of [.01,.05,.1,.15,.2]){

@@ -25,6 +25,9 @@ const study = (()=>{
     maxwell:"Rosen, Fundamental Principles of Polymeric Materials 2판 18.2A절 · 전단식을 일축 변형으로 바꾼 예",
     nernst:'<a href="https://openstax.org/books/chemistry-2e/pages/17-4-potential-free-energy-and-equilibrium" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 17.4절</a>',
     faraday:'<a href="https://openstax.org/books/chemistry-2e/pages/17-7-electrolysis" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 17.7절</a>',
+    atkins6:"Atkins & de Paula, Physical Chemistry 9판 6장 chemical equilibrium",
+    smith12:"Smith 외, Introduction to Chemical Engineering Thermodynamics · 공정열역학 강의자료 12.1·12.2절(VLE 자료와 Margules 모형)",
+    seborg11:"Seborg 외, Process Dynamics and Control 4판 11장 · direct substitution",
     capacity:"설계 응용 · 단계별 steady state balance에서 유도한 throughput 상한"
   };
   const byId=id=>document.getElementById(id),drafts=new Map();
