@@ -358,35 +358,9 @@ const landingPage = (() => {
     }
   }
 
-  // Word-by-word tagline reveal: light once and stay lit.
-  let tagRaf = null, tagDone = false;
-  const tagWords = Array.from(host.querySelectorAll(".ld-word"));
-  const tagBand = host.querySelector(".ld-tagline-band");
-
-  function updateTagline() {
-    tagRaf = null;
-    if (host.hidden || tagDone || !tagBand || !tagWords.length) return;
-    if (reduced.matches) {
-      tagWords.forEach(w => w.classList.add("lit"));
-      tagDone = true;
-      return;
-    }
-    const r = tagBand.getBoundingClientRect();
-    const vh = window.innerHeight || 800;
-    const progress = Math.min(1, Math.max(0, (vh * 0.84 - r.top) / (vh * 0.42 + r.height * 0.45)));
-    const count = Math.round(progress * tagWords.length);
-    for (let i = 0; i < count; i++) tagWords[i].classList.add("lit");
-    if (count >= tagWords.length) tagDone = true;
-  }
-
-  function onScroll() {
-    if (!host.hidden && !tagRaf) tagRaf = requestAnimationFrame(updateTagline);
-  }
-
   function mount() {
     if (mounted) {
       schedule();
-      updateTagline();
       return;
     }
     mounted = true;
@@ -448,7 +422,6 @@ const landingPage = (() => {
       reveals.filter(el => !el.classList.contains("shown")).forEach(el => revealObserver.observe(el));
     }
 
-    window.addEventListener("scroll", onScroll, { passive: true });
     host.querySelectorAll(".ld-years a[data-lesson]").forEach(a => {
       a.addEventListener("click", e => {
         e.preventDefault();
@@ -456,11 +429,7 @@ const landingPage = (() => {
       });
     });
     document.addEventListener("visibilitychange", schedule);
-    reduced.addEventListener("change", () => {
-      schedule();
-      updateTagline();
-    });
-    updateTagline();
+    reduced.addEventListener("change", schedule);
     schedule();
   }
 

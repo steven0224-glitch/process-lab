@@ -205,20 +205,6 @@
 #landing .ld-cell-link{text-decoration:underline}
 .ld-link,.ld-cell-link{gap:4px}
 
-/* Statement with word-by-word lighting */
-.ld-tagline-band{padding:40px 0}
-.ld-tagline{
-  background:var(--sheet);
-  border:1px solid var(--grid);
-  padding:56px 48px;
-  font-size:clamp(28px,4.2vw,44px);
-  line-height:1.25;
-  font-weight:400;
-  letter-spacing:-.03em;
-  color:var(--ink);
-}
-.ld-word{display:inline-block;opacity:.26;transition:opacity 500ms var(--ease)}
-.ld-word.lit{opacity:1}
 
 /* Study sequence */
 .ld-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;list-style:none;padding:0}
@@ -263,19 +249,6 @@
 .ld-faq dt{font-size:16px;font-weight:600;color:var(--ink);margin:0}
 .ld-faq dd{font:400 15px/1.65 var(--sans);letter-spacing:0;color:var(--quiet)}
 
-/* Closing band */
-.ld-close{
-  margin:48px 0 64px;
-  padding:40px;
-  background:var(--sheet);
-  border:1px solid var(--grid);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:24px;
-}
-.ld-close h2{font-size:30px;line-height:1.25;font-weight:400;letter-spacing:-.03em}
 
 .ld-footer{color:var(--quiet);border-top:1px solid var(--grid);padding:24px 0 32px;font-size:14px;line-height:1.5}
 .ld-footer-inner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px}
@@ -292,7 +265,6 @@
   .ld-cell-art svg{transition:transform var(--duration-medium) var(--ease)}
 }
 @media(prefers-reduced-motion:reduce){
-  .ld-word{opacity:1;transition:none}
   .ld-reveal{opacity:1;transform:none}
 }
 @media(hover:hover){
@@ -317,11 +289,9 @@
   .ld-hero{padding-top:32px}
   .ld-plate{padding:16px 16px 20px}
   .ld-band{padding:48px 0}
-  .ld-band h2,.ld-close h2{font-size:26px}
-  .ld-tagline{padding:36px 24px}
+  .ld-band h2{font-size:26px}
   .ld-steps{grid-template-columns:1fr;gap:24px}
   .ld-verify{padding:24px 20px}
-  .ld-close{padding:28px 20px}
   .ld-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ld-facts>div{padding:12px 8px 12px 0;border-right:0;border-bottom:1px solid var(--grid)}
   .ld-facts>div:nth-last-child(-n+2){border-bottom:0}
@@ -335,6 +305,6 @@
 }
 
 /* Soft corners on the framed surfaces; inner art follows outer − padding. */
-.ld-plate,.ld-inspector,.ld-cell,.ld-tagline,.ld-years a,.ld-verify,.ld-close{border-radius:var(--r-card)}
+.ld-plate,.ld-inspector,.ld-cell,.ld-years a,.ld-verify{border-radius:var(--r-card)}
 .ld-frame,.ld-notice{border-radius:var(--r)}
 .ld-cell-art{border-radius:6px}
