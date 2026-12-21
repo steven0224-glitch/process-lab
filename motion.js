@@ -41,3 +41,37 @@ const motion=(()=>{
   document.addEventListener("visibilitychange",()=>{if(document.hidden)settle()});
   return {move,settle};
 })();
+
+// Interface motion from transitions.dev, adapted to the catalogue look (DESIGN.md Motion).
+const ui=(()=>{
+  // Restart a one-shot CSS animation: remove the class, force a reflow, add it back.
+  const replay=(el,name)=>{
+    if(!el)return;
+    el.classList.remove(name);void el.offsetWidth;el.classList.add(name);
+    el.addEventListener("animationend",()=>el.classList.remove(name),{once:true});
+  };
+  // Tabs sliding, drawn as one underline that travels to the current tab. The first
+  // placement and every resize write the position without a transition.
+  let watching=false;
+  const slide=(box,current,animate=true)=>{
+    if(!box)return;
+    // Bound on first use, so motion.js still loads where there is no window (lab/test.cjs).
+    if(!watching){watching=true;addEventListener("resize",resettle)}
+    let bar=box.querySelector(":scope>.slidebar");
+    if(!bar){
+      bar=document.createElement("span");bar.className="slidebar";bar.setAttribute("aria-hidden","true");
+      box.append(bar);box.classList.add("sliding");
+    }
+    if(!current||!current.offsetWidth){bar.style.opacity="0";return}
+    const jump=!animate||bar.style.opacity!=="1";
+    if(jump)bar.style.transition="none";
+    bar.style.opacity="1";
+    bar.style.transform=`translate(${current.offsetLeft}px,${current.offsetTop+current.offsetHeight-2}px) scaleX(${current.offsetWidth})`;
+    if(jump){void bar.offsetWidth;bar.style.transition=""}
+  };
+  const resettle=()=>document.querySelectorAll(".sliding").forEach(box=>
+    slide(box,box.querySelector(":scope>[aria-current],:scope>[aria-pressed=true]"),false));
+  // Learn-more chevron: the arms spread into an arrow when the link is hovered.
+  const chevron='<span class="t-learn-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><path class="t-learn-arm t-learn-arm-top" d="M6 4L10 8"/><path class="t-learn-arm t-learn-arm-bot" d="M10 8L6 12"/></svg></span>';
+  return {replay,slide,resettle,chevron};
+})();

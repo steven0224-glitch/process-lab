@@ -203,6 +203,7 @@
   text-underline-offset:4px;
 }
 #landing .ld-cell-link{text-decoration:underline}
+.ld-link,.ld-cell-link{gap:4px}
 
 /* Statement with word-by-word lighting */
 .ld-tagline-band{padding:40px 0}
@@ -241,7 +242,7 @@
 .ld-year-tag{font-size:24px;font-weight:600;letter-spacing:-.02em}
 .ld-year-count{font:13px var(--digits);color:var(--quiet)}
 .ld-year-focus{font-size:15px;color:var(--quiet);margin-top:8px}
-.ld-year-go{margin-top:auto;padding-top:16px;font-size:15px;font-weight:500;color:var(--blue);text-decoration:underline;text-underline-offset:4px}
+.ld-year-go{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:16px;font-size:15px;font-weight:500;color:var(--blue);text-decoration:underline;text-underline-offset:4px}
 
 /* Verification record */
 .ld-verify{
@@ -288,6 +289,7 @@
   .ld-cta,.ld-ghost{transition:background-color 240ms var(--ease),border-color 240ms var(--ease),color 240ms var(--ease),transform 160ms var(--ease)}
   .ld-cta:active,.ld-ghost:active{transform:translateY(1px)}
   .ld-link,.ld-cell-link,.ld-years a{transition:color 220ms var(--ease),background-color 220ms var(--ease),border-color 220ms var(--ease)}
+  .ld-cell-art svg{transition:transform var(--duration-medium) var(--ease)}
 }
 @media(prefers-reduced-motion:reduce){
   .ld-word{opacity:1;transition:none}
@@ -299,6 +301,9 @@
   .ld-link:hover{text-decoration:underline}
   .ld-years a:hover{border-color:var(--ink)}
   .ld-years a:hover .ld-year-tag{color:var(--blue)}
+  .ld-years a:hover{background:var(--sheet)}
+  /* Hovering a catalogue link leans its drawing in a little; the cell itself stays put. */
+  .ld-cell:has(.ld-cell-link:hover) .ld-cell-art svg{transform:scale(1.03)}
 }
 
 /* Responsive */

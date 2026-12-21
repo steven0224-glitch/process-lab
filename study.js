@@ -251,8 +251,8 @@ const study = (()=>{
           <section><h2>적용 조건과 한계</h2><p>${l.limit}</p></section></div>
           <p class="book">참고　${books[l.book]}</p>
           <p class="book">숫자는 연습용이며 그림은 원리를 보여 주는 모식도입니다.</p>
-          <div class="more"><a href="#${l.lab}">${{tank:"Level control",reactor:"Reactor",membrane:"Membrane filtration"}[l.lab]} 실험 열기</a>
-          ${next?link(next,"다음 실습　"+next.title):link(lessons[0],"첫 실습으로 돌아가기")}</div>
+          <div class="more"><a class="t-learn" href="#${l.lab}">${{tank:"Level control",reactor:"Reactor",membrane:"Membrane filtration"}[l.lab]} 실험 열기${ui.chevron}</a>
+          ${(next?link(next,"다음 실습　"+next.title+ui.chevron):link(lessons[0],"첫 실습으로 돌아가기"+ui.chevron)).replace("<a ",'<a class="t-learn" ')}</div>
         </div>
       </div>`;
     const presets=document.querySelectorAll(".presets button"),tabs=document.querySelectorAll(".modes button");
@@ -269,12 +269,15 @@ const study = (()=>{
         count+=solved;
         status.forEach((v,j)=>{if(v==="retry")wrong.push([item,j])});
         const mark=status.includes("retry")?"복습":solved===2?"완료":solved?"1/2":"";
-        const badge=document.querySelectorAll(".topics i")[i];
-        badge.textContent=mark;
+        const badge=document.querySelectorAll(".topics i")[i],was=badge.dataset.mark;
+        badge.textContent=mark;badge.dataset.mark=mark;
+        if(was!==undefined&&was!==mark&&mark)ui.replay(badge,"pop");
         badge.classList.toggle("retry",mark==="복습");
         byId("topic").options[i].textContent=(i+1)+". "+item.title+(mark?" · "+mark:"");
       });
-      byId("progress").textContent=count+" / "+group.length*2;
+      const counter=byId("progress"),before=parseInt(counter.textContent);
+      counter.textContent=count+" / "+group.length*2;
+      if(count>before)ui.replay(counter,"pop");
       byId("meter").value=count;
       review.hidden=!wrong.length;
       review.textContent="다시 풀기 ("+wrong.length+")";
@@ -290,9 +293,11 @@ const study = (()=>{
         tab.setAttribute("aria-pressed",String(state.mode===j));
         tab.innerHTML=modes[j]+(stage(l,j)==="right"?'<svg class="tick" viewBox="0 0 12 12" role="img" aria-label="완료"><path d="M2 6.5l3 3 5-6.5"/></svg>':"");
       });
+      requestAnimationFrame(()=>ui.slide(document.querySelector(".modes"),tabs[state.mode]));
     }
     function feedback(){
       verdict.textContent=attempt.message||"";
+      if(attempt.success)verdict.insertAdjacentHTML("afterbegin",'<span class="t-success-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>');
       verdict.dataset.status=attempt.status||"";
       byId("afterCheck").hidden=!attempt.tried;
       answer.setAttribute("aria-invalid",String(!!attempt.message && !attempt.success));
@@ -355,6 +360,9 @@ const study = (()=>{
         progress();
       }
       feedback();
+      ui.replay(verdict,"swap-in");
+      if(attempt.success)verdict.querySelector(".t-success-check").dataset.state="in";
+      else ui.replay(answer,"is-shaking");
     };
     byId("sweep").onclick=e=>{
       if(!axis)return;

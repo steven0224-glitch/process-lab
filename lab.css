@@ -10,6 +10,12 @@
   /* Radii: controls, cards, dialogs. Inner radius = outer − padding. */
   --r:8px; --r-card:12px; --r-dialog:14px;
   --ease:cubic-bezier(.22,1,.36,1);
+  /* Motion tokens from transitions.dev, on the one catalogue curve above (DESIGN.md Motion). */
+  --duration-stagger:40ms; --duration-micro:80ms; --duration-quick:150ms; --duration-fast:250ms;
+  --duration-medium:350ms; --duration-slow:400ms; --duration-very-slow:500ms;
+  --ease-bounce:cubic-bezier(.34,1.36,.64,1);
+  --distance-micro:4px; --distance-small:6px; --distance-base:8px; --distance-medium:12px;
+  --blur-small:2px; --blur-medium:3px; --blur-large:8px;
   font:16px/1.5 var(--sans);color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;
   caret-color:var(--ink);
 }
@@ -224,3 +230,69 @@ nav a,#save{scroll-margin-top:100px}
 button:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 #theory a{display:inline-block}
 @media(max-width:400px){.navlong{display:none}}
+
+/* Interface motion, adapted from transitions.dev to the flat catalogue (DESIGN.md Motion).
+   Movement runs only under prefers-reduced-motion:no-preference; otherwise states change at once. */
+.sliding{position:relative}
+.slidebar{position:absolute;left:0;top:0;width:1px;height:2px;transform-origin:0 0;pointer-events:none}
+nav .slidebar{background:var(--ink)}
+nav.sliding>a[aria-current]{border-color:transparent}
+nav a{position:relative}
+nav a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:currentColor;opacity:.3;transform:scaleX(0)}
+.t-learn-chevron{display:inline-flex;flex:none}
+.t-learn-chevron svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.t-learn-arm{transform-box:view-box;transform-origin:10px 8px;vector-effect:non-scaling-stroke}
+.t-success-check{display:inline-block;vertical-align:-4px;margin-right:8px;color:var(--blue)}
+.t-success-check svg{display:block;overflow:visible;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.t-success-check path{stroke-dasharray:21}
+@media(prefers-reduced-motion:no-preference){
+  .slidebar{transition:transform var(--duration-fast) var(--ease),opacity var(--duration-quick) var(--ease)}
+  nav a::after{transition:transform var(--duration-fast) var(--ease)}
+  .t-learn-chevron,.t-learn-arm{transition:transform var(--duration-medium) var(--ease)}
+  input::-webkit-slider-thumb{transition:transform var(--duration-quick) var(--ease),box-shadow var(--duration-quick) var(--ease)}
+  input::-moz-range-thumb{transition:transform var(--duration-quick) var(--ease),box-shadow var(--duration-quick) var(--ease)}
+  .swap-in{animation:swapIn var(--duration-quick) var(--ease)}
+  .panel-in{animation:panelIn var(--duration-slow) var(--ease)}
+  .pop{animation:pop var(--duration-very-slow) var(--ease-bounce)}
+  .is-shaking{animation:shake 280ms linear}
+  .t-success-check[data-state=in]{animation:checkIn var(--duration-very-slow) var(--ease) both}
+  .t-success-check[data-state=in] path{animation:checkDraw var(--duration-very-slow) var(--ease) var(--duration-micro) both}
+  #play svg{animation:iconIn var(--duration-fast) var(--ease)}
+  /* Modal: scale up from .96 on open. Closing is immediate, so focus returns to a page with no dialog left on it. */
+  #editor[open]{transition:opacity var(--duration-fast) var(--ease),transform var(--duration-fast) var(--ease)}
+  @starting-style{#editor[open]{opacity:0;transform:scale(.96)}}
+  #editor[open]::backdrop{transition:background-color var(--duration-fast) var(--ease)}
+  @starting-style{#editor[open]::backdrop{background-color:transparent}}
+  @keyframes swapIn{from{opacity:0;transform:translateY(var(--distance-micro));filter:blur(var(--blur-small))}}
+  @keyframes panelIn{from{opacity:0;transform:translateY(var(--distance-base));filter:blur(var(--blur-small))}}
+  @keyframes textRise{from{opacity:0;transform:translateY(var(--distance-medium));filter:blur(var(--blur-medium))}}
+  @keyframes pop{from{opacity:0;transform:scale(.6);filter:blur(var(--blur-small))}}
+  @keyframes iconIn{from{opacity:0;transform:scale(.25);filter:blur(var(--blur-small))}}
+  @keyframes checkIn{from{opacity:0;transform:rotate(80deg);translate:0 var(--distance-base);filter:blur(var(--blur-large))}}
+  @keyframes checkDraw{from{stroke-dashoffset:21}to{stroke-dashoffset:0}}
+  @keyframes shake{
+    0%{transform:translateX(0);animation-timing-function:var(--ease)}
+    28.57%{transform:translateX(var(--distance-small));animation-timing-function:var(--ease)}
+    57.14%{transform:translateX(calc(var(--distance-small)*-1));animation-timing-function:var(--ease)}
+    78.57%{transform:translateX(var(--distance-micro));animation-timing-function:var(--ease)}
+    100%{transform:translateX(0)}
+  }
+}
+/* Accordion: the open panel grows to its own height and cross-blurs in, where the browser can size to auto. */
+@supports (interpolate-size:allow-keywords){
+  @media(prefers-reduced-motion:no-preference){
+    details{interpolate-size:allow-keywords}
+    details::details-content{block-size:0;overflow:clip;opacity:0;filter:blur(var(--blur-small));transition:block-size var(--duration-fast) var(--ease),opacity var(--duration-fast) var(--ease),filter var(--duration-fast) var(--ease),content-visibility var(--duration-fast) allow-discrete}
+    details[open]::details-content{block-size:auto;opacity:1;filter:none}
+  }
+}
+@media(hover:hover){
+  nav a:not([aria-current]):hover::after{transform:scaleX(1)}
+  .t-learn:hover .t-learn-chevron{transform:translateX(2px)}
+  .t-learn:hover .t-learn-arm-top{transform:rotate(8deg)}
+  .t-learn:hover .t-learn-arm-bot{transform:rotate(-8deg)}
+  input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 6px var(--glass)}
+  input[type=range]:hover::-moz-range-thumb{box-shadow:0 0 0 6px var(--glass)}
+}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15);box-shadow:0 0 0 6px var(--glass)}
+input[type=range]:active::-moz-range-thumb{transform:scale(1.15);box-shadow:0 0 0 6px var(--glass)}

@@ -14,7 +14,25 @@
 .topics a{display:flex;gap:8px;align-items:baseline;padding:12px 0;font-size:15px;color:var(--quiet);border-bottom:1px solid var(--grid)}
 .topics span{font:13px var(--digits)}
 .topics a[aria-current]{color:var(--blue);font-weight:600}
-@media(hover:hover){.topics a:hover{color:var(--blue)}.years a:not([aria-current]):hover,.presets button:hover{border-color:var(--ink)}}
+/* Row hover is the sheet with blue text; side shadows widen the sheet without moving the row. */
+.topics a{box-shadow:-8px 0 transparent,8px 0 transparent}
+@media(hover:hover){
+  .topics a:hover{color:var(--blue);background:var(--sheet);box-shadow:-8px 0 var(--sheet),8px 0 var(--sheet)}
+  .years a:not([aria-current]):hover,.presets button:hover{border-color:var(--ink)}
+  .years a:not([aria-current]):hover,.presets button:not([aria-pressed=true]):hover{background:var(--sheet)}
+  .insight tr:has(td):hover>*{background:var(--sheet)}
+  .modes button:not([aria-pressed=true]):hover{color:var(--blue)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .topics a{transition:color 220ms var(--ease),background-color 220ms var(--ease),box-shadow 220ms var(--ease)}
+  .insight th,.insight td{transition:background-color 220ms var(--ease)}
+  /* A new lesson: its heading lines rise in turn, the figure panel cross-blurs in. */
+  .problem>*{animation:textRise var(--duration-very-slow) var(--ease) backwards}
+  .problem>:nth-child(2){animation-delay:var(--duration-stagger)}
+  .problem>:nth-child(3){animation-delay:calc(var(--duration-stagger)*2)}
+  .visual{animation:panelIn var(--duration-slow) var(--ease) backwards}
+  #afterCheck:not([hidden]){animation:swapIn var(--duration-fast) var(--ease)}
+}
 #topic{display:none}
 
 .lesson{min-width:0;display:grid;grid-template-columns:minmax(0,1.78fr) minmax(292px,1fr);gap:24px 32px;align-items:start;grid-template-areas:"q q" "pic knobs" "chart quiz" "reason reason"}
@@ -60,7 +78,7 @@
 }
 .reasoning .book+.book{margin-top:4px}
 .more{justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px}
-.more a{display:grid;align-items:center;min-height:44px}
+.more a{display:inline-flex;align-items:center;gap:4px;min-height:44px}
 /* Lesson navigation and the paired experiments share the instrument palette. */
 .topics a{line-height:1.45;align-items:center}
 .topics i{margin-left:auto;color:var(--blue);font:600 12px var(--sans);white-space:nowrap}
@@ -89,6 +107,8 @@
 .modes{gap:4px}
 .modes button{padding:0 8px;font-size:14px;font-weight:600;color:var(--quiet);border-bottom:2px solid transparent}
 .modes button[aria-pressed=true]{color:var(--blue);border-color:currentColor}
+.modes .slidebar{background:var(--blue)}
+.modes.sliding>button[aria-pressed=true]{border-color:transparent}
 .modes .tick{width:12px;height:12px;margin-left:4px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:1.8}
 .quiz .heading{min-height:44px}
 .quiz #question{margin-top:12px;line-height:1.7}

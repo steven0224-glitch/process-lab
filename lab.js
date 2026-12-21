@@ -339,6 +339,10 @@ function updateField(i) {
   field.setAttribute("aria-valuetext",value);
   fill(field);
 }
+// Landing "open" links carry the learn-more chevron; added here so the static page stays text only.
+document.querySelectorAll("#landing .t-learn").forEach(a=>(a.querySelector(".ld-year-go")||a).insertAdjacentHTML("beforeend",ui.chevron));
+// The lab tabs share one underline that slides to the current experiment.
+const navBar=()=>requestAnimationFrame(()=>ui.slide(document.querySelector("nav"),document.querySelector("nav a[aria-current]")));
 function select(reset=false) {
   const hash=location.hash.slice(1);
   // No hash (a fresh open) or #home shows the landing page.
@@ -356,6 +360,7 @@ function select(reset=false) {
     if($("editor").open)$("editor").close();
     document.querySelectorAll("nav a").forEach(a=>a.removeAttribute("aria-current"));
     $("learn").setAttribute("aria-current","page");
+    navBar();
     study.open(hash.slice(6)||$("learn").dataset.lesson);
     return;
   }
@@ -365,6 +370,7 @@ function select(reset=false) {
     if($("editor").open)$("editor").close();
     document.querySelectorAll("nav a").forEach(a=>a.removeAttribute("aria-current"));
     $("home").setAttribute("aria-current","page");
+    navBar();
     document.title="Process Lab | 화학공학 실험실";
     // The first visit still prepares the tank lab behind the landing page.
     if(key)return;
@@ -377,6 +383,7 @@ function select(reset=false) {
     drafts.set(key,{values:p,notes:$("notes").open,reference});
     window.scrollTo(0,0);
   }
+  const switching=key&&key!==next;
   key=next; ex=experiments[key];
   const draft=reset?null:drafts.get(key);
   reference=draft?.reference;
@@ -386,7 +393,10 @@ function select(reset=false) {
       else a.removeAttribute("aria-current");
     });
     document.title=ex.title+" | Process Lab";
+    navBar();
   }
+  // Moving between experiments: the heading swaps in and the apparatus cross-blurs.
+  if(switching&&!landing){ui.replay(document.querySelector(".intro"),"swap-in");ui.replay(document.querySelector(".apparatus"),"panel-in")}
   $("title").textContent=ex.title;
   $("subtitle").textContent=ex.intro;
   $("graphTitle").textContent=ex.plot;
