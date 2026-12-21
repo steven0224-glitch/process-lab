@@ -86,6 +86,12 @@ const practice={
     basic:["apparent Kₘ은 2 × (1 + 1) = 4 mM입니다. v = 12 × 4/(4 + 4)입니다.",8,"uninhibited일 때의 rate입니다. 분모에서 apparent Kₘ을 쓰세요."],
     extra:[[6,3,2],2,"apparent Kₘ = 3 × (1 + 2)입니다. substrate concentration은 이 식에 들어가지 않습니다.",6,"저해 비율을 그대로 곱하지 말고 1을 더한 뒤 곱하세요."]
   },
+  damping:{
+    compare:[["ζ 0.3",0.3,1,4],["ζ 1.2",1.2,1,4]],
+    insight:"ζ 0.3은 4 min에 최종값의 129%까지 올라가 overshoot가 37%입니다. ζ 1.2는 지나치지 않지만 4 min에도 84%에 머뭅니다. 빠른 상승과 overshoot는 서로 맞바꾸는 관계입니다.",
+    basic:["OS = exp(−π × 0.3/√(1 − 0.3²))를 계산해 %로 바꿉니다.",13.86,"13.86%는 decay ratio, 즉 overshoot의 제곱입니다."],
+    extra:[[0.5,1,4],2,"ω = √(1 − 0.25)/1 rad/min입니다. y = 1 − e^(−0.5 × 4)[cos(4ω) + (0.5/√0.75)sin(4ω)]를 %로 바꿉니다.",98.17,"98.17%는 first-order response 1 − e^(−t/τ)입니다. underdamped response는 최종값을 넘을 수 있습니다."]
+  },
   flash:{
     compare:[["Bubble point",76,60],["Dew point",62.5,60]],
     insight:"감압하면 76 kPa에서 첫 기포가 생기고 62.5 kPa에서 마지막 액적이 사라집니다. V/F는 feed 중 기화한 vapor fraction이고, vapor 속 A의 mole fraction은 y입니다.",
@@ -115,6 +121,12 @@ const practice={
     insight:"concentration을 맞바꾸면 flux의 크기는 같고 부호만 바뀝니다. 오른쪽이 양의 방향입니다. 단위 area당 flux에 area를 곱하면 membrane 전체 이동률입니다.",
     basic:["concentration gradient는 (20 − 10)/0.002 = 5,000 mol/m⁴입니다. −10⁻⁹을 곱하고 mol을 µmol로 바꿉니다.",5,"concentration이 오른쪽에서 더 높습니다. 왼쪽으로 향하는 이동은 음수입니다."],
     extra:[[70,30,4],2,"J = −10⁻⁹ × (30 − 70)/0.004 mol/(m²·s)입니다. µmol로 바꾸고 2 m²를 곱합니다.",10,"flux까지 구했습니다. membrane 전체 이동률에는 area가 필요합니다."]
+  },
+  lumped:{
+    compare:[["h 10 자연대류",10,10,120],["h 150 강제대류",150,10,120]],
+    insight:"같은 120 s 동안 h 10에서는 86 °C에 머물지만 h 150에서는 25 °C 가까이 식습니다. time constant가 h에 반비례하기 때문입니다.",
+    basic:["Lc = 10/6 mm = 1.667 × 10⁻³ m, τ = 7,900 × 477 × 1.667 × 10⁻³/50 = 125.6 s입니다. T = 20 + 80e^(−120/125.6)을 계산합니다.",78.18,"Lc에 radius 5 mm를 넣은 값입니다. sphere의 V/A는 D/6입니다."],
+    extra:[[25,20,300],2,"Lc = 20/6 mm입니다. τ = ρc_pLc/h를 계산합니다.",1507.32,"Lc에 radius를 넣으면 τ가 세 배가 됩니다."]
   },
   catalyst:{
     compare:[["φ = 0.5",.5,5],["φ = 5",5,5]],
@@ -169,6 +181,12 @@ const practice={
     insight:"같은 charge라도 생성물로 이어지는 charge만큼만 물질이 생깁니다. current efficiency를 낮춰도 charge와 전자 수가 같으면 theoretical yield는 유지됩니다.",
     basic:["전자 몰수 1,930/96,485를 전자 수 2로 나누고 current efficiency 0.80과 1,000 mmol/mol을 곱합니다.",10,"theoretical yield입니다. 실제 생성물로 이어진 비율을 반영하세요."],
     extra:[[2400,3,75],2,"current efficiency가 75%이면 손실 비율은 25%입니다. 손실 charge는 2,400 × 0.25 C입니다.",1800,"생성물로 이어진 charge입니다. 전체 charge에서 빼야 합니다."]
+  },
+  sweep:{
+    compare:[["ν 25 mV/s",25,1,7],["ν 400 mV/s",400,1,7]],
+    insight:"scan rate를 16배로 올려도 peak current는 √16 = 4배만 커집니다. i_p가 √ν에 대해 직선이면 diffusion이 current를 정한다는 근거가 됩니다.",
+    basic:["100 mV/s에서 i_p = 15.73 µA입니다. 400 mV/s는 √4 = 2배이므로 2.69 × 10⁵ × 0.07 × 1 × 10⁻⁶ × √(7 × 10⁻⁶ × 0.4) A를 µA로 바꿉니다.",62.94,"scan rate에 정비례한다고 보면 네 배가 됩니다. Randles–Sevcik 식에서 ν는 제곱근으로 들어갑니다."],
+    extra:[[100,2,7],1,"i = 96,485 × 0.07 × 2 × 10⁻⁶ × √(7 × 10⁻⁶/π) A를 µA로 바꿉니다.",14.26,"Cottrell current는 concentration에 정비례합니다. √C로 키우면 안 됩니다."]
   },
   yield:{
     compare:[["각 90%",90,90,90],["둘째만 100%",90,100,90]],

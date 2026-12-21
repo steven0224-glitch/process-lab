@@ -9,7 +9,8 @@ const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchang
   vapor:64.5242,osmosis:1.49652,rate:.48,enzyme:6,flash:800/9,friction:480,volume:32,
   diffusion:-5,catalyst:80.597208,polymer:1.99/.109,residence:86.4664717,delay:86.4664717,
   fit:2.4,maxwell:150*Math.exp(-3),potential:.41131,charge:772000/96485,yield:64.8,capacity:50,
-  equilibrium:69.82388248163997,azeotrope:110.63500471790604,stability:5*Math.PI/4};
+  equilibrium:69.82388248163997,azeotrope:110.63500471790604,stability:5*Math.PI/4,
+  damping:100*Math.exp(-Math.PI*.3/Math.sqrt(.91)),lumped:20+80*Math.exp(-120/125.61),sweep:31.46815113826117};
 assert.equal(list.length,Object.keys(checks).length);
 assert.equal(list.length,Object.keys(byId).length);
 let visited=0;
@@ -75,6 +76,18 @@ for(let x=0;x<=100;x+=5){
   const [p,y]=byId.azeotrope.calc(x,0,60);near(p,100*x/100+60*(1-x/100));near(y,100*x/p);
 }
 near(byId.azeotrope.calc(100*(1+Math.log(100/60)/1.5)/2,1.5,60)[2],1);
+for(let z=.1;z<=2;z+=.05){
+  const [os,dr]=byId.damping.calc(z,1,20);near(dr,os*os/100);
+  if(z>1)assert.equal(os,0);
+}
+near(byId.damping.calc(1,2,2)[2],100*(1-2/Math.E));
+// The underdamped, critical and overdamped branches meet at ζ = 1.
+for(const t of [.5,2,6])for(const z of [1-1e-9,1+1e-9])assert(Math.abs(byId.damping.calc(z-1e-10,1,t)[2]-byId.damping.calc(z+1e-10,1,t)[2])<1e-6);
+for(let v=10;v<=125;v+=5)near(byId.sweep.calc(4*v,1,7)[0],2*byId.sweep.calc(v,1,7)[0]);
+assert(Math.abs(byId.sweep.calc(1000,1,1)[0]/(.07*1e-6*1e-3*1e6)-2.69e5)<2e5*.003);
+for(let h=5;h<=200;h+=5)for(let d=2;d<=40;d++){
+  const [T,bi,tau]=byId.lumped.calc(h,d,0);near(T,100);assert(bi<.1);near(byId.lumped.calc(h,d,tau)[0],20+80/Math.E);
+}
 console.log("PASS",list.length,"exercises,",visited,"slider samples, all input corners, balances, inverses and physical limits");
 
 const practice=require("./practice.js");
@@ -83,7 +96,8 @@ const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchange
   friction:.02,volume:20*Math.log(4),diffusion:20,catalyst:1.5*(4/Math.tanh(4)-1),polymer:50,
   residence:Math.exp(-1)/4,delay:40,fit:19.5,maxwell:25,potential:1000*2*Math.log(10)*8.314*300/96485,
   charge:600,yield:92,capacity:80,
-  equilibrium:100/Math.sqrt(17),azeotrope:67.01825197865381,stability:5*Math.PI};
+  equilibrium:100/Math.sqrt(17),azeotrope:67.01825197865381,stability:5*Math.PI,
+  damping:115.31227684160841,lumped:502.44,sweep:20.163314331976082};
 for(const {id,fields,calc} of list){
   const {basic,extra,compare}=practice[id];
   assert.notDeepEqual(compare[0].slice(1),compare[1].slice(1));

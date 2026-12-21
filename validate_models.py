@@ -1,4 +1,4 @@
-"""Independent numerical comparisons for the 30 lessons and main experiments.
+"""Independent numerical comparisons for the 33 lessons and main experiments.
 Requires Node, Python, scipy, numpy, FiPy and fluids. No network calls.
 """
 import json
@@ -219,6 +219,22 @@ def independent(key, a, b, c=None, d=None):
         w = brentq(lambda w: phase[i-1]+np.angle(loop(w)/loop(ws[i-1]))+np.pi, ws[i-1], ws[i])
         ku = 1/abs(loop(w))
         return ku/a, ku, 2*np.pi/w
+    if key == "damping":
+        rhs = lambda t, y: [y[1], (1-y[0]-2*a*b*y[1])/b**2]
+        peak = lambda t, y: y[1]
+        peak.direction = -1
+        sol = solve_ivp(rhs, [0, max(c, 80*b)], [0., 0.], events=peak, dense_output=True, rtol=1e-12, atol=1e-14)
+        first = sol.y_events[0][0][0] if len(sol.t_events[0]) else 1.
+        os = max(0., first-1.)
+        return 100*os, 100*os*os, 100*sol.sol(c)[0]
+    if key == "lumped":
+        lc = b/1000/6
+        sol = solve_ivp(lambda t, T: -a/(7900*477*lc)*(T-20), [0, max(c, 1e-9)], [100.], rtol=1e-12, atol=1e-12)
+        return sol.y[0][-1], a*lc/14.9, 7900*477*lc/a
+    if key == "sweep":
+        F, R, T, A = 96485., 8.314, 298.15, .07
+        C, D, nu = b*1e-6, c*1e-6, a/1000
+        return 1e6*.4463*F*A*C*np.sqrt(F*nu*D/(R*T)), 1e6*F*A*C*np.sqrt(D/np.pi), 1e4*np.sqrt(np.pi*D)
     if key == "capacity":
         result = linprog([-1],A_ub=np.ones((3,1)),b_ub=[a,b,c])
         assert result.success
@@ -237,7 +253,7 @@ tools = {
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
     "polymer":"NumPy · Functional group balance",
-    "equilibrium":"SciPy · Reaction equilibrium", "azeotrope":"SciPy · Activity coefficient VLE", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares"
+    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "azeotrope":"SciPy · Activity coefficient VLE", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares"
 }
 benchmarks = {}
 for key, cases in fixtures["study"]:
