@@ -28,12 +28,37 @@ const study = (()=>{
     atkins6:"Atkins & de Paula, Physical Chemistry 9판 6장 chemical equilibrium",
     smith12:"Smith 외, Introduction to Chemical Engineering Thermodynamics · 공정열역학 강의자료 12.1·12.2절(VLE 자료와 Margules 모형)",
     seborg11:"Seborg 외, Process Dynamics and Control 4판 11장 · direct substitution",
+    kreyszig24:"Kreyszig, Advanced Engineering Mathematics 10판 2.4절 감쇠 진동 · Seborg 외 4판 5장 second-order process",
+    bergman5:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 5.1·5.2절 · AISI 304 물성 표 A.1",
+    bard6:"Bard & Faulkner, Electrochemical Methods 2판 5.2·6.2절 · 25 °C reversible 계",
     capacity:"설계 응용 · 단계별 steady state balance에서 유도한 throughput 상한"
   };
   const byId=id=>document.getElementById(id),drafts=new Map();
   const number=x=>String(Math.abs(x)<1e-12?0:Number(x.toPrecision(4)));
   const val=(x,unit)=>number(x)+(unit?" "+unit:"");
-  const inputLabel=(x,unit)=>String(+x.toPrecision(8))+(unit?" "+unit:"");
+  // Slider readings keep the decimals of their step, so 1.0 → 1.5 does not change width.
+  const stepPlaces=s=>{const t=String(s);return t.includes(".")?t.split(".")[1].length:0};
+  const inputLabel=(x,unit,step)=>(step===undefined?String(+x.toPrecision(8)):x.toFixed(stepPlaces(step)))+(unit?" "+unit:"");
+  // Each output gets fixed decimals for the whole lesson: four significant figures at its largest
+  // value across the sliders and their corners (0–5 places). Outputs spanning more than four decades keep number().
+  let places=[];
+  const fixedPlaces=l=>{
+    const base=defaults(l),seen=l.outputs.map(()=>[]);
+    l.fields.forEach(([,,lo,hi,step],i)=>{
+      const n=Math.round((hi-lo)/step);
+      for(let k=0;k<=n;k+=Math.max(1,Math.floor(n/40))){const a=base.slice();a[i]=lo+step*k;l.calc(...a).forEach((v,j)=>seen[j].push(Math.abs(v)))}
+    });
+    for(let mask=0;mask<2**l.fields.length;mask++)l.calc(...l.fields.map((f,i)=>f[2+(mask>>i&1)])).forEach((v,j)=>seen[j].push(Math.abs(v)));
+    return seen.map(vs=>{
+      const top=Math.max(...vs),small=Math.min(...vs.filter(v=>v>1e-12));
+      if(!(top>0)||top/small>1e4)return null;
+      return Math.min(5,Math.max(0,3-Math.floor(Math.log10(top))));
+    });
+  };
+  const shown=(x,i)=>{
+    const d=places[i];if(d==null)return number(x);
+    return (Math.abs(x)<.5*10**-d?0:x).toFixed(d);
+  };
   const defaults=l=>l.fields.map(f=>f[5]);
   const url=l=>"#study/"+l.id;
   let lesson,params,axis,visible;
@@ -98,12 +123,13 @@ const study = (()=>{
       return +number(x);
     });
     const result=lesson.calc(...visible);
-    visible.forEach((x,i)=>setReading(byId("studyRead"+i),inputLabel(x,lesson.fields[i][1])));
+    visible.forEach((x,i)=>setReading(byId("studyRead"+i),inputLabel(x,lesson.fields[i][1],lesson.fields[i][4])));
     const drawing=byId("plate"),readings=byId("values");
-    drawing.innerHTML=plate(lesson.art,visible,result,number);
+    // Plate labels of the three outputs use the same fixed decimals; other numbers keep number().
+    drawing.innerHTML=plate(lesson.art,visible,result,x=>{const i=result.indexOf(x);return i<0?number(x):shown(x,i)});
     flow.lesson(drawing,lesson.art,visible,result);
     readings.querySelectorAll("dd span").forEach((node,i)=>{
-      const x=result[i],value=number(x);
+      const x=result[i],value=shown(x,i);
       setReading(node,value.length>9&&!final?x.toExponential(2):value);
     });
     graph(visible,result,final);
@@ -122,7 +148,7 @@ const study = (()=>{
       field.step=Math.abs(position-Math.round(position))<1e-7?step:"any";
       field.value=x;
       field.style.setProperty("--pos",100*(x-field.min)/(field.max-field.min)+"%");
-      field.setAttribute("aria-valuetext",inputLabel(x,lesson.fields[i][1]));
+      field.setAttribute("aria-valuetext",inputLabel(x,lesson.fields[i][1],lesson.fields[i][4]));
     });
     document.querySelectorAll(".presets button").forEach((button,i)=>{
       const preset=practice[lesson.id].compare[i];
@@ -136,6 +162,7 @@ const study = (()=>{
   const stage=(l,i)=>drafts.get(l.id)?.attempts[i].status;
   function open(id){
     lesson=lessons.find(l=>l.id===id)||lessons[0];
+    places=fixedPlaces(lesson);
     const l=lesson,group=lessons.filter(item=>item.year===l.year),index=lessons.indexOf(l),next=lessons[index+1];
     const guide=practice[l.id];
     const [method,...results]=benchmarks[l.id];
@@ -181,7 +208,7 @@ const study = (()=>{
           <svg id="sweep" role="img"></svg>
           <details class="insight"><summary>두 조건의 계산 결과와 해설</summary>
             <table aria-label="두 비교 조건의 계산 결과"><thead><tr><th scope="col">계산량</th>${guide.compare.map(([name])=>`<th scope="col">${name}</th>`).join("")}</tr></thead>
-            <tbody>${l.outputs.map(([name,unit],i)=>`<tr><th scope="row">${name}${unit?` <small>(${unit})</small>`:""}</th>${results.map(([,row])=>`<td>${number(row[i])}</td>`).join("")}</tr>`).join("")}</tbody></table>
+            <tbody>${l.outputs.map(([name,unit],i)=>`<tr><th scope="row">${name}${unit?` <small>(${unit})</small>`:""}</th>${results.map(([,row])=>`<td>${shown(row[i],i)}</td>`).join("")}</tr>`).join("")}</tbody></table>
             <p>${guide.insight}</p><p class="book">표의 계산 기준　${method}</p></details>
         </div>
         <form class="quiz" id="quiz" novalidate>

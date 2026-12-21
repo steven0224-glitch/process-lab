@@ -14,6 +14,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   const label=(x,y,s,color=ink)=>note(x,y,slot(s),color);
   // For values that can turn negative: keep a slot for the minus sign too.
   const signed=(x,y,s,color=ink,size=3)=>note(x,y,slot(s,size,true),color);
+  // Values that span orders of magnitude: anchor the start so the words stay and digits grow rightward.
+  const left=(x,y,s,color=ink,size=5)=>`<text x="${x}" y="${y}" fill="${color}">${slot(s,size)}</text>`;
   const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
   const arrow=(x,y,X,Y,color=blue,width=3)=>{
     const dir=Math.atan2(Y-y,X-x)*180/Math.PI;
@@ -177,7 +179,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       tank(288,drain?u/3:1,dye+inner+mixing)+
       (drain?label(112,89,"Level "+fmt(u)+" m",blue)+label(111,122,a+" s")+label(452,103,"Diameter "+b+" mm"):
       pipe(50,84,176)+stream("feed","M51 84H222",6)+flange(197,84,.92)+arrow(156,84,172,84)+label(123,59,"Inflow")+
-      label(455,78,"Ideal mixing "+pct(u),blue)+label(455,102,"Cross-section "+pct(100*transportField.pulse(a/b)),dyeInk)+part("drive",288,31,.78));
+      note(455,78,slot("Ideal mixing "+pct(u),5),blue)+note(455,102,slot("Cross-section "+pct(100*transportField.pulse(a/b)),5),dyeInk)+part("drive",288,31,.78));
   }
   case "grid":return many(3,i=>cover(55+163*i,70,144,64)+signed(127+163*i,108,fmt(i===1?w:u),i===1&&w<0?red:ink,4)+label(127+163*i,54,["왼쪽","가운데","오른쪽"][i]))+
     note(290,166,u<=.5?"안정 범위  r ≤ 0.5":"불안정  r > 0.5",u<=.5?blue:red);
@@ -254,7 +256,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   })+label(290,184,"Chain length · 로그 눈금");
   case "delay":return label(290,30,"입력부터 지난 시간 "+a+" s")+
     path("M42 95H538",ink,2)+path(`M42 95h${b*4}`,red,6)+path(`M${42+b*4} 95h${c*4}`,blue,6)+
-    dot(42+a*4,95,10)+label(122,142,"Dead time "+b+" s",red)+label(438,142,"Time constant "+c+" s",blue)+label(290,183,a<=b?"Response 대기":"진행률 "+pct(u));
+    dot(42+a*4,95,10)+label(122,142,"Dead time "+b+" s",red)+label(438,142,"Time constant "+c+" s",blue)+note(290,183,a<=b?"Response 대기":slot("진행률 "+pct(u),5));
   case "equilibrium":{
     // K and α span orders of magnitude: start-anchored so the words stay put and only digits grow rightward.
     // Pure A charged; n_A = 1 − ε, n_B = 2ε. Dots and bars share the model values.
@@ -287,6 +289,34 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path(`M${X(a/100)} ${Y(u)}H${X(v/100)}`,ink,1.5,"none",'stroke-dasharray="5 4"')+dot(X(a/100),Y(u),6,blue)+dot(X(v/100),Y(u),6,red)+
       title("Bubble curve","Dew curve")+note(530,184,"x₁, y₁")+
       note(170,188,slot("P "+fmt(u)+" kPa",5))+`<text x="320" y="188" fill="${ink}">${slot("α₁₂ "+fmt(w),5)}</text>`;
+  }
+  case "damping":{
+    // Unit step on τ²y″ + 2ζτy′ + y = 1, drawn from the model's own closed form at 81 times.
+    const at=t=>lessons.find(l=>l.id==="damping").calc(a,b,t)[2]/100,X=t=>60+24*t,Y=y=>Math.min(166,Math.max(40,150-50*y));
+    const pts=[...Array(81)].map((_,i)=>X(i/4).toFixed(1)+" "+Y(at(i/4)).toFixed(1));
+    return note(290,24,"Unit step · K = 1 · 0–20 min")+path("M60 40V150H540")+
+      path("M60 100H540",ink,1,"none",'stroke-dasharray="6 5"')+note(44,106,"1")+note(44,156,"0")+
+      path("M"+pts.join("L"),blue,3)+dot(X(c),Y(w/100),6,red)+
+      note(170,188,slot("Overshoot "+pct(u),5),blue)+note(430,188,slot("t "+c+" min",3)+" · "+slot(pct(w),4),red);
+  }
+  case "lumped":{
+    // Sphere drawn to scale with diameter; its tint follows (T − T∞)/(Tᵢ − T∞). Curve: T(t) over 0–600 s.
+    const r=10+1.5*b,hot=(u-20)/80,tau=w,X=t=>300+.4*t,Y=T=>160-1.2*(T-20);
+    const pts=[...Array(61)].map((_,i)=>{const t=10*i;return X(t).toFixed(1)+" "+Y(20+80*Math.exp(-t/tau)).toFixed(1)});
+    return `<circle cx="150" cy="100" r="${r}" fill="${ice}" stroke="${ink}" stroke-width="2"/>`+
+      `<circle cx="150" cy="100" r="${r-2}" fill="${red}" opacity="${(.85*hot).toFixed(3)}"/>`+
+      path("M300 60V160H540")+path("M300 160H540",ink,1,"none",'stroke-dasharray="6 5"')+note(420,24,"T∞ 20 °C · Tᵢ 100 °C")+
+      path("M"+pts.join("L"),red,3)+dot(X(c),Y(u),6,red)+
+      left(60,188,"Bi "+fmt(v))+note(430,188,slot("T "+fmt(u)+" °C",5),red);
+  }
+  case "sweep":{
+    // Left: C/C* = erf(x/(2√(Dt))) at 1 s over 0–150 µm. Right: i_p on the √ν line, scaled to 500 mV/s.
+    const erf=x=>{const s=1/(1+.3275911*x);return 1-s*(.254829592+s*(-.284496736+s*(1.421413741+s*(-1.453152027+s*1.061405429))))*Math.exp(-x*x)};
+    const D=c*1e-6,pts=[...Array(61)].map((_,i)=>{const x=2.5*i;return (60+1.4*x).toFixed(1)+" "+(150-90*erf(x*1e-4/(2*Math.sqrt(D)))).toFixed(1)});
+    const s=Math.sqrt(a/500);
+    return note(165,35,"Concentration at 1 s",blue)+note(435,35,"i_p vs √ν",red)+path("M60 60V150H270")+path("M"+pts.join("L"),blue,3)+
+      path("M330 60V150H540")+path("M330 150L540 60",red,2,"none",'stroke-dasharray="6 5"')+dot(330+210*s,150-90*s,6,red)+
+      note(165,188,slot("δ "+fmt(w)+" µm",4),blue)+note(435,188,slot("i_p "+fmt(u)+" µA",5),red);
   }
   case "fit":return path("M106 24v128h365")+path(`M106 152l355 -${8*b*4}`,red,3)+path(`M106 152l355 -${8*u*4}`,blue,3,"none",'stroke-dasharray="7 4"')+
     many(4,i=>dot(106+355*(i+1)/4,152-8*[2,4,6,a][i],6,ink)+note(106+355*(i+1)/4,184,(i+1)+" V"))+label(75,35,"cm")+label(192,35,"최적",blue)+label(310,35,"내 직선",red);

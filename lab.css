@@ -17,6 +17,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip}
 html{scroll-padding-block:12px}
+/* Practice lessons differ in height; keep their scrollbar on so switching lessons keeps one width.
+   Narrow screens keep every pixel; phones draw overlay scrollbars anyway. */
+@media(min-width:768px){html:has(#study:not([hidden])){overflow-y:scroll}}
 body{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
 button,input,summary,a{touch-action:manipulation;cursor:pointer}
 button,input,summary,a{-webkit-tap-highlight-color:transparent}
