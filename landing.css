@@ -49,7 +49,7 @@
   font-size:15px;
   font-weight:500;
   border:1px solid var(--carbon);
-  border-radius:0;
+  border-radius:var(--r);
 }
 .ld-cta{background:var(--carbon);color:var(--carbon-ink)}
 .ld-ghost{background:var(--stage);color:var(--ink);border-color:var(--grid)}
@@ -328,3 +328,8 @@
   .ld-frame{padding:8px}
   .ld-faq-row{grid-template-columns:1fr}
 }
+
+/* Soft corners on the framed surfaces; inner art follows outer − padding. */
+.ld-plate,.ld-inspector,.ld-cell,.ld-tagline,.ld-years a,.ld-verify,.ld-close{border-radius:var(--r-card)}
+.ld-frame,.ld-notice{border-radius:var(--r)}
+.ld-cell-art{border-radius:6px}

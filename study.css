@@ -7,13 +7,14 @@
 .syllabus{padding-right:24px;border-right:1px solid var(--grid)}
 .syllabus h2{font-size:20px;margin:0px 0 16px}
 .years{gap:4px}
-.years a{flex:1;text-align:center;min-height:44px;display:grid;place-items:center;color:var(--quiet);border:1px solid var(--grid);border-radius:0;font-weight:500;font-size:14px}
+.years a{flex:1;text-align:center;min-height:44px;display:grid;place-items:center;color:var(--quiet);border:1px solid var(--grid);border-radius:var(--r);font-weight:500;font-size:14px}
 #study .syllabus a{text-decoration:none}
 .years [aria-current]{background:var(--carbon);border-color:var(--carbon);color:var(--carbon-ink)}
 .topics{margin-top:16px}
 .topics a{display:flex;gap:8px;align-items:baseline;padding:12px 0;font-size:15px;color:var(--quiet);border-bottom:1px solid var(--grid)}
 .topics span{font:13px var(--digits)}
-.topics a[aria-current],.topics a:hover{color:var(--blue);font-weight:680}
+.topics a[aria-current]{color:var(--blue);font-weight:600}
+@media(hover:hover){.topics a:hover{color:var(--blue)}.years a:not([aria-current]):hover,.presets button:hover{border-color:var(--ink)}}
 #topic{display:none}
 
 .lesson{min-width:0;display:grid;grid-template-columns:minmax(0,1.78fr) minmax(292px,1fr);gap:24px 32px;align-items:start;grid-template-areas:"q q" "pic knobs" "chart quiz" "reason reason"}
@@ -21,7 +22,7 @@
 .problem h1{margin:0 0 8px;outline:0}
 .problem .ask{font-size:17px;color:var(--quiet)}
 .problem .meta{margin-top:8px;font-size:14px;color:var(--quiet)}
-.visual{grid-area:pic;min-width:0;background:var(--sheet);border:1px solid var(--grid);border-radius:0;padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:auto 1fr auto auto;align-items:center}
+.visual{grid-area:pic;min-width:0;background:var(--sheet);border:1px solid var(--grid);border-radius:var(--r-card);padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:auto 1fr auto auto;align-items:center}
 #plate{width:100%;display:block;max-height:236px;font:600 18px var(--sans);stroke-linejoin:round;scroll-margin-top:12px;font-variant-numeric:tabular-nums}
 #values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--grid);padding-top:16px}
 #values dd{font-size:clamp(17px,1.6vw,22px);overflow-wrap:anywhere}
@@ -46,8 +47,8 @@
 .quiz{grid-area:quiz;min-width:0;font-size:15px}
 .quiz p{margin-top:8px}
 .quiz .entry{gap:8px;margin:12px 0 4px}
-.quiz input{width:60px;flex:1;min-width:0;background:var(--paper);border:1px solid var(--quiet);border-radius:0;font:16px var(--digits);padding:12px;height:44px;cursor:text}
-.quiz button[type=submit]{background:var(--carbon);color:var(--carbon-ink);border-radius:0;padding-inline:16px;font-weight:500}
+.quiz input{width:60px;flex:1;min-width:0;background:var(--paper);border:1px solid var(--quiet);border-radius:var(--r);font:16px var(--digits);padding:12px;height:44px;cursor:text}
+.quiz button[type=submit]{background:var(--carbon);color:var(--carbon-ink);border-radius:var(--r);padding-inline:16px;font-weight:500}
 .quiz small,.book{color:var(--quiet);font-size:14px}
 #verdict:empty{margin:0}
 #verdict,#applyTarget,.more a,.book a{color:var(--blue)}
@@ -67,7 +68,7 @@
 .track{margin-top:20px;font-size:14px;color:var(--quiet)}
 .track>div{display:flex;justify-content:space-between;gap:12px}
 .track strong{color:var(--ink);font-variant-numeric:tabular-nums}
-.track progress{display:block;appearance:none;width:100%;height:4px;margin-top:8px;border:0;border-radius:0;overflow:hidden;background:var(--grid);accent-color:var(--ink)}
+.track progress{display:block;appearance:none;width:100%;height:4px;margin-top:8px;border:0;border-radius:2px;overflow:hidden;background:var(--grid);accent-color:var(--ink)}
 .track progress::-webkit-progress-bar{background:var(--grid)}
 .track progress::-webkit-progress-value{background:var(--ink)}
 .track progress::-moz-progress-bar{background:var(--ink)}
@@ -75,7 +76,7 @@
 .presets,.presets button,.modes{display:flex;align-items:center;gap:8px}
 .presets{margin-bottom:8px;flex-wrap:wrap;font-size:14px}
 .presets strong{margin-right:auto}
-.presets button{font-weight:500;padding:0 12px;background:var(--paper);border-radius:0;border:1px solid var(--grid)}
+.presets button{font-weight:500;padding:0 12px;background:var(--paper);border-radius:var(--r);border:1px solid var(--grid)}
 .insight table{width:100%;table-layout:fixed;border-collapse:collapse;margin:8px 0 12px;font-size:14px;overflow-wrap:anywhere}
 .insight th,.insight td{border-bottom:1px solid var(--grid);padding:8px 4px;text-align:right}
 .insight th:first-child{width:41%;text-align:left}
@@ -91,7 +92,7 @@
 .modes .tick{width:12px;height:12px;margin-left:4px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:1.8}
 .quiz .heading{min-height:44px}
 .quiz #question{margin-top:12px;line-height:1.7}
-#sign{width:44px;border:1px solid var(--quiet);border-radius:0;font:500 20px var(--digits)}
+#sign{width:44px;border:1px solid var(--quiet);border-radius:var(--r);font:500 20px var(--digits)}
 #answerUnit{font-size:14px;white-space:nowrap}
 #verdict{line-height:1.6;font-size:15px}
 #verdict[data-status=retry],.quiz input[aria-invalid=true]{color:var(--orange)}
@@ -119,7 +120,7 @@
 .syllabus h2{margin:0;font-size:17px}
 .years{width:228px}
 .topics{display:none}
-#topic{display:block;width:100%;max-width:100%;padding:8px 24px 8px 12px;font:550 15px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--grid);min-height:44px;border-radius:0}
+#topic{display:block;width:100%;max-width:100%;padding:8px 24px 8px 12px;font:500 16px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--grid);min-height:44px;border-radius:var(--r)}
 .track{margin:0 0 0 auto;min-width:166px}.track progress{display:none}
 }
 @media(max-width:900px){.track>div{display:none}.track{min-width:0}.lesson{column-gap:20px}.utilities{gap:12px}}
