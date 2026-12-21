@@ -31,6 +31,12 @@ const study = (()=>{
     kreyszig24:"Kreyszig, Advanced Engineering Mathematics 10판 2.4절 감쇠 진동 · Seborg 외 4판 5장 second-order process",
     bergman5:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 5.1·5.2절 · AISI 304 물성 표 A.1",
     bard6:"Bard & Faulkner, Electrochemical Methods 2판 5.2·6.2절 · 25 °C reversible 계",
+    openstax14:'<a href="https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 14.6·14.7절</a>',
+    wilkes2:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 · mechanical energy balance와 Colebrook 식",
+    kreyszig126:"Kreyszig, Advanced Engineering Mathematics 10판 12.6절 · FTCS는 9판 21.6절",
+    lev8:"Levenspiel, Chemical Reaction Engineering 3판 8장 · 직렬 1차 반응",
+    lev14:"Levenspiel, Chemical Reaction Engineering 3판 14장 tanks-in-series model",
+    flory:"Young & Lovell, Introduction to Polymers 3판 polymer solution 장 · Flory–Huggins 격자 이론",
     capacity:"설계 응용 · 단계별 steady state balance에서 유도한 throughput 상한"
   };
   const byId=id=>document.getElementById(id),drafts=new Map();
@@ -55,8 +61,10 @@ const study = (()=>{
       return Math.min(5,Math.max(0,3-Math.floor(Math.log10(top))));
     });
   };
+  // Very large magnitudes (a diverging FTCS run) read as m×10ⁿ so the label keeps a fixed width.
+  const sci=x=>{const [m,e]=x.toExponential(2).split("e");return m.replace("-","−")+"×10"+[...String(+e)].map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[c]??"⁻").join("")};
   const shown=(x,i)=>{
-    const d=places[i];if(d==null)return number(x);
+    const d=places[i];if(d==null)return Math.abs(x)>=1e6?sci(x):number(x);
     return (Math.abs(x)<.5*10**-d?0:x).toFixed(d);
   };
   const defaults=l=>l.fields.map(f=>f[5]);
@@ -117,9 +125,10 @@ const study = (()=>{
       (lesson.trace?", "+lesson.traceName+" "+val(traced,lesson.outputs[0][1]):""));
   }
   function paint(values,final){
-    // Keep electron counts integral. Limit transient precision in SVG labels.
+    // Keep counts (unitless, whole-number step: electrons, tanks, terms) integral mid-transition. Limit transient precision in SVG labels.
     visible=final?values:values.map((x,i)=>{
-      if(i===1 && (lesson.id==="potential"||lesson.id==="charge"))return Math.round(x);
+      const [,unit,,,step]=lesson.fields[i];
+      if(!unit && Number.isInteger(step))return Math.round(x);
       return +number(x);
     });
     const result=lesson.calc(...visible);

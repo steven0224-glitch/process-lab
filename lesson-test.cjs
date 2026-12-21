@@ -10,7 +10,9 @@ const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchang
   diffusion:-5,catalyst:80.597208,polymer:1.99/.109,residence:86.4664717,delay:86.4664717,
   fit:2.4,maxwell:150*Math.exp(-3),potential:.41131,charge:772000/96485,yield:64.8,capacity:50,
   equilibrium:69.82388248163997,azeotrope:110.63500471790604,stability:5*Math.PI/4,
-  damping:100*Math.exp(-Math.PI*.3/Math.sqrt(.91)),lumped:20+80*Math.exp(-120/125.61),sweep:31.46815113826117};
+  damping:100*Math.exp(-Math.PI*.3/Math.sqrt(.91)),lumped:20+80*Math.exp(-120/125.61),sweep:31.46815113826117,
+  buffer:4.160188967263221,gravity:4.178486842335724,fourier:400/Math.PI*Math.exp(-(Math.PI**2)*.02),
+  series:200*(Math.exp(-.5)-Math.exp(-1)),tanks:75,mixing:-0.15003932618277238};
 assert.equal(list.length,Object.keys(checks).length);
 assert.equal(list.length,Object.keys(byId).length);
 let visited=0;
@@ -88,6 +90,16 @@ assert(Math.abs(byId.sweep.calc(1000,1,1)[0]/(.07*1e-6*1e-3*1e6)-2.69e5)<2e5*.00
 for(let h=5;h<=200;h+=5)for(let d=2;d<=40;d++){
   const [T,bi,tau]=byId.lumped.calc(h,d,0);near(T,100);assert(bi<.1);near(byId.lumped.calc(h,d,tau)[0],20+80/Math.E);
 }
+for(let pka=4;pka<=9;pka+=.5)assert(Math.abs(byId.buffer.calc(25,pka,.1)[0]-pka)<.01,"half-equivalence pH ≈ pKa");
+for(let v=0;v<=100;v++){const [p1]=byId.buffer.calc(v,4.76,.1),[p2]=byId.buffer.calc(Math.min(100,v+1),4.76,.1);assert(p2>=p1-1e-9,"pH rises with base")}
+for(let z=1;z<=20;z+=.5){const [u,,hf]=byId.gravity.calc(z,20,2);near(z,3*u*u/(2*9.80665)+hf)}
+for(let fo=.001;fo<=.5;fo+=.007){const [,,ex]=byId.fourier.calc(10,fo,.25);assert(ex<=100+1e-9&&ex>=0)}
+assert(Math.abs(byId.fourier.calc(10,.5,.6)[1])>1e3,"FTCS r > 0.5 blows up");
+for(const t of [0,.5,3,15]){const [b,c]=byId.series.calc(t,1,.5);assert(b>=0&&c>=0&&b+c<=100+1e-9)}
+near(byId.series.calc(2,1,1)[0],100*2*Math.exp(-2));
+for(let n=1;n<10;n++)assert(byId.tanks.calc(n+1,5,.4)[0]>byId.tanks.calc(n,5,.4)[0]);
+near(byId.tanks.calc(1,5,.4)[0],100*2/3);
+near(byId.mixing.calc(50,0,1)[0],Math.log(.5));
 console.log("PASS",list.length,"exercises,",visited,"slider samples, all input corners, balances, inverses and physical limits");
 
 const practice=require("./practice.js");
@@ -97,7 +109,9 @@ const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchange
   residence:Math.exp(-1)/4,delay:40,fit:19.5,maxwell:25,potential:1000*2*Math.log(10)*8.314*300/96485,
   charge:600,yield:92,capacity:80,
   equilibrium:100/Math.sqrt(17),azeotrope:67.01825197865381,stability:5*Math.PI,
-  damping:115.31227684160841,lumped:502.44,sweep:20.163314331976082};
+  damping:115.31227684160841,lumped:502.44,sweep:20.163314331976082,
+  buffer:8.7295371775732,gravity:4.396515513526111,fourier:46.51967335975545,
+  series:2*Math.LN2,tanks:100*(1-1.2**-10),mixing:.5321227766016839};
 for(const {id,fields,calc} of list){
   const {basic,extra,compare}=practice[id];
   assert.notDeepEqual(compare[0].slice(1),compare[1].slice(1));

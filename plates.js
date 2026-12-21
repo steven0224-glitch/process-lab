@@ -318,6 +318,57 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path("M330 60V150H540")+path("M330 150L540 60",red,2,"none",'stroke-dasharray="6 5"')+dot(330+210*s,150-90*s,6,red)+
       note(165,188,slot("δ "+fmt(w)+" µm",4),blue)+note(435,188,slot("i_p "+fmt(u)+" µA",5),red);
   }
+  case "titration":{
+    // pH along 0–100 mL from the lesson's own charge balance; dashed line at the equivalence volume.
+    const pH=v=>lessons.find(l=>l.id==="buffer").calc(v,b,c)[0],X=v=>60+4.8*v,Y=p=>150-110*p/14,eq=500*c;
+    const pts=[...Array(101)].map((_,v)=>X(v).toFixed(1)+" "+Y(pH(v)).toFixed(1));
+    return note(290,24,"0.10 M NaOH → acid 50 mL")+path("M60 40V150H540")+note(44,156,"0")+note(40,46,"14")+
+      (eq<=100?path(`M${X(eq)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
+      path("M"+pts.join("L"),blue,3)+dot(X(a),Y(u),6,red)+
+      note(170,188,slot("pH "+fmt(u),5),blue)+note(430,188,slot("A⁻ "+pct(w),5),red);
+  }
+  case "gravity":{
+    // Open tank at constant level discharging through a horizontal pipe; level drawn against 20 m.
+    return tank(110,Math.min(1,a/20))+pipe(174,140,330)+stream("pipe","M176 140H500",6)+arrow(500,140,548,140)+
+      note(110,24,slot("z "+a+" m",3))+note(360,100,slot("L "+b+" m",3)+" · "+slot("ΣK "+c,3))+
+      note(170,188,slot("u "+fmt(u)+" m/s",4),blue)+note(430,188,slot("h_f "+fmt(w)+" m",4),red);
+  }
+  case "fourier":{
+    // Centre-line profile: series with N terms (curve) and the 11 FTCS nodes (dots), both in % of T₀.
+    const n=a,fo=b,r=c,X=s=>80+420*s,Y=t=>Math.min(170,Math.max(30,150-1.0*t));
+    const sum=x=>{let s=0;for(let k=0;k<n;k++)s+=4/((2*k+1)*Math.PI)*Math.sin((2*k+1)*Math.PI*x)*Math.exp(-(((2*k+1)*Math.PI)**2)*fo);return 100*s};
+    const T=Array(11).fill(1);T[0]=T[10]=0;for(let j=0,m=Math.round(fo/(r*.01));j<m;j++){const o=T.slice();for(let i=1;i<10;i++)T[i]=o[i]+r*(o[i+1]-2*o[i]+o[i-1])}
+    const pts=[...Array(41)].map((_,i)=>X(i/40).toFixed(1)+" "+Y(sum(i/40)).toFixed(1));
+    return note(165,24,"Series",blue)+note(435,24,"FTCS",red)+path("M80 50V150H500")+path("M80 50H500",ink,1,"none",'stroke-dasharray="6 5"')+
+      note(60,56,"100")+note(64,156,"0")+path("M"+pts.join("L"),blue,3)+many(11,i=>dot(X(i/10),Y(100*T[i]),5,red))+
+      note(170,188,slot("Series "+pct(u),5),blue)+left(330,188,"FTCS "+pct(v),red);
+  }
+  case "series":{
+    // A, B and C over 0–20 min; dashed line at t_max of B.
+    const k1=b,k2=c,same=Math.abs(k1-k2)<1e-9,X=t=>60+24*t,Y=f=>150-110*f;
+    const cB=t=>same?k1*t*Math.exp(-k1*t):k1/(k2-k1)*(Math.exp(-k1*t)-Math.exp(-k2*t));
+    const curve=(f,color)=>path("M"+[...Array(81)].map((_,i)=>X(i/4).toFixed(1)+" "+Y(f(i/4)).toFixed(1)).join("L"),color,3);
+    return note(290,24,"A → B → C · 0–20 min")+path("M60 40V150H540")+(w<=20?path(`M${X(w)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
+      curve(t=>Math.exp(-k1*t),ink)+curve(cB,blue)+curve(t=>1-Math.exp(-k1*t)-cB(t),red)+dot(X(a),Y(u/100),6,blue)+
+      note(170,188,slot("B "+pct(u),5),blue)+note(430,188,slot("t_max "+fmt(w)+" min",4),red);
+  }
+  case "tanks":{
+    // N equal tanks in a row, and the dimensionless RTD E(θ) = N^N θ^(N−1) e^(−Nθ)/(N − 1)!.
+    const n=a,w0=Math.min(40,380/n-8),gap=420/n,fact=[...Array(n)].reduce((p,_,i)=>p*(i||1),1);
+    const E=t=>n**n*t**(n-1)*Math.exp(-n*t)/fact,X=t=>80+140*t,Y=e=>170-40*e;
+    return many(n,i=>rect(80+gap*i,44,w0,40,ice,ink,6))+arrow(60,64,78,64)+arrow(80+gap*(n-1)+w0,64,520,64)+
+      path("M80 100V170H500")+path("M"+[...Array(61)].map((_,i)=>X(i/20).toFixed(1)+" "+Y(E(i/20)).toFixed(1)).join("L"),blue,3)+
+      note(290,24,slot("N "+n,2)+" tanks · E(θ)")+note(510,166,"θ")+
+      note(170,188,slot("X "+pct(u),5),blue)+note(430,188,slot("PFR "+pct(v),5),red);
+  }
+  case "mixing":{
+    // ΔG_mix/RT over φ for the current χ and N, scaled to its own range; dashed zero line.
+    const g=p=>p/c*Math.log(p)+(1-p)*Math.log(1-p)+b*p*(1-p),ps=[...Array(99)].map((_,i)=>(i+1)/100),gs=ps.map(g);
+    const lo=Math.min(0,...gs),hi=Math.max(0,...gs),X=p=>60+480*p,Y=v=>150-100*(v-lo)/(hi-lo||1);
+    return note(290,24,"ΔG_mix/RT vs φ")+path("M60 40V150H540")+path(`M60 ${Y(0).toFixed(1)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
+      path("M"+ps.map((p,i)=>X(p).toFixed(1)+" "+Y(gs[i]).toFixed(1)).join("L"),blue,3)+dot(X(a/100),Y(u),6,red)+
+      signed(170,188,"ΔG/RT "+fmt(u),blue,5)+note(430,188,w<0?"Spinodal 안쪽":"균일 혼합",w<0?red:blue);
+  }
   case "fit":return path("M106 24v128h365")+path(`M106 152l355 -${8*b*4}`,red,3)+path(`M106 152l355 -${8*u*4}`,blue,3,"none",'stroke-dasharray="7 4"')+
     many(4,i=>dot(106+355*(i+1)/4,152-8*[2,4,6,a][i],6,ink)+note(106+355*(i+1)/4,184,(i+1)+" V"))+label(75,35,"cm")+label(192,35,"최적",blue)+label(310,35,"내 직선",red);
   case "spring":{

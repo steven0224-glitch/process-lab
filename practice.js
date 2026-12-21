@@ -20,6 +20,12 @@ const practice={
     basic:["P = 1 × 8.314 × 300/20 = 124.71 kPa입니다. 여기에 A의 mole fraction 0.65를 곱합니다.",65,"65는 mole fraction을 %로 쓴 값입니다. total pressure가 100 kPa일 때만 두 숫자가 일치합니다."],
     extra:[[25,360,30],1,"B의 mole fraction은 1 − 0.25입니다. p(B) = 0.75 × 8.314 × 360/30입니다.",24.942,"구한 값은 A의 partial pressure입니다. B의 mole fraction부터 다시 확인하세요."]
   },
+  buffer:{
+    compare:[["Acetic acid pKa 4.76",25,4.76,0.1],["NH₄⁺ pKa 9.25",25,9.25,0.1]],
+    insight:"두 acid 모두 half-equivalence인 25 mL에서 pH가 pKa와 같아집니다. pKa가 다르면 buffer 구간 전체가 위아래로 옮겨 가지만 buffer capacity의 크기는 거의 같습니다.",
+    basic:["NaOH 10 mL는 1.0 mmol, acid는 5.0 mmol입니다. Henderson–Hasselbalch로 4.76 + log(1.0/4.0) = 4.16을 어림합니다.",4.76,"4.76은 half-equivalence의 pH입니다. 10 mL에서는 아직 [A⁻]가 [HA]보다 적습니다."],
+    extra:[[50,4.76,0.1],0,"equivalence에서는 A⁻만 남습니다. [A⁻] = 0.05 M, K_b = 10⁻¹⁴/10⁻⁴·⁷⁶에서 [OH⁻] = √(K_b × 0.05)를 구합니다.",7,"strong acid를 적정할 때의 equivalence pH입니다. weak acid의 짝염기는 염기성을 띱니다."]
+  },
   work:{
     compare:[["Compression", -30,60],["Expansion",30,60]],
     insight:"같은 heat을 받아도 compression할 때는 외부에서 work가 더 들어오고, expansion할 때는 system이 에너지를 work로 내보냅니다.",
@@ -38,6 +44,12 @@ const practice={
     basic:["a = b이면 LMTD의 극한은 a입니다. heat transfer rate는 3 kW/K × 20 K입니다.",20,"temperature difference에서 한 단계 더 계산해야 합니다. UA를 곱해 kW로 바꾸세요."],
     extra:[[60,15,4,2],0,"ΔTₗₘ = (60 − 15)/ln(60/15)입니다. 이 값에 4 kW/K를 곱합니다.",150,"arithmetic-mean temperature difference를 사용한 결과입니다. 양 끝의 temperature difference가 다를 때는 LMTD를 쓰세요."]
   },
+  gravity:{
+    compare:[["수위 2 m",2,20,2],["수위 8 m",8,20,2]],
+    insight:"수위를 네 배로 높여도 velocity는 약 두 배만 늘어납니다. 손실이 velocity의 제곱에 비례하기 때문입니다.",
+    basic:["friction factor를 0.02로 가정하면 u = √(2 × 9.81 × 10/(1 + 2 + 0.02 × 20/0.05))입니다. Re로 friction factor를 다시 구해 한두 번 반복합니다.",14.0,"Torricelli 식 √(2gz)는 손실이 없을 때의 값입니다. 배관 friction과 minor loss를 넣으세요."],
+    extra:[[5,50,2],2,"수렴한 velocity로 h_f = f_D(L/D)u²/(2g)를 계산합니다.",5,"탱크 수위 전체가 friction으로 사라지는 것은 아닙니다. 출구 velocity head와 minor loss가 나머지를 가져갑니다."]
+  },
   drain:{
     compare:[["시간 절반",591.25,30,2],["Drain 완료",1182.51,30,2]],
     insight:"level의 제곱근이 시간에 따라 직선으로 줄어듭니다. drain 시간의 절반이 지나면 (1 − 0.5)² = 0.25이므로 처음 물의 25%가 남습니다.",
@@ -49,6 +61,12 @@ const practice={
     insight:"r = 0.5에서 중앙점 가중치는 0입니다. 0.1초만 늘려도 이 가중치가 음수가 되어 작은 error가 커질 수 있습니다.",
     basic:["r = 1 × 1.6/2²입니다. mm²/s와 s를 곱하고 mm²로 나누면 단위가 사라집니다.",0.8,"grid spacing이 분모에 제곱으로 들어갑니다."],
     extra:[[1,3,1.5],1,"r ≤ 1/2를 time step에 대해 풉니다. Δt의 상한은 3²/(2 × 1.5)입니다.",6,"안정 한계는 r = 1이 아니라 0.5입니다."]
+  },
+  fourier:{
+    compare:[["Fo 0.005",3,0.005,0.4],["Fo 0.2",3,0.2,0.4]],
+    insight:"Fo가 작은 이른 시각에는 급수 3항이 정확한 값과 크게 다릅니다. Fo 0.2에서는 둘째 항부터 거의 사라져 첫 항만으로도 충분합니다.",
+    basic:["첫 항만 더하면 4/π × e^(−π² × 0.02)입니다. %로 바꿉니다.",100,"정확한 중심 온도는 거의 100%지만, 첫 항만 쓰면 truncation 오차로 100%를 넘습니다."],
+    extra:[[3,0.1,0.4],1,"Fo 0.1, r 0.4이면 step 수는 0.1/(0.4 × 0.01) = 25입니다. 격자 11점에서 25번 갱신합니다.",47.45,"급수의 정확한 값입니다. FTCS는 Δx = L/10 격자에서 공간 오차가 남습니다."]
   },
   pump:{
     compare:[["Efficiency 100%",2.4,12,100],["Efficiency 80%",2.4,12,80]],
@@ -116,6 +134,12 @@ const practice={
     basic:["CSTR에서는 출구 concentration으로 reaction rate를 평가합니다. V = (4/0.5) × 0.80/(1 − 0.80)입니다.",12.88,"PFR의 volume입니다. CSTR에는 X/(1 − X)를 사용하세요."],
     extra:[[75,6,.3],1,"PFR에서는 concentration이 위치에 따라 달라집니다. V = −(6/0.3) ln(1 − 0.75)입니다.",60,"CSTR의 식을 썼습니다. PFR에서는 concentration 변화를 적분합니다."]
   },
+  series:{
+    compare:[["k₂ 0.2",2,1,0.2],["k₂ 2",2,1,2]],
+    insight:"k₂가 작으면 B가 쌓여 2 min에 66.9%가 남지만, k₂가 크면 B가 곧바로 C로 바뀌어 11.7%만 남습니다. B를 원하면 t_max에서 반응을 멈춰야 합니다.",
+    basic:["C_B/C_A0 = 1/(0.5 − 1) × (e^(−1) − e^(−0.5)) = 2(e^(−0.5) − e^(−1))입니다. %로 바꿉니다.",63.21,"63.21%는 반응한 A의 비율입니다. 그중 일부는 이미 C가 되었습니다."],
+    extra:[[2,1,0.5],2,"t_max = ln(0.5/1)/(0.5 − 1) min입니다.",1,"1/k₁은 k₁ = k₂일 때만 맞습니다."]
+  },
   diffusion:{
     compare:[["왼쪽이 진함",80,20,2],["오른쪽이 진함",20,80,2]],
     insight:"concentration을 맞바꾸면 flux의 크기는 같고 부호만 바뀝니다. 오른쪽이 양의 방향입니다. 단위 area당 flux에 area를 곱하면 membrane 전체 이동률입니다.",
@@ -146,6 +170,12 @@ const practice={
     basic:["t/τ = 10/5 = 2입니다. cumulative outflow fraction은 100 × (1 − exp(−2))입니다.",13.53,"아직 tank에 남은 remaining fraction입니다. 100%에서 빼세요."],
     extra:[[4,4],2,"E(t) = exp(−t/τ)/τ이므로 exp(−1)/4입니다. density에는 시간의 역수 단위가 붙습니다.",.3679,"remaining fraction을 구했습니다. exit age density를 구하려면 mean residence time으로 나누세요."]
   },
+  tanks:{
+    compare:[["N 1",1,5,0.4],["N 10",10,5,0.4]],
+    insight:"kτ = 2에서 CSTR 하나는 66.7%에 그치지만 10개로 나누면 83.8%가 되어 PFR의 86.5%에 가까워집니다.",
+    basic:["tank 하나의 잔류율은 1/(1 + 0.4 × 5/2) = 0.5입니다. 두 tank를 지나면 0.5²이 남습니다.",66.67,"66.67%는 같은 τ의 CSTR 하나의 conversion입니다."],
+    extra:[[10,5,0.4],0,"tank 하나의 잔류율은 1/(1 + 0.2)입니다. 10번 곱한 값을 1에서 뺍니다.",86.47,"86.47%는 PFR의 값입니다. tank가 10개여도 PFR에는 조금 못 미칩니다."]
+  },
   delay:{
     compare:[["Response 시작",10,10,20],["1 τ 뒤",30,10,20]],
     insight:"입력을 준 뒤 10초까지는 변화가 없습니다. 그때부터 time constant 20초가 지나면 최종 변화량의 약 63.2%에 도달합니다.",
@@ -169,6 +199,12 @@ const practice={
     insight:"strain을 고정하면 dashpot이 늘어나는 만큼 spring의 strain이 줄어듭니다. 한 relaxation time 뒤 남은 stress는 초기의 1/e, 약 36.8%입니다.",
     basic:["초기 stress는 15 MPa × 0.01 = 150 kPa입니다. relaxation time 200/15초를 사용해 150 × exp(−40 × 15/200)을 계산합니다.",4.979,"remaining fraction을 %로 구했습니다. 초기 stress 150 kPa에 remaining fraction을 곱하세요."],
     extra:[[25,12,300],1,"τ = η/E입니다. (300 MPa·s)/(12 MPa)에서 MPa가 약분됩니다.",.04,"E/η는 relaxation time의 역수입니다."]
+  },
+  mixing:{
+    compare:[["χ 0.4",30,0.4,100],["χ 0.8",30,0.8,100]],
+    insight:"N = 100이면 χ_c = 0.605입니다. χ 0.4에서는 curvature가 양수라 균일하게 섞이고, χ 0.8에서는 음수라 φ = 0.3의 용액이 두 상으로 갈라집니다.",
+    basic:["ΔG/RT = (0.5/100)ln 0.5 + 0.5 ln 0.5 + 0.8 × 0.25입니다.",-0.4931,"polymer 항에 1/N을 빠뜨리면 작은 분자끼리의 혼합으로 계산됩니다."],
+    extra:[[30,0.8,1000],1,"χ_c = ½(1 + 1/√1000)²입니다.",0.5,"0.5는 N이 무한히 클 때의 극한입니다."]
   },
   potential:{
     compare:[["Q = 1",0,2,298],["Q = 10",1,2,298]],

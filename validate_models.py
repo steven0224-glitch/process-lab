@@ -1,4 +1,4 @@
-"""Independent numerical comparisons for the 33 lessons and main experiments.
+"""Independent numerical comparisons for the 39 lessons and main experiments.
 Requires Node, Python, scipy, numpy, FiPy and fluids. No network calls.
 """
 import json
@@ -235,6 +235,40 @@ def independent(key, a, b, c=None, d=None):
         F, R, T, A = 96485., 8.314, 298.15, .07
         C, D, nu = b*1e-6, c*1e-6, a/1000
         return 1e6*.4463*F*A*C*np.sqrt(F*nu*D/(R*T)), 1e6*F*A*C*np.sqrt(D/np.pi), 1e4*np.sqrt(np.pi*D)
+    if key == "buffer":
+        Ka, Na, CT = 10**-b, .1*a/(50+a), c*50/(50+a)
+        h = brentq(lambda h: h+Na-1e-14/h-CT*Ka/(Ka+h), 1e-16, 10, xtol=1e-30, rtol=1e-15)
+        return -np.log10(h), 2303*(h+1e-14/h+CT*Ka*h/(Ka+h)**2), 100*Ka/(Ka+h)
+    if key == "gravity":
+        D, rho, mu, g = .05, 998.2, 1.002e-3, 9.80665
+        f = lambda u: fluids.friction_factor(Re=rho*u*D/mu, eD=4.5e-5/D)
+        u = brentq(lambda u: 2*g*a-(1+c+f(u)*b/D)*u*u, 1e-3, 50, xtol=1e-15)
+        return u, 1000*u*np.pi*D*D/4, f(u)*b/D*u*u/(2*g)
+    if key == "fourier":
+        k = np.arange(400)
+        terms = 4/((2*k+1)*np.pi)*np.sin((2*k+1)*np.pi/2)*np.exp(-((2*k+1)*np.pi)**2*b)
+        # FTCS on the 11 nodes; FiPy's cell grid is not the same stencil, so use NumPy here.
+        T = np.ones(11); T[0] = T[-1] = 0
+        for _ in range(round(b/(c*.01))):
+            T[1:-1] = T[1:-1]+c*np.diff(T, 2)
+        return 100*terms[:int(a)].sum(), 100*T[5], 100*terms.sum()
+    if key == "series":
+        rhs = lambda t, y: [-b*y[0], b*y[0]-c*y[1], c*y[1]]
+        sol = solve_ivp(rhs, [0, max(a, 1e-12)], [1., 0., 0.], rtol=1e-12, atol=1e-14)
+        peak = lambda t, y: b*y[0]-c*y[1]
+        top = solve_ivp(rhs, [0, 200], [1., 0., 0.], events=peak, rtol=1e-12, atol=1e-14).t_events[0][0]
+        return 100*sol.y[1][-1], 100*sol.y[2][-1], top
+    if key == "tanks":
+        n = int(a)
+        left = np.prod([1/(1+c*b/n)]*n)
+        from scipy.stats import gamma
+        return 100*(1-left), 100*(1-np.exp(-c*b)), gamma(n, scale=1/n).var()
+    if key == "mixing":
+        import sympy as sp
+        p, chi, N = sp.symbols("p chi N", positive=True)
+        G = p/N*sp.log(p)+(1-p)*sp.log(1-p)+chi*p*(1-p)
+        sub = {p: a/100, chi: b, N: c}
+        return float(G.subs(sub)), .5*(1+1/np.sqrt(c))**2, float(sp.diff(G, p, 2).subs(sub))
     if key == "capacity":
         result = linprog([-1],A_ub=np.ones((3,1)),b_ub=[a,b,c])
         assert result.success
@@ -253,7 +287,7 @@ tools = {
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
     "polymer":"NumPy · Functional group balance",
-    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "azeotrope":"SciPy · Activity coefficient VLE", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares"
+    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares"
 }
 benchmarks = {}
 for key, cases in fixtures["study"]:
