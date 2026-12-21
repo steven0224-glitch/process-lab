@@ -12,7 +12,11 @@ const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchang
   equilibrium:69.82388248163997,azeotrope:110.63500471790604,stability:5*Math.PI/4,
   damping:100*Math.exp(-Math.PI*.3/Math.sqrt(.91)),lumped:20+80*Math.exp(-120/125.61),sweep:31.46815113826117,
   buffer:4.160188967263221,gravity:4.178486842335724,fourier:400/Math.PI*Math.exp(-(Math.PI**2)*.02),
-  series:200*(Math.exp(-.5)-Math.exp(-1)),tanks:75,mixing:-0.15003932618277238};
+  series:200*(Math.exp(-.5)-Math.exp(-1)),tanks:75,mixing:-0.15003932618277238,
+  carburize:0.23866867202909725,lever:100*(30-107*18.3/144)/(107*(61.9-18.3)/144),
+  ergun:(150e-3*1e-3*.36/(.064e-6)+1.75*998e-6*.6/.064e-3)/1000,radical:833*5*Math.sqrt(.7*8.5e-6*.04/9.3e6)*60000,
+  mayo:100*.18/.628,chemostat:8,monod:1.7289570557014762,oxygen:100/3,blend:1000/17,glass:80,
+  tafel:2*Math.sinh(.05*96485.332/(8.314462618*298.15)),limiting:96485.332*1e-9*5/1e-5/10};
 assert.equal(list.length,Object.keys(checks).length);
 assert.equal(list.length,Object.keys(byId).length);
 let visited=0;
@@ -100,6 +104,23 @@ near(byId.series.calc(2,1,1)[0],100*2*Math.exp(-2));
 for(let n=1;n<10;n++)assert(byId.tanks.calc(n+1,5,.4)[0]>byId.tanks.calc(n,5,.4)[0]);
 near(byId.tanks.calc(1,5,.4)[0],100*2/3);
 near(byId.mixing.calc(50,0,1)[0],Math.log(.5));
+// Second curriculum pass: balances, limits and scalings of the twelve added lessons.
+{const L=byId.carburize;near(L.calc(8,925,L.calc(8,925,1)[1])[0],.6);near(L.calc(16,925,1)[1]/L.calc(4,925,1)[1],2);
+  for(let T=850;T<1050;T+=10)assert(L.calc(8,T+10,1)[2]>L.calc(8,T,1)[2]);}
+{const L=byId.lever;near(L.calc(107*18.3/144,220)[0],0);near(L.calc(107*61.9/144,220)[0],100);
+  for(let c=5;c<60;c++)assert(L.calc(c+1,220)[0]>=L.calc(c,220)[0]);}
+{const L=byId.ergun;for(const d of [.5,1,2,3]){const [,w,u]=L.calc(1,d,.4);near(L.calc(u,d,.4)[0],w)}}
+{const L=byId.radical;near(L.calc(.04,5,.7)[0]/L.calc(.01,5,.7)[0],2);near(L.calc(.01,5,.7)[1]/L.calc(.04,5,.7)[1],2);}
+{const L=byId.mayo;for(const [r1,r2] of [[.5,.45],[.05,.05],[.2,.9]]){const f=100*(1-r2)/(2-r1-r2);near(L.calc(f,r1,r2)[1],0)}
+  for(let f=0;f<=100;f+=10)near(L.calc(f,1,1)[0],f);}
+{const L=byId.chemostat;assert.equal(L.calc(.48,20,.5)[0],0);const opt=.5*(1-Math.sqrt(1/21));
+  assert(L.calc(opt,20,.5)[1]>=L.calc(opt-.01,20,.5)[1]&&L.calc(opt,20,.5)[1]>=L.calc(opt+.01,20,.5)[1]);}
+{const L=byId.monod;near(L.calc(0,.5,20)[0],.1);for(const t of [2,6,12,24]){const [X,S]=L.calc(t,.5,20);near(X+.5*S,.1+.5*20)}}
+{const L=byId.oxygen;for(const k of [250,300,400]){const DO=L.calc(k,10,5)[0];near(k*.25*(1-DO/100),50)}}
+{const L=byId.blend;near(L.calc(30,120,120)[2],2);for(let p=0;p<=100;p+=10){const [n,w]=L.calc(p,400,20);assert(n<=w)}}
+{const L=byId.glass;const [a,b]=L.calc(40,0);near(a,b);assert(L.calc(200,0)[0]<100&&L.calc(200,0)[0]>99);}
+{const L=byId.tafel;near(L.calc(-80,1,.5)[0],-L.calc(80,1,.5)[0]);assert(Math.abs(L.calc(1,1,.5)[0]/L.calc(1,1,.5)[1]-1)<1e-3);}
+{const L=byId.limiting;near(L.calc(5,5,50)[0]/L.calc(20,5,50)[0],4);near(L.calc(20,5,50)[1],1000*8.314462618*298.15/96485.332*Math.log(.5));}
 console.log("PASS",list.length,"exercises,",visited,"slider samples, all input corners, balances, inverses and physical limits");
 
 const practice=require("./practice.js");
@@ -111,7 +132,11 @@ const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchange
   equilibrium:100/Math.sqrt(17),azeotrope:67.01825197865381,stability:5*Math.PI,
   damping:115.31227684160841,lumped:502.44,sweep:20.163314331976082,
   buffer:8.7295371775732,gravity:4.396515513526111,fourier:46.51967335975545,
-  series:2*Math.LN2,tanks:100*(1-1.2**-10),mixing:.5321227766016839};
+  series:2*Math.LN2,tanks:100*(1-1.2**-10),mixing:.5321227766016839,
+  carburize:0.7751366,lever:100*(40-143*18.3/144)/(143*(61.9-18.3)/144),ergun:22.41385,
+  radical:833*8/Math.sqrt(.7*8.5e-6*9.3e6*.01),mayo:100*.48/.658,chemostat:.46*.5*(20-.46/.04),monod:11.07907,
+  oxygen:37.5,blend:420*(.5/400+.5/20),glass:1/(.8/372.65+.2/188.15)-273.15,
+  tafel:1000*Math.LN10*8.314462618*298.15/(.3*96485.332),limiting:1000*8.314462618*298.15/96485.332*Math.log(.1)};
 for(const {id,fields,calc} of list){
   const {basic,extra,compare}=practice[id];
   assert.notDeepEqual(compare[0].slice(1),compare[1].slice(1));

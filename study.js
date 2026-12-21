@@ -37,7 +37,18 @@ const study = (()=>{
     lev8:"Levenspiel, Chemical Reaction Engineering 3판 8장 · 직렬 1차 반응",
     lev14:"Levenspiel, Chemical Reaction Engineering 3판 14장 tanks-in-series model",
     flory:"Young & Lovell, Introduction to Polymers 3판 polymer solution 장 · Flory–Huggins 격자 이론",
-    capacity:"설계 응용 · 단계별 steady state balance에서 유도한 throughput 상한"
+    capacity:"설계 응용 · 단계별 steady state balance에서 유도한 throughput 상한",
+    askeland5:"Askeland, The Science and Engineering of Materials 5장 확산 · γ-Fe 속 carbon의 D₀·Q는 Callister 표 5.2 값",
+    askeland11:"Askeland, The Science and Engineering of Materials 11장 · Pb–Sn 공정 상태도(183 °C, 61.9·18.3 wt% Sn)",
+    ergun:"Wilkes, Fluid Mechanics for Chemical Engineers 4장 · Ergun 식과 minimum fluidization",
+    youngRad:"Young & Lovell, Introduction to Polymers 3판 radical polymerization · AIBN k_d는 고분자공학 기출 조건",
+    youngCo:"Young & Lovell, Introduction to Polymers 3판 copolymerization · terminal model",
+    bioKinetics:"생물화학공학 강의자료 Ch6 Kinetics of Microbial Growth · 발효공학 강의자료 Ch2 · Monod 모형",
+    kla:"발효공학 강의자료 Ch9 · 산소 전달 k_La와 OUR",
+    molarMass:"고분자물성 강의자료 3 Characterization of molecular weight · 고분자공학 기출",
+    foxFlory:"Fox & Flory, J. Appl. Phys. 21, 581 (1950) · Fox 식",
+    bard3:"Bard & Faulkner, Electrochemical Methods 2판 3장 · Butler–Volmer 식",
+    bard14:"Bard & Faulkner, Electrochemical Methods 2판 1.4절 · 물질 전달 한계 current"
   };
   const byId=id=>document.getElementById(id),drafts=new Map();
   const number=x=>String(Math.abs(x)<1e-12?0:Number(x.toPrecision(4)));
@@ -48,7 +59,8 @@ const study = (()=>{
   // Each output gets fixed decimals for the whole lesson: four significant figures at its largest
   // value across the sliders and their corners (0–5 places). Outputs spanning more than four decades keep number().
   let places=[];
-  const fixedPlaces=l=>{
+  // Lessons whose outputs span several decades (sig:true) keep four significant figures instead.
+  const fixedPlaces=l=>{if(l.sig)return l.outputs.map(()=>null);
     const base=defaults(l),seen=l.outputs.map(()=>[]);
     l.fields.forEach(([,,lo,hi,step],i)=>{
       const n=Math.round((hi-lo)/step);
@@ -294,7 +306,7 @@ const study = (()=>{
         ` 조건에서 <b>${goal}</b> 값을 구하세요.`;
       byId("answerUnit").textContent=unit;
       byId("answerUnit").hidden=!unit;
-      byId("sign").hidden=!["work","diffusion","osmosis","potential"].includes(l.id);
+      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting"].includes(l.id);
       answer.setAttribute("aria-label",modes[mode]+" 문제 "+goal+" "+unit);
       answer.value=attempt.answer||"";
       byId("worked").open=false;

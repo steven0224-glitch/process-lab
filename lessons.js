@@ -1,6 +1,28 @@
 "use strict";
 // Each control is [name, unit, minimum, maximum, step, initial]. The first drives the horizontal axis.
 // A second curve is allowed only when both quantities share one unit and one basis.
+// Shared numerics for the carburizing and batch-culture lessons.
+const lessonMath=(()=>{
+  // erf to double precision: Maclaurin series below 2.5, Lentz continued fraction for erfc above.
+  const erf=x=>{
+    if(x<0)return -erf(-x);
+    if(x<2.5){let s=0,t=x;for(let n=0;n<80;n++){s+=t/(2*n+1);t*=-x*x/(n+1)}return 2/Math.sqrt(Math.PI)*s}
+    let f=x,C=x,D=0;
+    for(let n=1;n<200;n++){const a=n/2;D=x+a*D;C=x+a/C;D=1/D;const d=C*D;f*=d;if(Math.abs(d-1)<1e-16)break}
+    return 1-Math.exp(-x*x)/Math.sqrt(Math.PI)/f;
+  };
+  // z with erf(z) = 0.6: carbon 0.6 wt% between surface 1.2 and core 0.2 wt%.
+  const zCase=(()=>{let z=.6;for(let i=0;i<50;i++)z-=(erf(z)-.6)/(2/Math.sqrt(Math.PI)*Math.exp(-z*z));return z})();
+  // Batch Monod: μmax·t = (KsY/A + 1)ln(X/X0) + (KsY/A)ln((A − X0)/(A − X)), A = Y·S0 + X0. Solved for X by bisection.
+  const monodX=(t,mu,S0)=>{
+    const X0=.1,Ks=1,Y=.5,A=Y*S0+X0,k=Ks*Y/A;
+    const time=X=>((k+1)*Math.log(X/X0)+k*Math.log((A-X0)/(A-X)))/mu;
+    let lo=X0,hi=A;
+    for(let i=0;i<200;i++){const m=(lo+hi)/2;if(m===lo||m===hi)break;if(time(m)<t)lo=m;else hi=m}
+    return (lo+hi)/2;
+  };
+  return {erf,zCase,monodX};
+})();
 const lessons = [
 { id:"split", year:1, course:"Chemical Process Calculations", title:"두 출구의 mass balance", book:"felder4", art:"separator", lab:"membrane",
   ask:"feed에서 A의 비율이 커지면 두 출구의 총 flow rate는 각각 어떻게 바뀔까?",
@@ -205,6 +227,17 @@ const lessons = [
   why:"density 1,000 kg/m³, viscosity 0.001 Pa·s, 내경 0.010 m다. radial momentum balance (1/r) d/dr(r du/dr) = (1/μ) dP/dx를 수치로 풀면 centerline velocity가 mean velocity의 두 배인 parabolic velocity profile을 얻는다. laminar flow에서 Darcy friction factor는 64/Re이고 Fanning friction factor는 16/Re다. Fanning 식에는 계수 앞에 4가 붙는다.",
   limit:"완전히 발달한 circular pipe의 정상 laminar flow다. 이 범위에서는 Re ≤ 2,000이다. 입구와 부속품의 손실은 제외한다.",
   check:0.15, hint:"laminar flow에서 velocity가 두 배면 friction factor는 절반이 됩니다. pressure drop은 velocity에 비례합니다." },
+{ id:"ergun", year:3, course:"Fluid Mechanics", title:"Packed bed pressure drop과 fluidization", book:"ergun", art:"ergun", lab:"tank", pair:true,
+  ask:"유속을 계속 올리면 packed bed는 언제 떠오르기 시작할까?",
+  fields:[["Superficial velocity u","mm/s",0.5,20,0.5,2],["Particle diameter d_p","mm",0.5,3,0.1,1],["Void fraction ε","",0.35,0.55,0.01,0.4]],
+  outputs:[["Ergun pressure drop","kPa"],["Bed weight가 버티는 pressure drop","kPa"],["Minimum fluidization velocity","mm/s"]],
+  calc:(u,d,e)=>{const mu=1e-3,rho=998,rp=2500,g=9.81,L=1,D=d/1000,
+    a=150*mu*(1-e)**2/(e**3*D*D),b=1.75*rho*(1-e)/(e**3*D),w=(1-e)*(rp-rho)*g,U=u/1000;
+    return [(a*U+b*U*U)*L/1000,w*L/1000,1000*2*w/(a+Math.sqrt(a*a+4*b*w))]},
+  rule:"ΔP/L = 150μu(1 − ε)²/(ε³d_p²) + 1.75ρu²(1 − ε)/(ε³d_p)　·　유동화: ΔP/L = (1 − ε)(ρ_p − ρ)g",
+  why:"packed bed의 pressure drop은 낮은 유속에서 점성 항(u에 비례), 높은 유속에서 관성 항(u²에 비례)이 지배한다. pressure drop이 입자층의 겉보기 무게와 같아지는 유속에서 입자가 떠오르기 시작한다. 그 뒤로는 pressure drop이 거의 일정하다.",
+  limit:"높이 1 m, 20 °C 물(ρ 998 kg/m³, μ 1.0 mPa·s), 입자 밀도 2500 kg/m³의 구형 입자다. 유동화 시작까지 ε은 그대로라고 둔다. u_mf보다 빠르면 실제 pressure drop은 bed weight 값에 머문다.",
+  check:1, hint:"u = 0.001 m/s에서 점성 항과 관성 항을 따로 구해 더하세요. 단위를 m와 Pa로 맞춥니다." },
 { id:"volume", year:3, course:"Reaction Engineering", title:"목표 conversion으로 reactor 설계", book:"fogler", art:"area", lab:"reactor",
   ask:"목표 conversion이 높을수록 어떤 reactor가 더 많은 volume을 요구할까?",
   fields:[["목표 conversion","%",0,95,1,60],["Inlet volumetric flow rate","L/min",1,10,0.5,4],["Rate constant","min⁻¹",0.1,1,0.05,0.5]],
@@ -234,6 +267,26 @@ const lessons = [
   why:"총 molar concentration이 일정하고 diffusivity는 10⁻⁹ m²/s다. 두께를 m로 바꿔 concentration gradient를 구하고 −D를 곱하면 mol/(m²·s)다. 표시는 10⁶배 한 µmol 단위다.",
   limit:"한 방향의 정상 diffusion이다. diffusivity와 cross-section은 일정하고 convection과 반응은 없다.",
   check:10, hint:"왼쪽 concentration이 더 낮으면 물질은 왼쪽으로 갑니다. 오른쪽을 양수로 둡니다." },
+{ id:"carburize", year:3, course:"Materials Engineering", title:"Carburizing 깊이와 temperature", book:"askeland5", art:"carburize", lab:"membrane",
+  ask:"같은 case depth를 얻으려면 temperature를 50 °C 올렸을 때 시간이 얼마나 줄어들까?",
+  fields:[["Carburizing 시간 t","h",1,24,1,8],["Temperature","°C",850,1050,10,925],["관측 깊이 x","mm",0.2,3,0.1,1]],
+  outputs:[["깊이 x의 carbon","wt%"],["Case depth (0.6 wt%)","mm"],["Diffusion coefficient D","×10⁻¹¹ m²/s"]],
+  calc:(t,T,x)=>{const D=2.3e-5*Math.exp(-148000/(8.314462618*(T+273.15))),L=2*Math.sqrt(D*t*3600);
+    return [1.2-1.0*lessonMath.erf(x/1000/L),1000*lessonMath.zCase*L,D*1e11]},
+  rule:"(C_s − C_x)/(C_s − C₀) = lessonMath.erf(x/(2√(Dt)))　·　D = D₀e^(−Q/RT)　·　case depth = 2z√(Dt), lessonMath.erf(z) = 0.6",
+  why:"표면을 높은 carbon 농도로 유지하면 carbon이 강 속으로 비정상 확산한다. 같은 농도가 나타나는 깊이는 √(Dt)에 비례한다. D는 temperature에 지수적으로 커지므로 temperature를 조금 올려도 시간이 크게 줄어든다.",
+  limit:"반무한 고체, 일정한 표면 농도 1.2 wt%, 처음 균일 0.2 wt%, D는 농도와 무관하다고 둔다. γ-Fe 속 carbon의 D₀ = 2.3×10⁻⁵ m²/s, Q = 148 kJ/mol을 쓴다.",
+  check:4, hint:"시간이 절반이면 √(Dt)는 1/√2배입니다. erf 안의 값이 √2배로 커집니다." },
+{ id:"lever", year:3, course:"Materials Engineering", title:"Pb–Sn phase diagram의 lever rule", book:"askeland11", art:"lever", lab:"membrane",
+  ask:"Liquid와 solid α가 함께 있을 때 두 상의 양은 어떻게 정해질까?",
+  fields:[["Overall Sn 조성 C₀","wt% Sn",5,60,1,40],["Temperature","°C",184,320,1,220]],
+  outputs:[["Liquid fraction","%"],["Liquid의 Sn 조성","wt% Sn"],["α의 Sn 조성","wt% Sn"]],
+  calc:(c,T)=>{const cl=(327-T)*61.9/144,ca=(327-T)*18.3/144;
+    return [100*Math.min(1,Math.max(0,(c-ca)/(cl-ca))),cl,ca]},
+  rule:"tie line 양 끝의 조성 C_α, C_L　·　W_L = (C₀ − C_α)/(C_L − C_α)　·　W_α = 1 − W_L",
+  why:"두 상 영역에서는 temperature가 두 상의 조성을 정하고, overall 조성은 두 상의 양만 정한다. 질량 수지를 정리하면 지렛대처럼 반대쪽 팔의 길이가 그 상의 분율이 된다. 183 °C 바로 위에서 남은 liquid는 굳으며 eutectic 조직이 된다.",
+  limit:"Pb 쪽 hypoeutectic 영역만 다룬다. liquidus와 solidus는 Pb 327 °C, eutectic 183 °C·61.9 wt% Sn, α 최대 고용도 18.3 wt% Sn을 잇는 직선으로 근사했다.",
+  check:30, hint:"C_L과 C_α는 temperature만으로 정해집니다. 220 °C에서 두 값을 먼저 구하세요." },
 { id:"lumped", year:3, course:"Heat and Mass Transfer", title:"작은 금속 구의 lumped cooling", book:"bergman5", art:"lumped", lab:"tank",
   ask:"바람을 세게 불어 h를 키우면 금속 구는 얼마나 빨리 식을까?",
   fields:[["Convection coefficient h","W/(m²·K)",5,200,5,25],["Sphere diameter D","mm",2,40,1,10],["냉각 시간 t","s",0,600,10,120]],
@@ -261,6 +314,25 @@ const lessons = [
   why:"두 종류의 이관능성 monomer에서 r은 적은 쪽의 초기 functional group 수를 많은 쪽으로 나눈 값이다. r = 1이면 Xₙ = 1/(1 − p)로 줄어든다.",
   limit:"선형 step-growth polymerization에서 functional group의 반응성이 같다고 가정한다. cyclization과 branching은 무시한다.",
   check:95, hint:"conversion을 0.95로 넣고 r을 반올림하지 마세요." },
+{ id:"radical", year:3, course:"Polymer Engineering", title:"Radical polymerization의 rate와 chain 길이", book:"youngRad", art:"radical", lab:"reactor",
+  ask:"Initiator를 늘리면 반응은 빨라지는데 chain은 왜 짧아질까?",
+  fields:[["Initiator [I]","mol/L",0.001,0.05,0.001,0.01],["Monomer [M]","mol/L",1,9,0.5,5],["Initiator efficiency f","",0.3,1,0.05,0.7]],
+  outputs:[["Polymerization rate R_p","mmol/(L·min)"],["Number-average DP x̄_n",""],["1 h 뒤 conversion","%"]],
+  calc:(I,M,f)=>{const kd=8.5e-6,kp=833,kt=9.3e6,r=Math.sqrt(f*kd*I/kt);
+    return [kp*M*r*60000,kp*M/Math.sqrt(f*kd*kt*I),100*(1-Math.exp(-kp*r*3600))]},
+  rule:"R_p = k_p[M](fk_d[I]/k_t)^½　·　ν = k_p[M]/(2(fk_dk_t[I])^½)　·　x̄_n = 2ν (combination)",
+  why:"radical 농도는 생성(2fk_d[I])과 정지(2k_t[M·]²)가 같아지는 정상 상태에서 √[I]에 비례한다. rate는 radical 농도에 비례하고, chain 하나가 자라는 길이는 radical 농도에 반비례한다. 그래서 initiator를 4배로 늘리면 rate는 2배, x̄_n은 1/2이 된다.",
+  limit:"60 °C MMA, AIBN k_d = 8.5×10⁻⁶ s⁻¹. k_p = 833 L/(mol·s), k_t = 9.3×10⁶ L/(mol·s)는 문헌 대표값이다. 정지는 모두 combination, 연쇄 이동 없음, [I]는 1 h 동안 일정하다고 둔다.",
+  check:0.04, hint:"[I]를 4배로 늘리면 R_p는 √4배입니다. 기본값 [I] = 0.01 M의 R_p에서 출발하세요." },
+{ id:"mayo", year:3, course:"Polymer Engineering", title:"Copolymer 조성과 reactivity ratio", book:"youngCo", art:"mayo", lab:"reactor",
+  ask:"Monomer를 반반 넣으면 copolymer도 반반일까?",
+  fields:[["Feed의 monomer 1 분율 f₁","%",0,100,1,50],["Reactivity ratio r₁","",0.05,2,0.05,0.5],["Reactivity ratio r₂","",0.05,2,0.05,0.45]],
+  outputs:[["Copolymer의 monomer 1 분율 F₁","%"],["F₁ − f₁","%p"],["r₁r₂",""]],
+  calc:(p,r1,r2)=>{const f=p/100,g=1-f,F=(r1*f*f+f*g)/(r1*f*f+2*f*g+r2*g*g);return [100*F,100*(F-f),r1*r2]},
+  rule:"F₁ = (r₁f₁² + f₁f₂)/(r₁f₁² + 2f₁f₂ + r₂f₂²)　·　azeotrope f₁ = (1 − r₂)/(2 − r₁ − r₂)",
+  why:"r₁ = k₁₁/k₁₂는 chain 끝의 monomer 1이 같은 monomer를 얼마나 더 좋아하는지 나타낸다. r₁과 r₂가 둘 다 1보다 작으면 교대로 붙으려 하고, 한 조성에서 F₁ = f₁인 azeotrope가 생긴다. r₁r₂ = 1이면 ideal, 0에 가까우면 alternating이다.",
+  limit:"terminal model, 낮은 conversion의 순간 조성이다. 반응이 진행하면 feed 조성이 바뀌어 copolymer 조성도 흐른다.",
+  check:20, hint:"f₁ = 0.2, f₂ = 0.8을 넣습니다. 분자와 분모에 공통으로 f₁f₂ 항이 있습니다." },
 { id:"residence", year:3, course:"Reaction Engineering · Fluids", title:"Residence time이 퍼지는 이유", book:"rtd", art:"mixer", lab:"reactor",
   ask:"mean residence time이 지나면 처음 들어온 tracer는 전부 나갔을까?",
   fields:[["관측 시각","min",0,30,0.5,5],["Mean residence time","min",1,10,0.5,5]],
@@ -330,6 +402,24 @@ const lessons = [
   why:"Flory–Huggins 격자 모형에서 polymer 한 사슬은 N칸을 차지한다. 사슬이 길수록 polymer의 혼합 entropy 항 (φ/N)ln φ가 작아져 χ가 조금만 커도 섞이지 않는다. curvature가 음수인 composition은 spinodal 안쪽이라 저절로 두 상으로 나뉜다.",
   limit:"평균장 격자 모형이고 χ는 composition에 무관한 상수다. 부피 변화와 사슬 길이 분포는 넣지 않았다.",
   check:50, hint:"φ = 0.5이면 두 log 항이 모두 ln 0.5입니다. polymer 항에는 1/N이 붙습니다." },
+{ id:"blend", year:4, course:"Polymer Properties", title:"두 시료를 섞은 Mn과 Mw", book:"molarMass", art:"blend", lab:"membrane", pair:true,
+  ask:"분자량이 다른 두 시료를 섞으면 Mn과 Mw 중 어느 쪽이 더 크게 흔들릴까?",
+  fields:[["시료 A의 mass fraction","%",0,100,1,50],["시료 A의 Mn","kg/mol",10,500,10,200],["시료 B의 Mn","kg/mol",10,500,10,50]],
+  outputs:[["Blend Mn","kg/mol"],["Blend Mw","kg/mol"],["Dispersity Đ",""]],
+  calc:(p,a,b)=>{const w=p/100,Mn=1/(w/a+(1-w)/b),Mw=w*2*a+(1-w)*2*b;return [Mn,Mw,Mw/Mn]},
+  rule:"1/Mn = Σwᵢ/Mnᵢ　·　Mw = ΣwᵢMwᵢ　·　Đ = Mw/Mn",
+  why:"Mn은 사슬 수로 평균하므로 짧은 사슬이 많은 시료에 끌려간다. Mw는 질량으로 평균하므로 긴 사슬 쪽으로 기운다. 두 시료가 각각 Đ = 2여도 섞으면 분포가 넓어져 Đ가 2보다 커진다.",
+  limit:"두 시료 모두 Đ = 2(most probable 분포)라고 두었다. 섞는 동안 반응이나 분해는 없다.",
+  check:20, hint:"mass fraction은 w_A = 0.2, w_B = 0.8입니다. Mn은 harmonic 평균입니다." },
+{ id:"glass", year:4, course:"Polymer Properties", title:"분자량과 plasticizer가 낮추는 Tg", book:"foxFlory", art:"glass", lab:"membrane", pair:true,
+  ask:"사슬을 짧게 하는 것과 plasticizer를 넣는 것 중 무엇이 Tg를 더 많이 낮출까?",
+  fields:[["Number-average molar mass Mn","kg/mol",2,200,1,20],["Plasticizer mass fraction","%",0,40,1,10]],
+  outputs:[["Tg (Fox–Flory)","°C"],["Plasticizer를 넣은 Tg (Fox)","°C"],["Tg∞ 대비 감소","K"]],
+  calc:(M,p)=>{const Tg=100-1e5/(M*1000),w=p/100,T=1/((1-w)/(Tg+273.15)+w/188.15)-273.15;return [Tg,T,100-T]},
+  rule:"Tg = Tg∞ − K/Mn (Fox–Flory)　·　1/Tg = w₁/Tg₁ + w₂/Tg₂ (Fox, K 단위)",
+  why:"사슬 끝은 주변보다 자유 부피가 커서, 사슬이 짧아 끝이 많을수록 Tg가 낮아진다. Mn이 커지면 이 효과가 1/Mn로 사라진다. plasticizer는 Tg가 아주 낮은 작은 분자라 질량 분율만큼 혼합물의 Tg를 끌어내린다.",
+  limit:"polystyrene Tg∞ = 100 °C, K = 1.0×10⁵ K·g/mol(Fox & Flory 1950). plasticizer Tg = −85 °C로 가정했다. Fox 식은 절대 temperature로 계산한다.",
+  check:5, hint:"Mn = 5000 g/mol입니다. K/Mn에서 Mn 단위를 g/mol로 맞추세요." },
 { id:"potential", year:4, course:"Electrochemistry", title:"Reaction quotient와 cell potential", book:"nernst", art:"cell", lab:"reactor",
   ask:"reaction quotient가 열 배가 되면 cell potential은 얼마나 이동할까?",
   fields:[["log₁₀ Q","",-4,4,0.1,1],["전자 수 n","",1,3,1,2],["Absolute temperature","K",280,330,1,298]],
@@ -358,6 +448,54 @@ const lessons = [
   why:"n = 1인 reversible redox couple과 면적 0.07 cm²의 disk electrode다. 25 °C에서 i_p 식의 앞 계수는 2.69 × 10⁵이다. linear sweep의 peak current는 √ν에 비례하고, potential step 뒤 current는 Cottrell 식에 따라 √t에 반비례해 줄어든다. diffusion layer 두께는 √(πDt)로 어림한다.",
   limit:"semi-infinite planar diffusion과 reversible kinetics를 가정한다. charging current와 solution resistance는 넣지 않았다.",
   check:400, hint:"ν는 V/s, C*는 mol/cm³, D는 cm²/s로 바꿔 넣으세요." },
+{ id:"tafel", year:4, course:"Electrochemistry", title:"Overpotential과 Butler–Volmer current", book:"bard3", art:"tafel", lab:"reactor", pair:true, sig:true,
+  ask:"Overpotential을 두 배로 하면 current도 두 배가 될까?",
+  fields:[["Overpotential η","mV",-200,200,5,50],["Exchange current density i₀","mA/cm²",0.1,5,0.1,1],["Transfer coefficient α","",0.3,0.7,0.05,0.5]],
+  outputs:[["Current density i","mA/cm²"],["선형 근사 i₀fη","mA/cm²"],["Anodic Tafel slope","mV/decade"]],
+  calc:(e,i0,a)=>{const f=96485.332/(8.314462618*298.15),h=e/1000;return [i0*(Math.exp(a*f*h)-Math.exp(-(1-a)*f*h)),i0*f*h,1000*Math.LN10/(a*f)]},
+  rule:"i = i₀[e^(αfη) − e^(−(1−α)fη)], f = F/RT　·　|η| ≪ RT/F: i ≈ i₀fη　·　큰 η: η = (2.303/αf)log(i/i₀)",
+  why:"overpotential은 산화와 환원의 활성화 장벽을 반대 방향으로 기울인다. 작은 η에서는 두 지수 항의 차가 η에 비례하고, 큰 η에서는 한쪽만 남아 current가 지수로 커진다. 이 직선 구간의 기울기가 Tafel slope다.",
+  limit:"25 °C, 1전자 반응, 물질 전달 제한과 용액 저항은 없다고 둔다. 큰 current에서는 실제로 한계 current에 막힌다.",
+  check:100, hint:"f = F/RT ≈ 38.92 V⁻¹, αfη = 0.5 × 38.92 × 0.1입니다. 두 지수 항을 모두 계산하세요." },
+{ id:"limiting", year:4, course:"Electrochemistry", title:"Limiting current와 concentration overpotential", book:"bard14", art:"limiting", lab:"membrane",
+  ask:"교반을 세게 하면 전극이 낼 수 있는 current의 상한은 어떻게 바뀔까?",
+  fields:[["Diffusion layer 두께 δ","µm",5,100,5,20],["Bulk concentration C*","mM",1,20,1,5],["Current 비 i/i_l","%",5,99,1,50]],
+  outputs:[["Limiting current density","mA/cm²"],["Concentration overpotential","mV"],["전극 표면 concentration","mM"]],
+  calc:(d,C,p)=>{const r=p/100;return [96485.332*1e-9*C/(d*1e-6)/10,1000*8.314462618*298.15/96485.332*Math.log(1-r),C*(1-r)]},
+  rule:"i_l = nFDC*/δ　·　C(0) = C*(1 − i/i_l)　·　η_conc = (RT/nF)ln(1 − i/i_l)",
+  why:"반응물이 확산층을 건너 전극에 닿는 속도가 current의 상한이다. 표면 농도가 0이 되면 더 빨리 공급할 수 없어 current가 i_l에 머문다. 교반을 세게 하면 δ가 얇아져 i_l이 커진다. i가 i_l에 다가가면 표면 농도를 유지하려고 overpotential이 급격히 커진다.",
+  limit:"25 °C, n = 1, D = 1.0×10⁻⁵ cm²/s, 선형 확산층(Nernst 모형), 전극 반응은 충분히 빠르다고 둔다. overpotential은 환원 방향을 음수로 적는다.",
+  check:10, hint:"SI로 바꿉니다. D = 10⁻⁹ m²/s, C* = 5 mol/m³, δ = 10⁻⁵ m이고 A/m²를 10으로 나누면 mA/cm²입니다." },
+{ id:"chemostat", year:4, course:"Biochemical Engineering", title:"Chemostat의 dilution rate와 washout", book:"bioKinetics", art:"chemostat", lab:"reactor",
+  ask:"유입을 빠르게 할수록 생산성은 계속 오를까?",
+  fields:[["Dilution rate D","h⁻¹",0.02,0.8,0.02,0.3],["Feed substrate S₀","g/L",5,50,1,20],["Maximum growth rate μ_max","h⁻¹",0.2,1,0.05,0.5]],
+  outputs:[["Cell concentration X","g/L"],["Productivity DX","g/(L·h)"],["Washout dilution rate","h⁻¹"]],
+  calc:(D,S0,mu)=>{const Ks=1,Y=.5,crit=mu*S0/(Ks+S0);
+    if(D>=crit)return [0,0,crit];
+    const S=Ks*D/(mu-D),X=Y*(S0-S);return [X,D*X,crit]},
+  rule:"정상 상태 μ = D　·　S = K_sD/(μ_max − D)　·　X = Y(S₀ − S)　·　D_crit = μ_max S₀/(K_s + S₀)",
+  why:"정상 상태에서는 세포가 자라는 속도가 씻겨 나가는 속도와 같아야 하므로 μ = D다. D를 올리면 남는 기질 S가 늘고 X는 줄지만 DX는 한동안 커진다. D가 D_crit를 넘으면 세포가 자라는 속도보다 빨리 씻겨 나가 X = 0이 된다.",
+  limit:"Monod 성장, K_s = 1 g/L, 수율 Y = 0.5 g cell/g substrate, 유지 대사와 사멸은 무시한다. 무균 feed, 완전 혼합이다.",
+  check:0.4, hint:"μ = D = 0.4에서 S = 1 × 0.4/(0.5 − 0.4)를 먼저 구하세요." },
+{ id:"monod", year:4, course:"Biochemical Engineering", title:"Batch 배양의 cell과 substrate", book:"bioKinetics", art:"monod", lab:"reactor",
+  ask:"Substrate를 두 배 넣으면 다 먹는 데 두 배가 걸릴까?",
+  fields:[["배양 시간 t","h",0,24,0.5,8],["Maximum growth rate μ_max","h⁻¹",0.2,1,0.05,0.5],["초기 substrate S₀","g/L",5,50,1,20]],
+  outputs:[["Cell concentration X","g/L"],["Substrate S","g/L"],["Substrate 99% 소진 시각","h"]],
+  calc:(t,mu,S0)=>{const X0=.1,Ks=1,Y=.5,A=Y*S0+X0,k=Ks*Y/A,X=lessonMath.monodX(t,mu,S0),Xe=X0+.99*Y*S0;
+    return [X,Math.max(0,(A-X)/Y),((k+1)*Math.log(Xe/X0)+k*Math.log((A-X0)/(A-Xe)))/mu]},
+  rule:"dX/dt = μ_max SX/(K_s + S)　·　S = S₀ − (X − X₀)/Y　·　μ_max t = (K_sY/A + 1)ln(X/X₀) + (K_sY/A)ln((A − X₀)/(A − X)), A = YS₀ + X₀",
+  why:"S가 K_s보다 훨씬 크면 세포는 μ_max로 지수 성장한다. 그래서 S₀를 두 배로 늘려도 소진 시각은 두 배가 되지 않고, 세포가 한 번 더 두 배가 되는 시간 ln2/μ_max보다도 적게 늦어진다. S가 K_s 가까이 떨어지면 성장이 갑자기 멈춘다.",
+  limit:"X₀ = 0.1 g/L, K_s = 1 g/L, Y = 0.5, lag phase와 사멸, 산소 제한은 없다고 둔다.",
+  check:6, hint:"S ≫ K_s이면 X ≈ X₀e^(μ_max t)로 어림됩니다. 정확한 값은 식을 X에 대해 풀어야 합니다." },
+{ id:"oxygen", year:4, course:"Fermentation Engineering", title:"k_La와 dissolved oxygen", book:"kla", art:"oxygen", lab:"reactor",
+  ask:"교반을 약하게 하면 언제부터 세포가 산소에 굶을까?",
+  fields:[["Volumetric mass transfer coefficient k_La","h⁻¹",20,400,10,150],["Cell concentration X","g/L",1,30,1,10],["Specific O₂ uptake rate q_O₂","mmol/(g·h)",1,10,0.5,5]],
+  outputs:[["Dissolved oxygen","% sat"],["실제 O₂ uptake rate","mmol/(L·h)"],["DO 20%에 필요한 k_La","h⁻¹"]],
+  calc:(k,X,q)=>{const C=.25,need=q*X,DO=Math.max(0,C-need/k);return [100*DO/C,Math.min(need,k*C),need/(.8*C)]},
+  rule:"OTR = k_La(C* − C)　·　OUR = q_O₂X　·　정상 상태 OTR = OUR → C = C* − q_O₂X/k_La",
+  why:"정상 상태에서 공기에서 녹아드는 산소와 세포가 쓰는 산소가 같다. k_La가 작아 C*까지 끌어와도 OUR을 못 채우면 DO가 0으로 떨어지고, 세포는 k_LaC*만큼만 산소를 쓴다. 이때 성장이 산소 전달에 묶인다.",
+  limit:"C* = 0.25 mmol/L(공기 포화, 약 30 °C)로 고정한다. q_O₂는 DO와 무관하다고 두었고 실제로는 critical DO 아래에서 줄어든다.",
+  check:300, hint:"OUR = 5 × 10 = 50 mmol/(L·h)입니다. C = 0.25 − 50/300을 C*로 나눠 %로 바꾸세요." },
 { id:"yield", year:4, course:"Biochemical Engineering · Separations", title:"여러 단계의 recovery", book:"felder4", art:"yield", lab:"membrane",
   ask:"각 단계의 recovery가 90%라면 세 단계를 거친 뒤에도 90%가 남을까?",
   fields:[["첫 단계 recovery","%",10,100,1,90],["둘째 단계 recovery","%",10,100,1,90],["셋째 단계 recovery","%",10,100,1,90]],

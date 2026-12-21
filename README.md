@@ -1,6 +1,6 @@
 # Process Lab
 
-화학공학을 공부하는 학생을 위한 한국어 가상 실험실입니다. Level control, reactor, membrane filtration 실험과 학년별 계산 실습 39개를 브라우저에서 실행합니다. 외부 서버와 계정은 필요 없습니다. 화면의 공학 용어는 영어로 씁니다.
+화학공학을 공부하는 학생을 위한 한국어 가상 실험실입니다. Level control, reactor, membrane filtration 실험과 학년별 계산 실습 51개를 브라우저에서 실행합니다. 외부 서버와 계정은 필요 없습니다. 화면의 공학 용어는 영어로 씁니다.
 
 ## 시작하기
 
@@ -21,9 +21,9 @@ Tank, CSTR과 membrane 위 flow channel에서 **Vectors**를 켜면 particle 궤
 - 3학년 **Friction factor의 두 정의**: circular pipe laminar flow의 radial momentum balance를 수치로 풀어, particle이 반경별 velocity로 움직이고 centerline velocity가 mean velocity의 두 배인 parabolic profile을 함께 그립니다.
 - 1학년 **Heat exchanger의 temperature difference**: hot side heat capacity rate 입력과 counter-current·co-current 전환을 더했습니다. Energy balance로 cold side heat capacity rate를 구하고, cold inlet 20 °C 가정에서 길이 방향 두 fluid의 temperature를 그립니다. 성립하지 않는 조합은 그림에서 이유를 알려 줍니다.
 
-주소 없이 열면 **첫 화면**이 나옵니다. **Plate I**의 **Reflux ratio R** 슬라이더를 움직이면 binary distillation column 단면과 McCabe–Thiele 선도가 함께 다시 그려지고 Rmin, theoretical stage, feed stage가 바뀝니다(α = 2.5, z = 0.50, xD = 0.95, xB = 0.05, q = 1, constant molar overflow). Tray나 McCabe–Thiele 계단을 누르면 같은 단의 액체·증기 조성이 나옵니다. 아래 장치 카탈로그의 세 그림은 실험실과 같은 Stokes 해로 장치 안 액체를 움직입니다. **실험실 열기**는 `#tank`, **학년별 실습 39주제**는 `#study`, 머리글 왼쪽 **Process Lab** 로고는 `#home`으로 갑니다. 첫 화면으로 가면 실험 재생이 멈추고, 돌아오면 입력값과 재생 위치가 남아 있습니다.
+주소 없이 열면 **첫 화면**이 나옵니다. **Plate I**의 **Reflux ratio R** 슬라이더를 움직이면 binary distillation column 단면과 McCabe–Thiele 선도가 함께 다시 그려지고 Rmin, theoretical stage, feed stage가 바뀝니다(α = 2.5, z = 0.50, xD = 0.95, xB = 0.05, q = 1, constant molar overflow). Tray나 McCabe–Thiele 계단을 누르면 같은 단의 액체·증기 조성이 나옵니다. 아래 장치 카탈로그의 세 그림은 실험실과 같은 Stokes 해로 장치 안 액체를 움직입니다. **실험실 열기**는 `#tank`, **학년별 실습 51주제**는 `#study`, 머리글 왼쪽 **Process Lab** 로고는 `#home`으로 갑니다. 첫 화면으로 가면 실험 재생이 멈추고, 돌아오면 입력값과 재생 위치가 남아 있습니다.
 
-**학년별 실습**에는 39개 주제와 기본·응용 문제 78개가 있습니다. 학년은 추천 순서입니다. 먼저 질문을 읽고 변화 방향을 예상한 뒤 그림 위에서 두 조건을 번갈아 선택하세요. 그래프 아래 **두 조건의 계산 결과와 해설**을 열면 두 기준 조건의 수치와 계산 도구를 확인할 수 있습니다. 슬라이더는 자유롭게 바꿀 수 있고, 비교표와 문제 조건은 고정됩니다.
+**학년별 실습**에는 51개 주제와 기본·응용 문제 102개가 있습니다. 학년은 추천 순서입니다. 먼저 질문을 읽고 변화 방향을 예상한 뒤 그림 위에서 두 조건을 번갈아 선택하세요. 그래프 아래 **두 조건의 계산 결과와 해설**을 열면 두 기준 조건의 수치와 계산 도구를 확인할 수 있습니다. 슬라이더는 자유롭게 바꿀 수 있고, 비교표와 문제 조건은 고정됩니다.
 
 **직접 계산하기**에서 기본 또는 응용을 골라 단위 없이 숫자를 입력하고 **채점**을 누르세요. 숫자로 한 번 답하면 **계산 과정 보기**와 **문제 조건을 그림에 적용**을 이용할 수 있습니다. 오답은 해당 학년의 **다시 풀기**에 모입니다. 맞히면 목록에서 빠집니다. 입력값과 진도는 현재 페이지 안에서만 유지되며 새로고침하면 초기화됩니다.
 

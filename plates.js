@@ -399,6 +399,115 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
         dot(x+9,49,5,slow?red:trim)+(i<2?arrow(x+150,94,x+176,94):"");
     })+label(290,178,line?"최대 "+fmt(u)+" 개/h":"Cumulative recovery "+pct(u),blue);
   }
+  case "carburize":{
+    // Carbon profile into the steel at the current t and T; dashed 0.6 wt% line meets the case depth.
+    const calc=x=>lessons.find(l=>l.id==="carburize").calc(a,b,x)[0],X=x=>60+160*x,Y=c=>150-110*(c-.2);
+    return note(290,24,slot("t "+a+" h",2)+" · "+slot(b+" °C",4))+rect(30,40,30,110,"var(--glass)",ink,2)+note(45,166,"표면")+
+      path("M60 40V150H540")+path(`M60 ${Y(.6)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
+      path("M"+[...Array(121)].map((_,i)=>X(i/40).toFixed(1)+" "+Y(calc(i/40)).toFixed(1)).join("L"),blue,3)+
+      (v<=3?path(`M${X(v).toFixed(1)} 40V150`,red,1.5,"none",'stroke-dasharray="4 4"'):"")+dot(X(c),Y(u),6,blue)+
+      note(170,188,slot("C "+fmt(u)+" wt%",4),blue)+note(430,188,slot("Case depth "+fmt(v)+" mm",4),red);
+  }
+  case "lever":{
+    // Pb-rich side of the Pb–Sn diagram, straight liquidus and solidus; the tie line at T and the alloy C₀.
+    const X=s=>60+4.8*s,Y=T=>160-120*(T-160)/180,pt=(s,T)=>X(s).toFixed(1)+" "+Y(T).toFixed(1);
+    return note(290,24,"Pb–Sn · tie line at "+slot(b+" °C",3))+path("M60 30V160H540")+
+      path("M"+pt(0,327)+"L"+pt(61.9,183)+"L"+pt(100,232),ink,2)+path("M"+pt(0,327)+"L"+pt(18.3,183)+"L"+pt(97.8,183)+"L"+pt(100,232),ink,1.5)+
+      note(X(80),Y(300),"Liquid")+note(X(6),Y(200),"α")+note(X(17),Y(262),"L + α")+
+      path(`M${pt(w,b)}L${pt(v,b)}`,red,3)+dot(X(w),Y(b),5,red)+dot(X(v),Y(b),5,red)+dot(X(a),Y(b),7,blue)+
+      note(170,188,slot("Liquid "+pct(u),5),blue)+note(430,188,slot("C_L "+fmt(v)+" wt% Sn",4),red);
+  }
+  case "ergun":{
+    // Ergun pressure drop over 0–20 mm/s against the bed weight; the bed lifts where the two cross.
+    const calc=s=>lessons.find(l=>l.id==="ergun").calc(s,b,c)[0],top=Math.max(calc(20),v)*1.1,X=s=>60+24*s,Y=p=>150-110*p/top;
+    return note(290,24,"d_p "+slot(b.toFixed(1),2)+" mm · ε "+slot(c.toFixed(2),3))+path("M60 40V150H540")+
+      path(`M60 ${Y(v).toFixed(1)}H540`,red,2,"none",'stroke-dasharray="6 5"')+
+      path("M"+[...Array(81)].map((_,i)=>X(i/4).toFixed(1)+" "+Y(calc(i/4)).toFixed(1)).join("L"),blue,3)+
+      (w<=20?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="4 4"'):"")+dot(X(a),Y(u),6,blue)+
+      note(170,188,slot("ΔP "+fmt(u)+" kPa",4),blue)+note(430,188,slot("u_mf "+fmt(w)+" mm/s",4),red);
+  }
+  case "radical":{
+    // R_p rises as √[I] while x̄_n falls as 1/√[I]; each curve on its own scale over 0.001–0.05 mol/L.
+    const calc=I=>lessons.find(l=>l.id==="radical").calc(I,b,c),X=I=>60+480*(I-.001)/.049;
+    const hiR=calc(.05)[0],hiX=calc(.001)[1],Y=f=>150-110*f,s=[...Array(50)].map((_,i)=>.001+i*.001);
+    const line=(k,hi,color)=>path("M"+s.map(I=>X(I).toFixed(1)+" "+Y(calc(I)[k]/hi).toFixed(1)).join("L"),color,3);
+    return note(290,24,"[M] "+slot(b,2)+" mol/L · f "+slot(c,3))+path("M60 40V150H540")+
+      line(0,hiR,blue)+line(1,hiX,red)+dot(X(a),Y(u/hiR),6,blue)+dot(X(a),Y(v/hiX),6,red)+
+      note(170,188,slot("R_p "+fmt(u),4)+" mmol/(L·min)",blue)+left(360,188,"x̄_n "+fmt(v),red,5);
+  }
+  case "mayo":{
+    // Instantaneous copolymer composition F₁ against feed f₁; the dashed diagonal is F₁ = f₁.
+    const calc=f=>lessons.find(l=>l.id==="mayo").calc(f,b,c)[0],X=f=>60+4.8*f,Y=F=>150-1.1*F,az=(1-c)/(2-b-c);
+    return note(290,24,"r₁ "+slot(b,3)+" · r₂ "+slot(c,3))+path("M60 40V150H540")+path(`M60 150L540 40`,ink,1,"none",'stroke-dasharray="6 5"')+
+      path("M"+[...Array(101)].map((_,f)=>X(f).toFixed(1)+" "+Y(calc(f)).toFixed(1)).join("L"),blue,3)+
+      (az>0&&az<1?dot(X(100*az),Y(100*az),5,ink):"")+dot(X(a),Y(u),6,red)+
+      note(170,188,slot("F₁ "+pct(u),5),blue)+note(430,188,slot("r₁r₂ "+fmt(w),4),red);
+  }
+  case "chemostat":{
+    // X and DX over D, each on its own scale; both fall to zero at washout (dashed).
+    const calc=D=>lessons.find(l=>l.id==="chemostat").calc(D,b,c),X=D=>60+600*D,ds=[...Array(81)].map((_,i)=>i/100);
+    const hiX=.5*b,hiP=Math.max(...ds.map(D=>calc(D)[1]))||1,Y=f=>150-110*f;
+    const line=(k,hi,color)=>path("M"+ds.map(D=>X(D).toFixed(1)+" "+Y(calc(D)[k]/hi).toFixed(1)).join("L"),color,3);
+    return note(290,24,"S₀ "+slot(b,2)+" g/L · μ_max "+slot(c,3)+" h⁻¹")+path("M60 40V150H540")+
+      (w<=.8?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
+      line(0,hiX,blue)+line(1,hiP,red)+dot(X(a),Y(u/hiX),6,blue)+dot(X(a),Y(v/hiP),6,red)+
+      note(170,188,slot("X "+fmt(u)+" g/L",4),blue)+note(430,188,slot("DX "+fmt(v)+" g/(L·h)",4),red);
+  }
+  case "monod":{
+    // Cells and substrate over 0–24 h on one g/L axis; dashed line where 99% of S₀ is used.
+    const calc=t=>lessons.find(l=>l.id==="monod").calc(t,b,c),top=Math.max(c,.5*c+.1),X=t=>60+20*t,Y=g=>150-110*g/top;
+    const ts=[...Array(97)].map((_,i)=>i/4),rows=ts.map(calc);
+    return note(290,24,"μ_max "+slot(b,3)+" h⁻¹ · S₀ "+slot(c,2)+" g/L")+path("M60 40V150H540")+
+      (w<=24?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
+      path("M"+ts.map((t,i)=>X(t).toFixed(1)+" "+Y(rows[i][0]).toFixed(1)).join("L"),blue,3)+
+      path("M"+ts.map((t,i)=>X(t).toFixed(1)+" "+Y(rows[i][1]).toFixed(1)).join("L"),red,3)+
+      dot(X(a),Y(u),6,blue)+dot(X(a),Y(v),6,red)+
+      note(170,188,slot("X "+fmt(u)+" g/L",4),blue)+note(430,188,slot("S "+fmt(v)+" g/L",4),red);
+  }
+  case "oxygen":{
+    // Steady DO over k_La 20–400 h⁻¹; dashed line at 20% saturation.
+    const calc=k=>lessons.find(l=>l.id==="oxygen").calc(k,b,c)[0],X=k=>60+480*(k-20)/380,Y=p=>150-1.1*p;
+    return note(290,24,"X "+slot(b,2)+" g/L · q_O₂ "+slot(c,3)+" mmol/(g·h)")+path("M60 40V150H540")+
+      path(`M60 ${Y(20)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
+      path("M"+[...Array(77)].map((_,i)=>X(20+5*i).toFixed(1)+" "+Y(calc(20+5*i)).toFixed(1)).join("L"),blue,3)+dot(X(a),Y(u),6,red)+
+      note(170,188,slot("DO "+pct(u),5),blue)+note(430,188,slot("OUR "+fmt(v)+" mmol/(L·h)",4),red);
+  }
+  case "blend":{
+    // Mn and Mw of the blend over the mass fraction of A, both in kg/mol.
+    const calc=p=>lessons.find(l=>l.id==="blend").calc(p,b,c),top=2*Math.max(b,c)*1.05,X=p=>60+4.8*p,Y=m=>150-110*m/top;
+    const line=(k,color)=>path("M"+[...Array(101)].map((_,p)=>X(p).toFixed(1)+" "+Y(calc(p)[k]).toFixed(1)).join("L"),color,3);
+    return note(290,24,"A "+slot(b,3)+" · B "+slot(c,3)+" kg/mol")+path("M60 40V150H540")+line(0,blue)+line(1,red)+
+      dot(X(a),Y(u),6,blue)+dot(X(a),Y(v),6,red)+
+      note(170,188,slot("Mn "+fmt(u)+" kg/mol",4),blue)+note(430,188,slot("Mw "+fmt(v)+" kg/mol",4),red);
+  }
+  case "glass":{
+    // Tg over Mn on a log axis (2–200 kg/mol): the bare polymer and the plasticized blend.
+    const calc=M=>lessons.find(l=>l.id==="glass").calc(M,b),X=M=>60+480*Math.log(M/2)/Math.log(100),Y=T=>150-110*(T+60)/170;
+    const ms=[...Array(81)].map((_,i)=>2*100**(i/80));
+    const line=(k,color)=>path("M"+ms.map(M=>X(M).toFixed(1)+" "+Y(calc(M)[k]).toFixed(1)).join("L"),color,3);
+    return note(290,24,"plasticizer "+slot(b,2)+"%")+path("M60 40V150H540")+path(`M60 ${Y(100)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
+      line(0,blue)+line(1,red)+dot(X(a),Y(u),6,blue)+dot(X(a),Y(v),6,red)+
+      signed(170,188,"Tg "+fmt(u)+" °C",blue,4)+signed(430,188,"Tg_plast "+fmt(v)+" °C",red,4);
+  }
+  case "tafel":{
+    // i over η from −200 to 200 mV, scaled to this i₀ and α; dashed line is the linear approximation.
+    const calc=e=>lessons.find(l=>l.id==="tafel").calc(e,b,c),es=[...Array(81)].map((_,i)=>-200+5*i);
+    const top=Math.max(...es.map(e=>Math.abs(calc(e)[0]))),X=e=>300+1.2*e,Y=i=>95-50*i/top;
+    return note(290,24,"i₀ "+slot(b,2)+" mA/cm² · α "+slot(c,3))+path("M60 95H540M300 40V150")+
+      path("M"+es.map(e=>X(e).toFixed(1)+" "+Y(calc(e)[1]).toFixed(1)).join("L"),ink,1,"none",'stroke-dasharray="6 5"')+
+      path("M"+es.map(e=>X(e).toFixed(1)+" "+Y(calc(e)[0]).toFixed(1)).join("L"),blue,3)+dot(X(a),Y(u),6,red)+
+      signed(170,188,"i "+fmt(u)+" mA/cm²",blue,4)+note(430,188,slot("Tafel "+fmt(w)+" mV/dec",4),red);
+  }
+  case "limiting":{
+    // Cathodic current over the concentration overpotential: i/i_l = 1 − e^(Fη/RT) levels off at i_l.
+    const f=96485.332/(8.314462618*298.15),X=e=>60+480*e/150,Y=r=>150-100*r;
+    const es=[...Array(76)].map((_,i)=>2*i);
+    return note(290,24,"C* "+slot(b,2)+" mM · i/i_l "+slot(c,2)+"%")+path("M60 40V150H540")+
+      path(`M60 ${Y(1)}H540`,red,1.5,"none",'stroke-dasharray="6 5"')+
+      path("M"+es.map(e=>X(e).toFixed(1)+" "+Y((1-Math.exp(-f*e/1000))).toFixed(1)).join("L"),blue,3)+
+      dot(X(Math.min(150,-v)),Y(c/100),6,blue)+note(520,34,"i_l")+
+      note(170,188,slot("i_l "+fmt(u)+" mA/cm²",4),blue)+signed(430,188,"η "+fmt(v)+" mV",red,4);
+  }
   default: throw Error("Unknown diagram "+type);
   }
 }

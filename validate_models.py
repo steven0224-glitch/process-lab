@@ -1,4 +1,4 @@
-"""Independent numerical comparisons for the 39 lessons and main experiments.
+"""Independent numerical comparisons for the lessons and main experiments.
 Requires Node, Python, scipy, numpy, FiPy and fluids. No network calls.
 """
 import json
@@ -269,6 +269,80 @@ def independent(key, a, b, c=None, d=None):
         G = p/N*sp.log(p)+(1-p)*sp.log(1-p)+chi*p*(1-p)
         sub = {p: a/100, chi: b, N: c}
         return float(G.subs(sub)), .5*(1+1/np.sqrt(c))**2, float(sp.diff(G, p, 2).subs(sub))
+    if key == "carburize":
+        from scipy.special import erf
+        D = 2.3e-5*np.exp(-148000/(8.31446261815324*(b+273.15)))
+        L = 2*np.sqrt(D*a*3600)
+        z = brentq(lambda z: erf(z)-.6, 0, 2, xtol=1e-15)
+        return 1.2-erf(c/1000/L), 1000*z*L, D*1e11
+    if key == "lever":
+        cl = np.interp(b, [183, 327], [61.9, 0]); ca = np.interp(b, [183, 327], [18.3, 0])
+        wa, wl = solve([[1, 1], [ca, cl]], [1, a])
+        return 100*min(1, max(0, wl)), cl, ca
+    if key == "ergun":
+        from fluids.packed_bed import Ergun
+        dp, rho, mu, rp = b/1000, 998., 1e-3, 2500.
+        weight = (1-c)*(rp-rho)*9.81
+        umf = brentq(lambda v: Ergun(dp, c, v, rho, mu)-weight, 1e-9, 1, xtol=1e-16, rtol=1e-15)
+        return Ergun(dp, c, a/1000, rho, mu)/1000, weight/1000, 1000*umf
+    if key == "radical":
+        kd, kp, kt = 8.5e-6, 833., 9.3e6
+        R = brentq(lambda r: 2*c*kd*a-2*kt*r*r, 0, 1e-3, xtol=1e-25, rtol=1e-15)
+        rp = kp*b*R
+        sol = solve_ivp(lambda t, m: -kp*R*m, [0, 3600], [b], rtol=1e-12, atol=1e-14)
+        return rp*60000, 2*rp/(2*c*kd*a), 100*(1-sol.y[0][-1]/b)
+    if key == "mayo":
+        f = a/100
+        if f in (0, 1):
+            return 100*f, 0., b*c
+        # Chain-end fractions from the cross-propagation balance with k11 = k22 = 1.
+        k12, k21 = 1/b, 1/c
+        p1, p2 = solve([[k12*(1-f), -k21*f], [1, 1]], [0, 1])
+        m1 = p1*f+p2*k21*f
+        m2 = p1*k12*(1-f)+p2*(1-f)
+        F = m1/(m1+m2)
+        return 100*F, 100*(F-f), b*c
+    if key == "chemostat":
+        mu = lambda S: c*S/(1+S)
+        if mu(b) <= a:
+            return 0., 0., mu(b)
+        S = brentq(lambda S: mu(S)-a, 0, b, xtol=1e-15, rtol=1e-15)
+        return .5*(b-S), a*.5*(b-S), mu(b)
+    if key == "monod":
+        rhs = lambda t, y: [b*y[1]/(1+y[1])*y[0], -b*y[1]/(1+y[1])*y[0]/.5]
+        sol = solve_ivp(rhs, [0, max(a, 1e-12)], [.1, c], rtol=1e-12, atol=1e-14)
+        hit = lambda t, y: y[1]-.01*c
+        hit.terminal = True
+        t99 = solve_ivp(rhs, [0, 500], [.1, c], events=hit, rtol=1e-12, atol=1e-14).t_events[0][0]
+        return sol.y[0][-1], max(0, sol.y[1][-1]), t99
+    if key == "oxygen":
+        need, cs = b*c, .25
+        f = lambda C: a*(cs-C)-need
+        C = brentq(f, 0, cs, xtol=1e-16) if f(0) > 0 else 0.
+        return 100*C/cs, min(need, a*cs), need/(cs-.2*cs)
+    if key == "blend":
+        # Most probable weight distributions (Đ = 2), mixed and integrated numerically.
+        w = lambda M, n: M/n**2*np.exp(-M/n)
+        mix = lambda M: a/100*w(M, b)+(1-a/100)*w(M, c)
+        top = 60*max(b, c)
+        inv = sum(quad(lambda M: mix(M)/M, lo, hi, epsabs=0, epsrel=1e-13, limit=200)[0] for lo, hi in [(0, min(b, c)), (min(b, c), top)])
+        mw = sum(quad(lambda M: mix(M)*M, lo, hi, epsabs=0, epsrel=1e-13, limit=200)[0] for lo, hi in [(0, min(b, c)), (min(b, c), top)])
+        return 1/inv, mw, mw*inv
+    if key == "glass":
+        tg = 100-1e5/(a*1000)
+        w = b/100
+        tk = 1/np.dot([1-w, w], 1/np.array([tg+273.15, 188.15]))
+        return tg, tk-273.15, 100-(tk-273.15)
+    if key == "tafel":
+        import scipy.constants as k
+        f = k.physical_constants["Faraday constant"][0]/(k.R*298.15)
+        h = a/1000
+        return b*(np.exp(c*f*h)-np.exp(-(1-c)*f*h)), b*f*h, 1000/(c*f/np.log(10))
+    if key == "limiting":
+        import scipy.constants as k
+        F = k.physical_constants["Faraday constant"][0]
+        il = F*1e-9*b/(a*1e-6)
+        return il/10, 1000*k.R*298.15/F*np.log(1-c/100), b*(1-c/100)
     if key == "capacity":
         result = linprog([-1],A_ub=np.ones((3,1)),b_ub=[a,b,c])
         assert result.success
@@ -287,7 +361,8 @@ tools = {
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
     "polymer":"NumPy · Functional group balance",
-    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares"
+    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
+    "carburize":"SciPy · Error function", "lever":"SciPy · Linear equations", "ergun":"fluids · Packed bed", "radical":"SciPy · Quasi-steady radicals", "mayo":"NumPy · Chain-end balance", "chemostat":"SciPy · Steady-state root", "monod":"SciPy · Differential equations", "oxygen":"SciPy · Steady-state root", "blend":"SciPy · Distribution moments", "glass":"NumPy · Fox equation", "tafel":"SciPy · Physical constants", "limiting":"SciPy · Physical constants"
 }
 benchmarks = {}
 for key, cases in fixtures["study"]:
