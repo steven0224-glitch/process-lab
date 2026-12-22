@@ -41,6 +41,18 @@
 .problem h1{margin:0 0 8px;outline:0}
 .problem .ask{font-size:17px;color:var(--quiet)}
 .problem .meta{margin-top:8px;font-size:14px;color:var(--quiet)}
+/* Predict first: label, then choices with the result beside them; the result keeps its place so nothing below moves. */
+.guess{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:16px;padding-top:12px;border-top:1px solid var(--grid);font-size:15px}
+.guess>div{display:flex;gap:8px;flex-wrap:wrap}
+.guess button{padding:0 12px;background:var(--paper);border:1px solid var(--grid);border-radius:var(--r);font-size:14px;font-weight:500}
+.guess button[aria-pressed=true]{border-color:var(--ink)}
+#guessLabel{flex-basis:100%}
+#guessResult{min-height:1.5em;color:var(--blue)}
+#guessResult[data-status=retry]{color:var(--orange)}
+.records{display:flex;justify-content:space-between;gap:12px}
+#forget{margin-left:auto}
+.records button,.syllabus h2{white-space:nowrap}
+#drillBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--quiet)}
 .visual{grid-area:pic;min-width:0;background:var(--sheet);border:1px solid var(--grid);border-radius:var(--r-card);padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:auto 1fr auto auto;align-items:center}
 #plate{width:100%;display:block;max-height:236px;font:600 18px var(--sans);stroke-linejoin:round;scroll-margin-top:12px;font-variant-numeric:tabular-nums}
 #values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--grid);padding-top:16px}
@@ -51,7 +63,7 @@
 #values dd span{display:inline-block;min-width:min(9ch,100%);text-align:right}
 /* Long units (mmol/(L·s)) and phone columns: stack number and unit on the label's edge instead of letting the unit wrap. */
 #values.stack dd span{display:block;min-width:0;text-align:left}#values.stack small{display:block}
-@media(max-width:560px){#values dd span{display:block;min-width:0;text-align:left}#values small{display:block}}
+@media(max-width:560px){#guessResult{flex-basis:100%}#values dd span{display:block;min-width:0;text-align:left}#values small{display:block}}
 #study sub,.topics sub{font-size:.72em;line-height:0;vertical-align:-.25em}
 #study sup{font-size:.72em;line-height:0;vertical-align:.45em}
 .variables{grid-area:knobs;min-width:0}
@@ -144,12 +156,13 @@
 #study{grid-template-columns:minmax(0,1fr);row-gap:16px;margin-top:24px}
 .syllabus{display:flex;align-items:center;gap:16px;padding:0 0 16px;border-right:0;border-bottom:1px solid var(--grid)}
 .syllabus h2{margin:0;font-size:17px}
-.years{width:228px}
+.years,.syllabus h2{flex:none}.years a{padding-inline:12px}
+#topic{flex:1;min-width:0}
 .topics{display:none}
 #topic{display:block;width:100%;max-width:100%;padding:8px 24px 8px 12px;font:500 16px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--grid);min-height:44px;border-radius:var(--r)}
 .track{margin:0 0 0 auto;min-width:166px}.track progress{display:none}
 }
-@media(max-width:900px){.track>div{display:none}.track{min-width:0}.lesson{column-gap:20px}.utilities{gap:12px}}
+@media(max-width:900px){.syllabus h2,.track>div{display:none}.track{min-width:0}.lesson{column-gap:20px}.utilities{gap:12px}}
 @media(max-width:760px){
 #study{margin-top:12px}.lesson{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "pic" "knobs" "chart" "quiz" "reason";gap:20px}
 .syllabus{display:grid;grid-template-columns:1fr;gap:8px;padding:0;border:0;min-width:0}

@@ -528,6 +528,33 @@ const benchmarks={
    ]
   ]
  ],
+ "column": [
+  "SciPy · McCabe–Thiele stages",
+  [
+   [
+    2.5,
+    1.2,
+    50
+   ],
+   [
+    6.426866226,
+    14.71318749,
+    1.1
+   ]
+  ],
+  [
+   [
+    2.5,
+    3,
+    50
+   ],
+   [
+    6.426866226,
+    8.615876426,
+    1.1
+   ]
+  ]
+ ],
  "friction": [
   "fluids · Fluid mechanics",
   [

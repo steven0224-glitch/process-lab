@@ -210,6 +210,23 @@ def independent(key, a, b, c=None, d=None):
         p = brentq(lambda p: (x*gamma*psat/p).sum()-1, 1e-6, 1e4)
         y = x*gamma*psat/p
         return p, 100*y[0], (y[0]/x[0])/(y[1]/x[1]) if 0<a<100 else gamma[0]*psat[0]/(gamma[1]*psat[1])
+    if key == "column":
+        # Stage count with the pinch from brentq and operating lines from a linear solve.
+        z, xd, xb = c/100, .95, .05
+        vapor = lambda x: a*x/(1+(a-1)*x)
+        rmin = brentq(lambda r: r/(r+1)*z+xd/(r+1)-vapor(z), 1e-9, 1e3, xtol=1e-14)
+        r = b*rmin
+        (rm, rc) = np.linalg.solve([[xd, 1], [0, 1]], [xd, xd/(r+1)])
+        (sm, sc) = np.linalg.solve([[z, 1], [xb, 1]], [rm*z+rc, xb])
+        y, last, n = xd, xd, 0
+        while True:
+            x = brentq(lambda s: vapor(s)-y, 0, 1, xtol=1e-15)
+            if x <= xb:
+                break
+            last, n = x, n+1
+            y = rm*x+rc if x > z else sm*x+sc
+        nmin = quad(lambda t: 1/np.log(a), np.log(xb/(1-xb)), np.log(xd/(1-xd)))[0]
+        return nmin, n+(last-xb)/(last-x), rmin
     if key == "stability":
         loop = lambda w: (1+1/(1j*w*b))/(5j*w+1)*np.exp(-1j*w*c)
         ws = np.geomspace(1e-4, 1e3, 20000)
@@ -361,7 +378,7 @@ tools = {
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
     "polymer":"NumPy · Functional group balance",
-    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
+    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
     "carburize":"SciPy · Error function", "lever":"SciPy · Linear equations", "ergun":"fluids · Packed bed", "radical":"SciPy · Quasi-steady radicals", "mayo":"NumPy · Chain-end balance", "chemostat":"SciPy · Steady-state root", "monod":"SciPy · Differential equations", "oxygen":"SciPy · Steady-state root", "blend":"SciPy · Distribution moments", "glass":"NumPy · Fox equation", "tafel":"SciPy · Physical constants", "limiting":"SciPy · Physical constants"
 }
 benchmarks = {}

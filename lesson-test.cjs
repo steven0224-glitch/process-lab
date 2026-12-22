@@ -14,7 +14,7 @@ const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchang
   buffer:4.160188967263221,gravity:4.178486842335724,fourier:400/Math.PI*Math.exp(-(Math.PI**2)*.02),
   series:200*(Math.exp(-.5)-Math.exp(-1)),tanks:75,mixing:-0.15003932618277238,
   carburize:0.23866867202909725,lever:100*(35-107*18.3/144)/(107*(61.9-18.3)/144),
-  ergun:(150e-3*1e-3*.36/(.064e-6)+1.75*998e-6*.6/.064e-3)/1000,radical:833*5*Math.sqrt(.7*8.5e-6*.02/9.3e6)*60000,
+  column:Math.log(361)/Math.log(3.5),ergun:(150e-3*1e-3*.36/(.064e-6)+1.75*998e-6*.6/.064e-3)/1000,radical:833*5*Math.sqrt(.7*8.5e-6*.02/9.3e6)*60000,
   mayo:100*.18/.628,chemostat:8,monod:1.7289570557014762,oxygen:100/3,blend:1000/17,glass:80,
   tafel:2*Math.sinh(.05*96485.332/(8.314462618*298.15)),limiting:96485.332*1e-9*5/1e-5/10};
 assert.equal(list.length,Object.keys(checks).length);
@@ -107,6 +107,8 @@ near(byId.mixing.calc(50,0,1)[0],Math.log(.5));
 // Second curriculum pass: balances, limits and scalings of the twelve added lessons.
 {const L=byId.carburize;near(L.calc(8,925,L.calc(8,925,1)[1])[0],.6);near(L.calc(16,925,1)[1]/L.calc(4,925,1)[1],2);
   for(let T=850;T<1050;T+=10)assert(L.calc(8,T+10,1)[2]>L.calc(8,T,1)[2]);}
+{const L=byId.column;for(const a of [1.5,2.5,5])for(const z of [30,50,70]){let last=Infinity;
+  for(const k of [1.05,1.2,1.5,2,3,4]){const [least,n]=L.calc(a,k,z);assert(n<last&&n>least,"more reflux, fewer stages, never below Fenske");last=n}}}
 {const L=byId.lever;near(L.calc(107*18.3/144,220)[0],0);near(L.calc(107*61.9/144,220)[0],100);
   for(let c=5;c<60;c++)assert(L.calc(c+1,220)[0]>=L.calc(c,220)[0]);}
 {const L=byId.ergun;for(const d of [.5,1,2,3]){const [,w,u]=L.calc(1,d,.4);near(L.calc(u,d,.4)[0],w)}}
@@ -133,7 +135,7 @@ const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchange
   damping:100*(1-Math.exp(-1.5)*(Math.cos(3*Math.sqrt(.75))+Math.sin(3*Math.sqrt(.75))/Math.sqrt(3))),lumped:502.44,sweep:20.163314331976082,
   buffer:8.7295371775732,gravity:4.396515513526111,fourier:46.51967335975545,
   series:Math.log(4)/.6,tanks:100*(1-1.6**-5),mixing:.5321227766016839,
-  carburize:0.89163748,lever:100*(30-127*18.3/144)/(127*(61.9-18.3)/144),ergun:16.06396154,
+  carburize:0.89163748,lever:100*(30-127*18.3/144)/(127*(61.9-18.3)/144),column:(.95-2/3)/(2/3-.4),ergun:16.06396154,
   radical:833*8/Math.sqrt(.7*8.5e-6*9.3e6*.01),mayo:100*.48/.658,chemostat:.42*.5*(20-.42/.08),monod:10.65117998,
   oxygen:30,blend:330*(.5/300+.5/30),glass:1/(.7/372.15+.3/188.15)-273.15,
   tafel:1000*Math.LN10*8.314462618*298.15/(.3*96485.332),limiting:1000*8.314462618*298.15/96485.332*Math.log(.1)};
@@ -159,6 +161,19 @@ for(const l of list){
   for(const text of [l.title,l.ask,l.rule,l.why,l.limit,l.hint,basic[0],basic[2],extra[2],extra[4],...compare.map(v=>v[0])])
     assert(!/lessonMath|Math\.|undefined|NaN/.test(text),l.id+": "+text);
   if(l.calc(...first)[0]<0||l.calc(...extra[0])[extra[1]]<0)assert(signed.includes('"'+l.id+'"'),l.id+" needs the sign key");
+}
+// Predictions agree with the model; drills stay on the slider grid, solvable, unseen, and signed where needed.
+const exercise=require("./exercise.js");
+for(const l of list){
+  const g=exercise.guess(l,practice[l.id]);assert(g.options[g.answer],l.id);
+  if(l.id!=="diffusion")assert.equal(g.answer,Math.abs(g.to-g.from)<=.003*Math.max(Math.abs(g.from),Math.abs(g.to))?2:g.to>g.from?0:1,l.id);
+  let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
+  for(let i=0;i<200;i++){
+    const {conditions,output}=exercise.drill(l,practice[l.id],random),value=l.calc(...conditions)[output];
+    assert(Number.isFinite(value)&&Math.abs(value)>=.01,l.id);
+    conditions.forEach((x,j)=>{const [,,lo,hi,step]=l.fields[j],k=(x-lo)/step;assert(x>=lo&&x<=hi&&Math.abs(k-Math.round(k))<1e-6,l.id+" grid")});
+    if(value<0)assert(signed.includes('"'+l.id+'"'),l.id+" drill needs the sign key");
+  }
 }
 near(byId.osmosis.calc(...practice.osmosis.compare[1].slice(1))[2],0);
 near(byId.drain.calc(...practice.drain.compare[1].slice(1))[0],0);

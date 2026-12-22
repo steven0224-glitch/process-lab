@@ -182,6 +182,8 @@ const flow=(()=>{
         speeds={oil:u/c<1e-5?0:92*u/c};caption="Dashpot 내부의 viscous flow";break;
       case "cell":case "charge":
         speeds={ions:type==="cell"?2*Math.sqrt(c):34};caption="Solution 속 ion의 thermal motion 예시";break;
+      case "column":
+        speeds={feed:60,vapor:18*(1+b*w),bottom:40};caption="Reflux가 클수록 vapor flow가 빨라지는 예시";break;
       case "gravity":
         speeds={pipe:u};caption="Pipe 속 velocity";break;
       case "yield":case "line":

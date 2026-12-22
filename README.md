@@ -1,6 +1,6 @@
 # Process Lab
 
-화학공학을 공부하는 학생을 위한 한국어 가상 실험실입니다. Level control, reactor, membrane filtration 실험과 학년별 계산 실습 51개를 브라우저에서 실행합니다. 외부 서버와 계정은 필요 없습니다. 화면의 공학 용어는 영어로 씁니다.
+화학공학을 공부하는 학생을 위한 한국어 가상 실험실입니다. Level control, reactor, membrane filtration 실험과 학년별 계산 실습 52개를 브라우저에서 실행합니다. 외부 서버와 계정은 필요 없습니다. 화면의 공학 용어는 영어로 씁니다.
 
 ## 시작하기
 
@@ -21,17 +21,17 @@ Tank, CSTR과 membrane 위 flow channel에서 **Vectors**를 켜면 particle 궤
 - 3학년 **Friction factor의 두 정의**: circular pipe laminar flow의 radial momentum balance를 수치로 풀어, particle이 반경별 velocity로 움직이고 centerline velocity가 mean velocity의 두 배인 parabolic profile을 함께 그립니다.
 - 1학년 **Heat exchanger의 temperature difference**: hot side heat capacity rate 입력과 counter-current·co-current 전환을 더했습니다. Energy balance로 cold side heat capacity rate를 구하고, cold inlet 20 °C 가정에서 길이 방향 두 fluid의 temperature를 그립니다. 성립하지 않는 조합은 그림에서 이유를 알려 줍니다.
 
-주소 없이 열면 **첫 화면**이 나옵니다. **Plate I**의 **Reflux ratio R** 슬라이더를 움직이면 binary distillation column 단면과 McCabe–Thiele 선도가 함께 다시 그려지고 Rmin, theoretical stage, feed stage가 바뀝니다(α = 2.5, z = 0.50, xD = 0.95, xB = 0.05, q = 1, constant molar overflow). Tray나 McCabe–Thiele 계단을 누르면 같은 단의 액체·증기 조성이 나옵니다. 아래 장치 카탈로그의 세 그림은 실험실과 같은 Stokes 해로 장치 안 액체를 움직입니다. **실험실 열기**는 `#tank`, **학년별 실습 51주제**는 `#study`, 머리글 왼쪽 **Process Lab** 로고는 `#home`으로 갑니다. 첫 화면으로 가면 실험 재생이 멈추고, 돌아오면 입력값과 재생 위치가 남아 있습니다.
+주소 없이 열면 **첫 화면**이 나옵니다. **Plate I**의 **Reflux ratio R** 슬라이더를 움직이면 binary distillation column 단면과 McCabe–Thiele 선도가 함께 다시 그려지고 Rmin, theoretical stage, feed stage가 바뀝니다(α = 2.5, z = 0.50, xD = 0.95, xB = 0.05, q = 1, constant molar overflow). Tray나 McCabe–Thiele 계단을 누르면 같은 단의 액체·증기 조성이 나옵니다. 아래 장치 카탈로그의 세 그림은 실험실과 같은 Stokes 해로 장치 안 액체를 움직입니다. **실험실 열기**는 `#tank`, **학년별 실습 52주제**는 `#study`, 머리글 왼쪽 **Process Lab** 로고는 `#home`으로 갑니다. 첫 화면으로 가면 실험 재생이 멈추고, 돌아오면 입력값과 재생 위치가 남아 있습니다.
 
-**학년별 실습**에는 51개 주제와 기본·응용 문제 102개가 있습니다. 학년은 추천 순서입니다. 먼저 질문을 읽고 변화 방향을 예상한 뒤 그림 위에서 두 조건을 번갈아 선택하세요. 그래프 아래 **두 조건의 계산 결과와 해설**을 열면 두 기준 조건의 수치와 계산 도구를 확인할 수 있습니다. 슬라이더는 자유롭게 바꿀 수 있고, 비교표와 문제 조건은 고정됩니다.
+**학년별 실습**에는 52개 주제와 기본·응용 문제 104개가 있습니다. 학년은 추천 순서입니다. 먼저 질문을 읽고 **예상**에서 값이 커질지 작아질지 고르세요. 그림이 두 조건 사이를 움직이며 결과를 보여 줍니다. 그림 위 버튼으로 두 조건을 다시 번갈아 볼 수 있습니다. 그래프 아래 **두 조건의 계산 결과와 해설**을 열면 두 기준 조건의 수치와 계산 도구를 확인할 수 있습니다. 슬라이더는 자유롭게 바꿀 수 있고, 비교표와 문제 조건은 고정됩니다.
 
-**직접 계산하기**에서 기본 또는 응용을 골라 단위 없이 숫자를 입력하고 **채점**을 누르세요. 숫자로 한 번 답하면 **계산 과정 보기**와 **문제 조건을 그림에 적용**을 이용할 수 있습니다. 오답은 해당 학년의 **다시 풀기**에 모입니다. 맞히면 목록에서 빠집니다. 입력값과 진도는 현재 페이지 안에서만 유지되며 새로고침하면 초기화됩니다.
+**직접 계산하기**에서 기본 또는 응용을 골라 단위 없이 숫자를 입력하고 **채점**을 누르세요. 숫자로 한 번 답하면 **계산 과정 보기**와 **문제 조건을 그림에 적용**을 이용할 수 있습니다. 오답은 해당 학년의 **다시 풀기**에 모입니다. 맞히면 목록에서 빠집니다. **새 숫자**를 고르면 같은 주제의 조건이 매번 바뀌고, **다른 숫자로**를 누르면 다음 문제가 나옵니다. 맞힌 문제, 고른 예상, 새 숫자로 맞힌 개수는 이 브라우저에만 저장되어 새로고침해도 남고 **기록 지우기**로 지울 수 있습니다. 슬라이더 값은 새로고침하면 초기화됩니다.
 
 | 권장 순서 | 실습 | 학습 내용 |
 | --- | ---: | --- |
 | 1학년 | 8 | mass balance, recycle, partial pressure, titration curve, work의 부호, thermal resistance, heat exchanger, pipe flow |
 | 2학년 | 10 | tank 배수, 수치 안정성, Fourier series, shaft power, saturation vapor pressure, reaction equilibrium, osmotic pressure, reaction pathway, competitive inhibition, second-order response |
-| 3학년 | 16 | vapor-liquid equilibrium, azeotrope, pipe friction, packed bed, reactor 설계, series reaction, diffusion, carburizing, lever rule, lumped cooling, catalyst, degree of polymerization, radical polymerization, copolymer composition, residence time distribution, tanks-in-series |
+| 3학년 | 17 | vapor-liquid equilibrium, azeotrope, distillation, pipe friction, packed bed, reactor 설계, series reaction, diffusion, carburizing, lever rule, lumped cooling, catalyst, degree of polymerization, radical polymerization, copolymer composition, residence time distribution, tanks-in-series |
 | 4학년 | 17 | process response, closed-loop stability, least squares, viscoelasticity, free energy of mixing, molar mass 평균, Tg, cell potential, charge balance, peak current, Butler–Volmer, limiting current, chemostat, batch culture, oxygen transfer, 다단 recovery, bottleneck |
 
 각 주제 아래에서 **식을 세우는 법**, **적용 조건과 한계**, 참고 문헌을 확인할 수 있습니다. 실습의 수치와 도해는 학습용 예시입니다.
@@ -82,6 +82,7 @@ python3 build.py ProcessLab.html
 - `validate_models.py`는 주제마다 문제 2개와 비교 조건 2개의 세 가지 출력값을 확인합니다. FiPy로 heat conduction·diffusion·catalyst, fluids로 pump·pipe friction, SciPy와 NumPy로 balance·equilibrium·time response 등을 계산합니다. 주 실험에서는 tank의 시간 단계별 balance, reactor의 concentration 해와 membrane의 outlet balance를 대조합니다. 비교 조건을 바꿨다면 `python3 validate_models.py --write`로 검사를 통과한 표를 다시 생성합니다.
 - `field-test.cjs`는 브라우저가 읽는 velocity field를 적분해 경계 flow rate와 대조합니다. Membrane permeation이 없을 때의 평행판 사이 parabolic profile과 tracer particle 변위도 검사합니다.
 - `solve_tracer.py`는 교반 cross-section의 면 flow rate를 셀 Poisson 투영으로 이산적으로 발산이 없게 맞춘 뒤, Van Leer 제한자를 쓴 finite volume method와 SSP-RK2로 tracer pulse를 θ = t/τ = 12까지 풀어 `tracer.js`에 저장합니다. Péclet number는 τ와 관계없이 100으로 고정했습니다. 닫힌 용기의 mean residence time이 τ인지 확인하고, `validate_models.py`가 같은 문제를 FiPy로 다시 풀어 cumulative outflow를 대조합니다.
-- `distill.js`는 첫 화면 증류탑을 McCabe–Thiele 계단으로 설계합니다. `node distill-test.cjs`가 물질 수지, Fenske 식의 Nmin, 최소 reflux ratio 닫힌식, 계단 하나하나의 평형 관계를 확인하고, `python3 distill_check.py cases.json` 후 `node distill-test.cjs cases.json`으로 SciPy 독립 구현 36개 경우와 대조합니다.
+- `exercise.js`는 각 주제의 계산식으로 예상 문항의 답과 새 숫자 문제를 만듭니다. 포화·washout처럼 답이 뻔한 조건과 화면에 이미 나온 값은 뺍니다.
+- `distill.js`는 첫 화면과 3학년 distillation 실습의 증류탑을 McCabe–Thiele 계단으로 설계합니다. `node distill-test.cjs`가 물질 수지, Fenske 식의 Nmin, 최소 reflux ratio 닫힌식, 계단 하나하나의 평형 관계를 확인하고, `python3 distill_check.py cases.json` 후 `node distill-test.cjs cases.json`으로 SciPy 독립 구현 36개 경우와 대조합니다.
 - `models.js`의 `laminar`는 LFR conversion을 exponential integral E₁의 닫힌식으로 계산합니다. `test.cjs`는 수치 적분과, `validate_models.py`는 SciPy 적분·`exp1`과 대조합니다.
 - `transfer.js`는 circular pipe laminar velocity profile을 finite volume·삼중대각 해법으로 풀고, heat exchanger의 counter-current·co-current energy balance와 길이 방향 temperature를 계산합니다. `validate_models.py`가 scikit-fem 1차원 해, fluids, `solve_ivp`로 대조합니다.

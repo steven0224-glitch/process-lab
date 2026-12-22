@@ -122,6 +122,12 @@ const practice={
     basic:["γ₁ = e^(1.5 × 0.49) = 2.085, γ₂ = e^(1.5 × 0.09) = 1.145입니다. P = 0.30 × 2.085 × 100 + 0.70 × 1.145 × 60을 계산합니다.",72,"72 kPa는 activity coefficient를 1로 둔 Raoult's law 값입니다."],
     extra:[[67,1.5,60],1,"γ₁ = e^(1.5 × 0.33²), γ₂ = e^(1.5 × 0.67²)입니다. y₁ = 0.67γ₁ × 100/P를 %로 바꿉니다.",77.19,"Raoult's law로 계산한 값입니다. azeotrope 근처에서는 vapor와 liquid의 composition이 거의 같습니다."]
   },
+  column:{
+    compare:[["R = 1.2R_min",2.5,1.2,50],["R = 3R_min",2.5,3,50]],
+    insight:"R을 R_min의 1.2배에서 3배로 늘리면 stage 수는 14.7에서 8.6으로 줄어듭니다. 그래도 N_min 6.4보다 작아지지는 않습니다. reflux를 늘리면 column은 짧아지지만 condenser와 reboiler가 처리할 heat이 커집니다.",
+    basic:["x_D(1 − x_B)/(x_B(1 − x_D)) = (0.95 × 0.95)/(0.05 × 0.05) = 361입니다. N_min = ln 361/ln 3.5입니다.",2.35,"distillate 쪽 비 0.95/0.05 = 19만 넣은 값입니다. bottoms 쪽 비 0.95/0.05도 곱해야 합니다."],
+    extra:[[3,1.5,40],2,"y_q = 3 × 0.40/(1 + 2 × 0.40) = 0.6667입니다. R_min = (0.95 − 0.6667)/(0.6667 − 0.40)입니다.",1.594,"R = 1.5R_min으로 구한 실제 reflux ratio입니다. 배수를 곱하기 전의 값을 구하세요."]
+  },
   friction:{
     compare:[["0.05 m/s",.05,10],["0.10 m/s",.1,10]],
     insight:"laminar flow에서는 velocity가 두 배면 friction factor는 절반, pressure drop은 두 배입니다. Darcy friction factor는 Fanning friction factor의 네 배입니다.",

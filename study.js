@@ -14,6 +14,7 @@ const study = (()=>{
     hart:"Hart 외, Organic Chemistry — A Short Course 13판 6.4·6.5절",
     campbell:"Campbell 외, Biochemistry 9판 6.4·6.6절",
     atkins5:"Atkins & de Paula, Physical Chemistry 9판 5.6절",
+    mccabe:"McCabe & Thiele, Ind. Eng. Chem. 17, 605 (1925) · Fenske, Ind. Eng. Chem. 24, 482 (1932)",
     friction:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 3.4절 · Fanning 기준",
     fogler:"Fogler, Essentials of Chemical Reaction Engineering 국제판(2011) 2.4·2.5절",
     fick:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 14.1.3절 · total molar concentration 일정",
@@ -84,6 +85,24 @@ const study = (()=>{
   const defaults=l=>l.fields.map(f=>f[5]);
   const url=l=>"#study/"+l.id;
   let lesson,params,axis,visible;
+  // Progress lives only in this browser: graded results, the prediction and the drill count per lesson.
+  // Storage can be blocked or hold anything, so read defensively and carry on without it.
+  const storeKey="process-lab/progress";
+  let saved={};
+  try{const x=JSON.parse(localStorage.getItem(storeKey));if(x&&typeof x==="object"&&!Array.isArray(x))saved=x}catch{}
+  const remember=(id,change)=>{
+    saved[id]={...saved[id],...change};
+    try{localStorage.setItem(storeKey,JSON.stringify(saved))}catch{}
+  };
+  const draft=l=>{
+    if(!drafts.has(l.id)){
+      const past=saved[l.id]&&typeof saved[l.id]==="object"?saved[l.id]:{};
+      const status=i=>["right","retry"].includes(past.graded?.[i])?{status:past.graded[i]}:{};
+      drafts.set(l.id,{values:defaults(l),mode:0,attempts:[status(0),status(1),{}],
+        guess:[0,1,2].includes(past.guess)?past.guess:null,drilled:Number.isInteger(past.drilled)&&past.drilled>0?past.drilled:0});
+    }
+    return drafts.get(l.id);
+  };
   function graph(values,result,final,resize=false){
     const el=byId("sweep");
     const [name,unit,lo,hi,step]=lesson.fields[0],count=Math.round((hi-lo)/step);
@@ -181,16 +200,17 @@ const study = (()=>{
     motion.move(params,paint,instant);
   }
   const years=["","Mass balance와 energy","Transport phenomena와 reaction rate","Separation과 reactor 설계","Process response와 설계 판단"];
-  const modes=["기본","응용"];
-  const stage=(l,i)=>drafts.get(l.id)?.attempts[i].status;
+  // The first two are graded into the progress; the third deals fresh numbers.
+  const modes=["기본","응용","새 숫자"],graded=[0,1];
+  const stage=(l,i)=>draft(l).attempts[i].status;
   function open(id){
     lesson=lessons.find(l=>l.id===id)||lessons[0];
     places=fixedPlaces(lesson);
     const l=lesson,group=lessons.filter(item=>item.year===l.year),index=lessons.indexOf(l),next=lessons[index+1];
     const guide=practice[l.id];
     const [method,...results]=benchmarks[l.id];
-    const state=drafts.get(l.id)||{values:defaults(l),mode:0,attempts:[{},{}]};
-    drafts.set(l.id,state);params=state.values;
+    const state=draft(l),guess=exercise.guess(l,guide);
+    params=state.values;
     const link=(item,text)=>`<a href="${url(item)}" ${item===l?'aria-current="page"':""}>${text}</a>`;
     document.title=subscript.plain(l.title)+" | Process Lab";
     byId("learn").dataset.lesson=l.id;
@@ -201,9 +221,10 @@ const study = (()=>{
         <div class="topics">${group.map((item,i)=>link(item,`<span>${String(i+1).padStart(2,"0")}</span>${html(item.title)}<i></i>`)).join("")}</div>
         <select id="topic" aria-label="실습 선택">${group.map(item=>`<option value="${url(item)}" ${item===l?"selected":""}>${subscript.plain(item.title)}</option>`).join("")}</select>
         <div class="track">
-          <div><span>이번에 맞힌 문제</span><strong id="progress"></strong></div>
+          <div><span>맞힌 문제</span><strong id="progress"></strong></div>
           <progress id="meter" aria-label="현재 학년에서 맞힌 문제" max="${2*group.length}" value="0"></progress>
-          <button id="review" class="textbtn" type="button" hidden></button>
+          <span class="records"><button id="review" class="textbtn" type="button" hidden></button>
+          <button id="forget" class="textbtn" type="button" disabled>기록 지우기</button></span>
         </div>
       </aside>
       <div class="lesson">
@@ -211,6 +232,11 @@ const study = (()=>{
           <h1 id="studyTitle" tabindex="-1">${html(l.title)}</h1>
           <p class="ask">${html(l.ask)}</p>
           <p class="meta">${l.year}학년 · ${years[l.year]}　/　${l.course}</p>
+          <div class="guess" role="group" aria-labelledby="guessLabel">
+            <p id="guessLabel">${html(guide.compare[0][0])} → ${html(guide.compare[1][0])}, <b>${html(l.outputs[guess.output][0])}</b> 예상</p>
+            <div>${guess.options.map(text=>`<button type="button" aria-pressed="false">${text}</button>`).join("")}</div>
+            <p id="guessResult" role="status"></p>
+          </div>
         </div>
         <div class="visual">
           <div class="presets" role="group" aria-label="두 조건을 번갈아 적용해 비교하기">
@@ -227,7 +253,7 @@ const study = (()=>{
           <p class="rule">${html(l.rule)}</p>
         </div>
         <div class="curve">
-          <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span>${html(n)}${z?" ("+z+")":""}</span>`).join("")}${l.trace?`<span class="trace">${l.traceName} (${l.outputs[0][1]})</span>`:""}</div>
+          <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span><bdi>${html(n)}${z?" ("+z+")":""}</bdi></span>`).join("")}${l.trace?`<span class="trace">${l.traceName} (${l.outputs[0][1]})</span>`:""}</div>
           <svg id="sweep" role="img"></svg>
           <details class="insight"><summary>두 조건의 계산 결과와 해설</summary>
             <table aria-label="두 비교 조건의 계산 결과"><thead><tr><th scope="col">계산량</th>${guide.compare.map(([name])=>`<th scope="col">${html(name)}</th>`).join("")}</tr></thead>
@@ -242,6 +268,7 @@ const study = (()=>{
           <div class="entry"><button id="sign" type="button" aria-label="입력값 부호 바꾸기">±</button><input id="prediction" type="text" autocomplete="off" inputmode="decimal" aria-describedby="question tolerance verdict">
             <span id="answerUnit"></span><button type="submit">채점</button></div>
           <small id="tolerance">유효숫자 3자리 이상 권장 · 허용 오차 0.5%</small>
+          <div id="drillBar" hidden><span id="drilled"></span><button id="reroll" class="textbtn" type="button">다른 숫자로</button></div>
           <p id="verdict" role="status"></p>
           <div id="afterCheck" hidden>
             <details id="worked"><summary>계산 과정 보기</summary><p id="steps"></p><strong id="result"></strong></details>
@@ -261,12 +288,17 @@ const study = (()=>{
     const answer=byId("prediction"),verdict=byId("verdict"),review=byId("review");
     const basic=defaults(l);basic[0]=l.check;
     const tasks=[[basic,0,...guide.basic],guide.extra];
+    const deal=()=>{state.drill=exercise.drill(l,guide);state.attempts[2]={}};
+    const drillTask=()=>{
+      const {conditions,output}=state.drill,others=l.calc(...conditions);
+      return [conditions,output,l.rule+"　같은 조건의 다른 값: "+l.outputs.map(([t,z],i)=>i===output?"":t+" "+val(others[i],z)).filter(Boolean).join(", "),NaN,""];
+    };
     let target,correct,goal,unit,attempt;
     function progress(){
       let count=0;
       const wrong=[];
       group.forEach((item,i)=>{
-        const status=modes.map((_,j)=>stage(item,j));
+        const status=graded.map(j=>stage(item,j));
         const solved=status.filter(x=>x==="right").length;
         count+=solved;
         status.forEach((v,j)=>{if(v==="retry")wrong.push([item,j])});
@@ -282,10 +314,11 @@ const study = (()=>{
       if(count>before)ui.replay(counter,"pop");
       byId("meter").value=count;
       review.hidden=!wrong.length;
+      byId("forget").disabled=!Object.keys(saved).length;
       review.textContent="다시 풀기 ("+wrong.length+")";
       review.onclick=()=>{
         const [item,j]=wrong.find(([q,k])=>q!==l||k!==state.mode)||wrong[0];
-        const retry=drafts.get(item.id);
+        const retry=draft(item);
         retry.mode=j;
         retry.attempts[j]={status:"retry"};
         if(item!==l){retry.focus=true;location.hash=url(item)}
@@ -293,7 +326,7 @@ const study = (()=>{
       };
       tabs.forEach((tab,j)=>{
         tab.setAttribute("aria-pressed",String(state.mode===j));
-        tab.innerHTML=modes[j]+(stage(l,j)==="right"?'<svg class="tick" viewBox="0 0 12 12" role="img" aria-label="완료"><path d="M2 6.5l3 3 5-6.5"/></svg>':"");
+        tab.innerHTML=modes[j]+(graded.includes(j)&&stage(l,j)==="right"?'<svg class="tick" viewBox="0 0 12 12" role="img" aria-label="완료"><path d="M2 6.5l3 3 5-6.5"/></svg>':"");
       });
       requestAnimationFrame(()=>ui.slide(document.querySelector(".modes"),tabs[state.mode]));
     }
@@ -305,15 +338,18 @@ const study = (()=>{
       answer.setAttribute("aria-invalid",String(!!attempt.message && !attempt.success));
     }
     function question(mode){
+      if(mode===2){if(!state.drill)deal();tasks[2]=drillTask()}
       state.mode=mode;attempt=state.attempts[mode];
       const [conditions,column,steps]=tasks[mode];
+      byId("drillBar").hidden=mode!==2;
+      byId("drilled").textContent=state.drilled?state.drilled+"문제 맞힘":"";
       target=conditions;[goal,unit]=l.outputs[column];
       correct=l.calc(...target)[column];
-      byId("question").innerHTML=html(target.map((x,i)=>l.fields[i][0]+" "+val(x,l.fields[i][1])).join(", ")+
+      byId("question").innerHTML=html(target.map((x,i)=>l.fields[i][0]+" "+val(x,l.fields[i][1]).replace(" ","\u00a0")).join(", ")+
         ` 조건에서 <b>${goal}</b> 값을 구하세요.`);
       byId("answerUnit").textContent=unit;
       byId("answerUnit").hidden=!unit;
-      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing"].includes(l.id);
+      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel"].includes(l.id);
       answer.setAttribute("aria-label",modes[mode]+" 문제 "+subscript.plain(goal)+" "+unit);
       answer.value=attempt.answer||"";
       byId("worked").open=false;
@@ -330,6 +366,29 @@ const study = (()=>{
     }});
     presets.forEach((button,i)=>button.onclick=()=>apply(guide.compare[i].slice(1)));
     tabs.forEach((button,i)=>button.onclick=()=>question(i));
+    byId("reroll").onclick=()=>{deal();question(2);answer.focus()};
+    const guessed=()=>{
+      document.querySelectorAll(".guess button").forEach((button,i)=>button.setAttribute("aria-pressed",String(state.guess===i)));
+      if(state.guess===null)return;
+      const right=state.guess===guess.answer,unit=l.outputs[guess.output][1];
+      byId("guessResult").textContent=(right?"맞았습니다. ":"예상과 다릅니다. ")+shown(guess.from,guess.output)+" → "+shown(guess.to,guess.output)+(unit?" "+unit:"");
+      byId("guessResult").dataset.status=right?"right":"retry";
+    };
+    document.querySelectorAll(".guess button").forEach((button,i)=>button.onclick=()=>{
+      state.guess=i;remember(l.id,{guess:i});guessed();ui.replay(byId("guessResult"),"swap-in");
+      byId("forget").disabled=false;
+      // Show the change itself: start from the first condition, then move to the second.
+      params=state.values=guide.compare[0].slice(1);update(true);apply(guide.compare[1].slice(1));
+    });
+    guessed();
+    let sure;
+    byId("forget").onclick=e=>{
+      const button=e.currentTarget;
+      if(!sure){button.textContent="모두 지울까요?";sure=setTimeout(()=>{sure=0;button.textContent="기록 지우기"},4000);return}
+      clearTimeout(sure);saved={};
+      try{localStorage.removeItem(storeKey)}catch{}
+      drafts.clear();open(l.id);
+    };
     byId("restore").onclick=()=>apply(defaults(l));
     byId("applyTarget").onclick=()=>{
       apply(target);byId("variable0").focus({preventScroll:true});byId("plate").scrollIntoView({block:"center"});
@@ -351,6 +410,7 @@ const study = (()=>{
         attempt.message="단위를 빼고 숫자만 입력하세요.";
       }else{
         attempt.tried=true;
+        const already=attempt.status==="right";
         attempt.success=Math.abs(x-correct)<=.005*Math.abs(correct)+1e-10;
         attempt.status=attempt.success?"right":"retry";
         if(attempt.success)attempt.message="맞았습니다. "+goal+" = "+val(correct,unit);
@@ -359,6 +419,10 @@ const study = (()=>{
           const hint=common?reason:state.mode?"아래 계산 과정에서 대입한 값과 단위를 확인하세요.":l.hint;
           attempt.message=(x>correct?"계산값보다 큽니다. ":"계산값보다 작습니다. ")+hint;
         }
+        if(state.mode===2){
+          if(attempt.success&&!already){state.drilled++;remember(l.id,{drilled:state.drilled})}
+          byId("drilled").textContent=state.drilled?state.drilled+"문제 맞힘":"";
+        }else remember(l.id,{graded:graded.map(j=>stage(l,j)||null)});
         progress();
       }
       feedback();

@@ -396,7 +396,7 @@ function select(reset=false) {
     navBar();
   }
   // Moving between experiments: the heading swaps in and the apparatus cross-blurs.
-  if(switching&&!landing){ui.replay(document.querySelector(".intro"),"swap-in");for(const part of [".drawing","#numbers",".graph","#params"])ui.replay(document.querySelector(part),"panel-in")}
+  if(switching&&!landing){ui.replay(document.querySelector(".intro"),"swap-in");for(const part of [".drawing","#numbers",".graph"])ui.replay(document.querySelector(part),"panel-in")}
   $("title").textContent=ex.title;
   $("subtitle").textContent=ex.intro;
   $("graphTitle").textContent=ex.plot;

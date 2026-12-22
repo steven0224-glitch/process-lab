@@ -288,6 +288,19 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path("M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L"),u<1?red:blue,3,"none",'clip-path="url(#loopFrame)"')+
       note(170,188,slot("Gain margin "+fmt(u),5),u<1?red:blue)+note(430,188,slot("Pu "+fmt(w)+" min",5));
   }
+  case "column":{
+    // The lesson's own McCabe–Thiele design: trays on the left, the same staircase on the right.
+    const d=Distill.design({alpha:a,z:c/100,R:b*w}),n=d.stagesNeeded,top=34,H=112,X=s=>330+200*s,Y=s=>158-130*s;
+    const tray=i=>top+8+(H-16)*(i-.5)/n,poly=(pts,color,k)=>path("M"+pts.map(p=>X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("L"),color,k);
+    return run("M30 "+tray(d.feedStage).toFixed(1)+"H112M145 34V20H215V38H262M145 146V160H54",8)+
+      stream("feed",`M30 ${tray(d.feedStage).toFixed(1)}H112`,4)+stream("vapor","M145 34V20H215V38H262",4,red,9)+stream("bottom","M145 146V160H54",4,blue,17)+
+      rect(112,top,66,H,ice,dark,10)+many(n,i=>path(`M${i%2?120:114} ${tray(i+1).toFixed(1)}h56`,i+1===d.feedStage?red:dark,i+1===d.feedStage?3:1.6))+
+      `<circle cx="215" cy="30" r="11" fill="${bg}" stroke="${dark}" stroke-width="2"/>`+
+      path(`M${X(0)} ${Y(1)}V${Y(0)}H${X(1)}`)+path(`M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}`,ink,1,"none",'stroke-dasharray="6 5"')+
+      poly([...Array(41)].map((_,i)=>[i/40,d.eq(i/40)]),ink,2)+poly([[.95,.95],[d.xq,d.yq]],blue,2)+poly([[d.xq,d.yq],[.05,.05]],red,2)+poly(d.stairs,ink,1)+
+      note(258,64,"D",red)+note(40,152,"B",blue)+note(47,+tray(d.feedStage).toFixed(1)-10,"F")+
+      note(145,190,slot("N "+fmt(v),4)+" stages",red)+note(430,190,slot("R "+fmt(b*w),4));
+  }
   case "vle":{
     // P–x–y at fixed temperature: bubble curve (x, P) and dew curve (y, P), tie line at the slider x.
     const curve=[...Array(41)].map((_,i)=>{const x=i/40,g1=Math.exp(b*(1-x)**2),g2=Math.exp(b*x*x),p=100*x*g1+c*(1-x)*g2;return [x,100*x*g1/p,p]});

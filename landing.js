@@ -423,7 +423,7 @@ const landingPage = (() => {
       reveals.filter(el => !el.classList.contains("shown")).forEach(el => revealObserver.observe(el));
     }
 
-    host.querySelectorAll(".ld-years a[data-lesson]").forEach(a => {
+    host.querySelectorAll("a[data-lesson]").forEach(a => {
       a.addEventListener("click", e => {
         e.preventDefault();
         location.hash = "study/" + a.dataset.lesson;
