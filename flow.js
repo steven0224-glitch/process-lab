@@ -242,6 +242,24 @@ const flow=(()=>{
         speeds={heat:48};caption="Control valve와 heated tank를 지나는 flow";break;
       case "npv":
         speeds={plant:16+b*1.2};caption="공정 운전과 연간 cash flow 예시";break;
+      case "stoich":
+        speeds={h2:18+a*.18,n2:18+b*.45,out:18+u*.28,gas:24+c*.2};
+        caption=a<3*b?"H₂ limiting · catalyst bed를 지나 NH₃ 합성":a>3*b?"N₂ limiting · catalyst bed를 지나 NH₃ 합성":"Stoichiometric ratio · catalyst bed를 지나 NH₃ 합성";break;
+      case "henry":
+        speeds={bubbles:u>0?12+u*.12:0};
+        caption=a>0?"CO₂ partial pressure와 temperature에 따른 solubility":"CO₂ partial pressure 0 bar · 녹은 gas 없음";break;
+      case "precip":
+        speeds={nacl:a>0?32+c*.15:0,agno3:36,precip:w>0?18+w*.2:0};
+        caption=w>0?"Q > K_sp · 흰 AgCl precipitate 생성":"Q ≤ K_sp · precipitate 없이 맑은 solution";break;
+      case "settling":
+        speeds={fall:Math.min(140,6+38*Math.sqrt(u))};
+        caption="d_p²에 비례해 빨라지는 terminal velocity";break;
+      case "affinity":
+        speeds={feed:18+v*.4,rotor:a*.18};
+        caption="회전수에 비례하는 impeller 회전과 flow rate";break;
+      case "wlf":
+        speeds={relax:10+110*Math.min(1,-u/10)};
+        caption="T − T_g가 커질수록 빨라지는 polymer chain relaxation";break;
     }
     show(host,type,speeds,caption,field,pipeProfile);
   }

@@ -14,7 +14,8 @@ const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchang
   buffer:4.160188967263221,gravity:4.178486842335724,fourier:400/Math.PI*Math.exp(-(Math.PI**2)*.02),
   series:200*(Math.exp(-.5)-Math.exp(-1)),tanks:75,mixing:-0.15003932618277238,
   carburize:0.23866867202909725,lever:100*(35-107*18.3/144)/(107*(61.9-18.3)/144),
-  column:Math.log(361)/Math.log(3.5),npsh:(101325-1000*Math.exp(16.3872-3885.7/310.17))/(983*9.80665)-3,cop:253.15/55,absorber:3*Math.log(22/3),
+  column:Math.log(361)/Math.log(3.5),stoich:72,henry:132*Math.exp(2400*(1/278.15-1/298.15)),precip:500/180,affinity:1.4**3*998*9.80665*20/36/.75/1000,
+  settling:1000*1650*9.80665*25e-10/.018,wlf:-870/101.6,npsh:(101325-1000*Math.exp(16.3872-3885.7/310.17))/(983*9.80665)-3,cop:253.15/55,absorber:3*Math.log(22/3),
   adiabatic:4/(.1*Math.exp(60000/8.314462618*(1/300-1/332))),npv:30*(1-1.08**-10)/.08-120,ergun:(150e-3*1e-3*.36/(.064e-6)+1.75*998e-6*.6/.064e-3)/1000,radical:833*5*Math.sqrt(.7*8.5e-6*.02/9.3e6)*60000,
   mayo:100*.18/.628,chemostat:8,monod:1.7289570557014762,oxygen:100/3,blend:1000/17,glass:80,
   tafel:2*Math.sinh(.05*96485.332/(8.314462618*298.15)),limiting:96485.332*1e-9*5/1e-5/10};
@@ -108,6 +109,10 @@ near(byId.mixing.calc(50,0,1)[0],Math.log(.5));
 // Second curriculum pass: balances, limits and scalings of the twelve added lessons.
 {const L=byId.carburize;near(L.calc(8,925,L.calc(8,925,1)[1])[0],.6);near(L.calc(16,925,1)[1]/L.calc(4,925,1)[1],2);
   for(let T=850;T<1050;T+=10)assert(L.calc(8,T+10,1)[2]>L.calc(8,T,1)[2]);}
+{const L=byId.stoich;near(L.calc(300,100,100)[2],0);near(L.calc(450,100,100)[1],L.calc(300,100,100)[1]);}
+{const L=byId.precip;for(const c of [20,60,200])for(const v of [50,200]){const [q,ag,pct]=L.calc(c,80,v),A=8000/(100+v),C=c*v/(100+v);if(q>1)near(ag*(C-(A-ag)),180);else assert.equal(pct,0)}}
+{const L=byId.settling;for(const d of [5,60])for(const r of [50,2000])for(const m of [.5,5])assert(L.calc(d,r,m)[1]<1,"Stokes range");near(L.calc(40,1650,1)[0]/L.calc(10,1650,1)[0],16);}
+{const L=byId.affinity;near(L.calc(3500,100,100)[0]/L.calc(1750,100,100)[0],8);}
 {const L=byId.absorber;for(const r of [50,90,99]){let last=Infinity;for(const A of [1.1,1.5,2,3,5]){const [n,far]=L.calc(r,A,.6);assert(n<last&&n>far);last=n}}}
 {const L=byId.adiabatic;for(const x of [5,50,95]){const [t,iso]=L.calc(x,300,0);near(t,iso);assert(L.calc(x,300,50)[0]<iso)}}
 {const L=byId.npv;for(const c of [15,30,60])for(const n of [5,12,20]){const irr=L.calc(10,c,n)[2];if(Math.abs(irr)>1e-6)near(L.calc(irr,c,n)[0]+120,120)}near(L.calc(0,30,10)[0],180);}
@@ -140,7 +145,7 @@ const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchange
   damping:100*(1-Math.exp(-1.5)*(Math.cos(3*Math.sqrt(.75))+Math.sin(3*Math.sqrt(.75))/Math.sqrt(3))),lumped:502.44,sweep:20.163314331976082,
   buffer:8.7295371775732,gravity:4.396515513526111,fourier:46.51967335975545,
   series:Math.log(4)/.6,tanks:100*(1-1.6**-5),mixing:.5321227766016839,
-  carburize:0.89163748,lever:100*(30-127*18.3/144)/(127*(61.9-18.3)/144),column:(.95-2/3)/(2/3-.4),npsh:(101325-1000*Math.exp(16.3872-3885.7/320.17))/(983*9.80665)+1.5,cop:10/(.6*273.15/45),absorber:Math.log(5.5),
+  carburize:0.89163748,lever:100*(30-127*18.3/144)/(127*(61.9-18.3)/144),column:(.95-2/3)/(2/3-.4),stoich:45,henry:.066*44.01,precip:30-(40-Math.sqrt(280)),affinity:12.8,settling:.027/(9806.65*4e-10)/60,wlf:12-348/71.6,npsh:(101325-1000*Math.exp(16.3872-3885.7/320.17))/(983*9.80665)+1.5,cop:10/(.6*273.15/45),absorber:Math.log(5.5),
   adiabatic:340,npv:25*(1-1.15**-8)/.15-120,ergun:16.06396154,
   radical:833*8/Math.sqrt(.7*8.5e-6*9.3e6*.01),mayo:100*.48/.658,chemostat:.42*.5*(20-.42/.08),monod:10.65117998,
   oxygen:30,blend:330*(.5/300+.5/30),glass:1/(.7/372.15+.3/188.15)-273.15,
@@ -157,6 +162,14 @@ for(const {id,fields,calc} of list){
   for(const [answer,wrong] of [[checks[id],basic[1]],[extraExpected[id],extra[3]]]){
     assert(Math.abs(answer-wrong)>.005*Math.abs(answer),id);
   }
+}
+// Axis ticks are round, inside the domain, evenly spaced and never sparse.
+const {ticks}=require("./chart.js");
+for(const [lo,hi] of [[0,24.79],[0,95],[0.02,.8],[-6.3,108],[280,340],[0,3e-4],[-1.2e11,1]])for(const want of [4,5,6]){
+  const {values,places}=ticks(lo,hi,want),step=values[1]-values[0];
+  assert(values.length>=2&&values.length<=want*2.6,lo+" "+hi+" "+values.length);
+  values.forEach((v,i)=>{assert(v>=lo-step*1e-6&&v<=hi+step*1e-6);near(v,values[0]+i*step);
+    if(Math.abs(v)<1e6)assert(Math.abs(+v.toFixed(places)-v)<=step*1e-6,v+" needs more places than "+places)});
 }
 // No question may reuse the opening screen or a comparison preset: its answer would already be on the page.
 // Learner-facing text must not leak code names, and every question with a negative answer needs the ± key.

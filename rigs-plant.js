@@ -39,15 +39,30 @@ const plant=(()=>{
   const rct=(x,y,w,h,fill,stroke=dark,rx=3,sw=1.4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
 
   // Centrifugal pump matching metalwork pump style, scaled around (x, y).
-  const pump=(x,y,s=1,showBase=true)=>{
+  const pump=(x,y,s=1,showBase=true,impScale=1)=>{
     const blades=repeat(7,i=>`<path d="M7-9Q34-32 45-8Q28-22 10-3Z" transform="rotate(${i*360/7})" fill="${steel}" stroke="${dark}" stroke-width="1.1"/>`);
     const base=showBase?rct(-44,50,88,12,steel,dark,2,1.4)+rct(-56,60,112,9,rim,dark,2,1.4)+bolt(-46,64.5,.7)+bolt(46,64.5,.7):"";
+    const imp=impScale===1?blades:`<g transform="scale(${impScale.toFixed(3)})">${blades}</g>`;
     return `<g transform="translate(${x} ${y}) scale(${s})">${base}
       <circle r="60" fill="url(#m-panel)" stroke="${dark}" stroke-width="2"/>
       <circle r="49" fill="url(#m-casing)" stroke="${dark}" stroke-width="1.5"/>
       ${repeat(10,i=>bolt(54.5*Math.cos(i*Math.PI/5),54.5*Math.sin(i*Math.PI/5),.78))}
-      <g data-stream="rotor" data-kind="rotor">${blades}</g>
+      <g data-stream="rotor" data-kind="rotor">${imp}</g>
       <circle r="12" fill="${steel}" stroke="${dark}" stroke-width="1.4"/>${bolt(0,0,1.3)}</g>`;
+  };
+
+  // Horizontal finned industrial electric motor with terminal box and shaft coupling.
+  const motor=(x,y,w=66,h=46)=>{
+    const cy=y+h/2,fins=5,dy=(h-14)/(fins-1);
+    return `<g>
+      ${rct(x+w*.16,y-10,w*.34,11,steel,dark,2,1.2)}
+      ${rct(x+10,y,w-20,h,"url(#m-casing)",dark,3,1.5)}
+      ${repeat(fins,i=>`<path d="M${x+13} ${(y+7+i*dy).toFixed(1)}H${x+w-13}" stroke="#87acbf" stroke-width="1.7"/>`)}
+      <path d="M${x+10} ${y}Q${x-2} ${y+6} ${x-2} ${cy}Q${x-2} ${y+h-6} ${x+10} ${y+h}Z" fill="${steel}" stroke="${dark}" stroke-width="1.4"/>
+      <path d="M${x+w-10} ${y}L${x+w} ${y+6}V${y+h-6}L${x+w-10} ${y+h}Z" fill="${steel}" stroke="${dark}" stroke-width="1.4"/>
+      ${rct(x+w,cy-4.5,14,9,rim,dark,1.5,1.2)}
+      ${rct(x+w+4,cy-7,6,14,steel,dark,1.5,1.2)}
+      ${rct(x+10,y+h-2,12,10,rim,dark,1.5,1.2)}${rct(x+w-22,y+h-2,12,10,rim,dark,1.5,1.2)}</g>`;
   };
 
   // Vertical pressure column with dished elliptical heads, girth flanges and cutaway glass.
@@ -179,5 +194,5 @@ const plant=(()=>{
       ${rct(x+25,y-5,7,h+10,rim,dark,1.5,1.3)}${bolt(x+28.5,y+2,.45)}${bolt(x+28.5,y+h-2,.45)}</g>`;
   };
 
-  return {rct,pump,column,miniTank,coil,compressor,valve,txv,shell,pfr,box,blower};
+  return {rct,pump,motor,column,miniTank,coil,compressor,valve,txv,shell,pfr,box,blower};
 })();

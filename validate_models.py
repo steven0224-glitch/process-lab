@@ -210,6 +210,34 @@ def independent(key, a, b, c=None, d=None):
         p = brentq(lambda p: (x*gamma*psat/p).sum()-1, 1e-6, 1e4)
         y = x*gamma*psat/p
         return p, 100*y[0], (y[0]/x[0])/(y[1]/x[1]) if 0<a<100 else gamma[0]*psat[0]/(gamma[1]*psat[1])
+    if key == "stoich":
+        # Largest extent that keeps every amount non-negative.
+        top = linprog([-1], A_ub=[[3], [1]], b_ub=[a, b]).x[0]
+        extent = top*c/100
+        return 2*extent, 2*top, b-extent
+    if key == "henry":
+        # Integrate d ln k/dT = -2400/T^2 from 25 C.
+        lnk = quad(lambda T: -2400/T**2, 298.15, b+273.15, epsabs=1e-13)[0]
+        conc = 33*np.exp(lnk)*a
+        return conc, conc*c*44.01/1000, conc*c/1000*8.314462618*298.15/100
+    if key == "precip":
+        ag, cl = b*100/(100+c), a*c/(100+c)
+        s = brentq(lambda s: (ag-s)*(cl-s)-180, 0, min(ag, cl), xtol=1e-13) if ag*cl > 180 else 0.
+        return ag*cl/180, ag-s, 100*s/ag
+    if key == "affinity":
+        ratio = (a*b/100)/1750
+        head = 20*ratio**2
+        flow = c*ratio
+        return flow/3600*998*9.80665*head/.75/1000, flow, head
+    if key == "settling":
+        d, mu = a*1e-6, c*1e-3
+        # Force balance on the sphere: buoyant weight against 3 pi mu d u.
+        u = brentq(lambda u: b*9.80665*np.pi*d**3/6-3*np.pi*mu*d*u, 0, 1, xtol=1e-18, rtol=1e-14)
+        return 1000*u, fluids.Reynolds(V=u, D=d, rho=1000., mu=mu), 1/u/60
+    if key == "wlf":
+        # Free volume form: shift from the ratio of free volumes, integrated over temperature.
+        shift = quad(lambda x: -b*c/(c+x)**2, 0, a, epsabs=1e-13)[0]
+        return shift, 100*10**shift, 12+shift
     if key == "npsh":
         # Height of the liquid column whose top just boils, minus the lift and the losses.
         psat = brentq(lambda p: 3885.70/(16.3872-np.log(p))-230.170-a, 1e-3, 200, xtol=1e-13)
@@ -406,7 +434,7 @@ tools = {
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
     "polymer":"NumPy · Functional group balance",
-    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "npsh":"SciPy · Pressure balance", "cop":"SciPy · Entropy balance", "absorber":"SciPy · Transfer-unit integral", "adiabatic":"SciPy · Coupled balances", "npv":"SciPy · Cash-flow sum", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
+    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "npsh":"SciPy · Pressure balance", "stoich":"SciPy · Linear programming", "henry":"SciPy · van 't Hoff integral", "precip":"SciPy · Solubility root", "affinity":"NumPy · Hydraulic power", "settling":"SciPy · Force balance", "wlf":"SciPy · Free-volume integral", "cop":"SciPy · Entropy balance", "absorber":"SciPy · Transfer-unit integral", "adiabatic":"SciPy · Coupled balances", "npv":"SciPy · Cash-flow sum", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
     "carburize":"SciPy · Error function", "lever":"SciPy · Linear equations", "ergun":"fluids · Packed bed", "radical":"SciPy · Quasi-steady radicals", "mayo":"NumPy · Chain-end balance", "chemostat":"SciPy · Steady-state root", "monod":"SciPy · Differential equations", "oxygen":"SciPy · Steady-state root", "blend":"SciPy · Distribution moments", "glass":"NumPy · Fox equation", "tafel":"SciPy · Physical constants", "limiting":"SciPy · Physical constants"
 }
 benchmarks = {}

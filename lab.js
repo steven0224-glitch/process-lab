@@ -841,7 +841,7 @@ function plot(r,rebuild=true,data=rows,index=cursor){
   }
   const axes=[0,.25,.5,.75,1].map(n=>{
     const y=Y(n*ex.ymax);
-    return `<path d="M${L} ${y}H${R}" stroke="var(--grid)"/>`+text(L-9,y+4,n*ex.ymax,"","end");
+    return `<path d="M${L} ${y}H${R}" stroke="${n?"var(--grid)":"var(--axis)"}"/>`+text(L-9,y+4,n*ex.ymax,"","end");
   }).join("");
   const count=key==="reactor"?(w<400?2:5):6;
   let xticks="";
@@ -870,6 +870,14 @@ function plot(r,rebuild=true,data=rows,index=cursor){
       <circle id="point2" cy="${Y(r[2])}" r="${radius}" fill="var(--orange)" stroke="var(--paper)" stroke-width="1.5"/>
       <circle id="point1" cy="${Y(r[1])}" r="4.5" fill="var(--blue)" stroke="var(--paper)" stroke-width="1.5"/>
     </g>`;
+  chartkit.probe(svg,at=>{
+    const width=svg.viewBox.baseVal.width-51,set=displayed?.data??rows;
+    if(at<32||at>width+44)return null;
+    const row=set[clamp(Math.round((at-38)/width*(set.length-1)),0,set.length-1)],x=38+width*row[0]/set.at(-1)[0];
+    const colors=["var(--blue)","var(--orange)","var(--quiet)"],dashes=["solid","dashed","dotted"],columns=[1,2,4];
+    return {x,bottom:32,low:row[1]>ex.ymax/2,title:fmt(row[0],key==="tank"?1:2)+" "+ex.x,rows:ex.labels.slice(0,key==="reactor"&&laminarView?3:2).map((name,i)=>
+      [(key==="tank"?level(row[columns[i]]):key==="reactor"?percentage(row[columns[i]]):balanceRate(row[columns[i]],row[1]))+" "+ex.y+"　"+name,colors[i],dashes[i]])};
+  });
 }
 function seek(e){
   pause();

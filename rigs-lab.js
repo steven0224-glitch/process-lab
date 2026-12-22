@@ -6,7 +6,7 @@ const glassware=(()=>{
   const defs=`<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden"><defs>
     <radialGradient id="g-bead-amber" cx=".34" cy=".24" r=".78">${stops(["#ffe3bd","#ee7d38","#b84214","#78250b"])}</radialGradient>
     <radialGradient id="g-bead-ink" cx=".34" cy=".24" r=".78">${stops(["#dce8f2","#738ea6","#37536a","#1c3144"])}</radialGradient>
-    <radialGradient id="g-bead-cell" cx=".34" cy=".24" r=".78">${stops(["#c7f5dc","#3eb680","#1b7b53","#104932"])}</radialGradient>
+    <radialGradient id="g-bead-cell" cx=".34" cy=".24" r=".78">${stops(["#ecdcf6","#a874cb","#7a2fa0","#431a5c"])}</radialGradient>
     <linearGradient id="g-glass">${stops(["#395d7942","#ffffff78","#eef7fd14","#ffffff4d","#1c3d5948"])}</linearGradient>
     <linearGradient id="g-liquid-amber" x2=".14" y2="1">${stops(["#ffd29b","#ec823a","#c44b19","#8c2e0c"])}</linearGradient>
     <linearGradient id="g-liquid-pink" x2=".14" y2="1">${stops(["#fcc6de","#e46a9e","#c13672","#8a1e4e"])}</linearGradient>
@@ -15,6 +15,8 @@ const glassware=(()=>{
     <linearGradient id="g-meter" x2="0" y2="1">${stops(["#1b374e","#0f2436"])}</linearGradient>
     <linearGradient id="g-rubber" x2="0" y2="1">${stops(["#50697d","#2d465b","#1a3042"])}</linearGradient>
     <linearGradient id="g-pocket" x2=".2" y2="1">${stops(["#f8fcff","#dbe7f0","#b0c4d4","#7d96aa"])}</linearGradient>
+    <linearGradient id="g-precip" x2="0" y2="1">${stops(["#ffffff","#edf4f9","#c7d8e5"])}</linearGradient>
+    <linearGradient id="g-sediment" x2="0" y2="1">${stops(["#e2d2c0","#bc9f80","#7c6045"])}</linearGradient>
   </defs></svg>`;
   document.body.insertAdjacentHTML("beforeend",defs);
 
@@ -198,5 +200,34 @@ const glassware=(()=>{
       pts.map((p,i)=>bead(p[0],p[1],r,Array.isArray(kinds)?kinds[i]:kinds)).join("");
   };
 
-  return {bead,stand,clamp,stirrer,meter,erlenmeyer,roundFlask,beaker,reactor,electrodes3,loupe,hopper,chain};
+  // Mounted laboratory glass thermometer with metallic backplate and scaled column.
+  const thermometer=(x,yTop,yBot,frac)=>{
+    const f=Math.max(0,Math.min(1,frac)),bulbY=yBot-10,colTop=yTop+10,colBot=bulbY-6;
+    const h=Math.max(4,(colBot-colTop)*f),ly=colBot-h;
+    return shadow(x,yBot+4,14,4)+
+      `<rect x="${x-9}" y="${yTop}" width="18" height="${yBot-yTop}" rx="5" fill="url(#m-panel)" stroke="${dark}" stroke-width="1.3"/>`+
+      repeat(6,i=>`<path d="M${x+3} ${(colTop+i*(colBot-colTop)/5).toFixed(1)}h${i%2?3:5}" stroke="${trim}" stroke-width="1"/>`)+
+      `<rect x="${x-3.5}" y="${colTop-3}" width="7" height="${colBot-colTop+8}" rx="3.5" fill="#eef7fc" stroke="${dark}" stroke-width="1.2"/>`+
+      `<rect x="${x-2}" y="${ly.toFixed(1)}" width="4" height="${(colBot-ly+4).toFixed(1)}" rx="1.8" fill="url(#g-heat)"/>`+
+      `<circle cx="${x}" cy="${bulbY}" r="6.8" fill="#eef7fc" stroke="${dark}" stroke-width="1.3"/>`+
+      `<circle cx="${x}" cy="${bulbY}" r="5.2" fill="url(#g-heat)"/>`+
+      `<circle cx="${x-1.8}" cy="${bulbY-1.8}" r="1.6" fill="#fff" opacity=".75"/>`;
+  };
+
+  // Benchtop mechanical stopwatch with metallic bezel and rotating hand.
+  const stopwatch=(cx,cy,r,frac)=>{
+    const f=Math.max(0,Math.min(1,frac)),ang=f*330;
+    return shadow(cx,cy+r+5,r*.88,5)+
+      `<rect x="${cx-4.5}" y="${cy-r-9}" width="9" height="8" rx="1.5" fill="${steel}" stroke="${dark}" stroke-width="1.2"/>`+
+      `<rect x="${cx-7.5}" y="${cy-r-12}" width="15" height="4.5" rx="2" fill="${rim}" stroke="${dark}" stroke-width="1.2"/>`+
+      `<g transform="translate(${cx} ${cy}) rotate(38)"><rect x="-3" y="${(-r-8).toFixed(1)}" width="6" height="7" rx="1.5" fill="${steel}" stroke="${dark}" stroke-width="1.1"/></g>`+
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${rim}" stroke="${dark}" stroke-width="1.6"/>`+
+      `<circle cx="${cx}" cy="${cy}" r="${(r-4.5).toFixed(1)}" fill="#f8fcff" stroke="${trim}" stroke-width="1"/>`+
+      `<g transform="translate(${cx} ${cy})">`+
+      repeat(12,i=>`<path transform="rotate(${30*i})" d="M0 ${(-(r-6.5)).toFixed(1)}v${i%3?2.5:4.8}" stroke="${i===0?"#ca4d20":dark}" stroke-width="${i%3?1:1.4}"/>`)+
+      `<path d="M-1.5 5L0 ${(-(r-10)).toFixed(1)}L1.5 5Z" fill="#ca4d20" transform="rotate(${ang.toFixed(1)})"/>`+
+      `<circle r="2.8" fill="${dark}"/></g>`;
+  };
+
+  return {bead,stand,clamp,stirrer,meter,erlenmeyer,roundFlask,beaker,reactor,electrodes3,loupe,hopper,chain,thermometer,stopwatch};
 })();

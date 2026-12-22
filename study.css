@@ -66,6 +66,7 @@
 .records button,.syllabus h2{white-space:nowrap}
 #drillBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--quiet)}
 .visual{grid-area:pic;min-width:0;background:var(--sheet);border:1px solid var(--grid);border-radius:var(--r-card);padding:8px 20px 16px;align-self:stretch;display:grid;grid-template-rows:auto 1fr auto auto;align-items:center}
+#plate .axis{font-weight:500}
 #plate{width:100%;display:block;max-height:236px;font:600 18px var(--sans);stroke-linejoin:round;scroll-margin-top:12px;font-variant-numeric:tabular-nums}
 #values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--grid);padding-top:16px}
 #values dd{font-size:clamp(17px,1.6vw,22px);overflow-wrap:anywhere}
@@ -75,7 +76,7 @@
 #values dd span{display:inline-block;min-width:min(9ch,100%);text-align:right}
 /* Long units (mmol/(L·s)) and phone columns: stack number and unit on the label's edge instead of letting the unit wrap. */
 #values.stack dd span{display:block;min-width:0;text-align:left}#values.stack small{display:block}
-@media(max-width:560px){#guessResult{flex-basis:100%}#values dd span{display:block;min-width:0;text-align:left}#values small{display:block}}
+@media(max-width:560px){.lines span.start:not(.on){display:none}#guessResult{flex-basis:100%}#values dd span{display:block;min-width:0;text-align:left}#values small{display:block}}
 #study sub,.topics sub{font-size:.72em;line-height:0;vertical-align:-.25em}
 #study sup{font-size:.72em;line-height:0;vertical-align:.45em}
 .variables{grid-area:knobs;min-width:0}
@@ -90,8 +91,12 @@
 .lines span:before{content:"";width:20px;border-top:3px solid var(--blue)}
 .lines span+span:before{border-top:3px dashed var(--orange)}
 .lines span.trace:before{border-top:3px dotted var(--trace)}
-#sweep{height:192px;width:100%;display:block;margin-top:16px;cursor:crosshair;fill:var(--quiet);font-size:13px;touch-action:pan-y pinch-zoom}
+.lines span.start:not(.on){visibility:hidden}
+.lines span.start:before{border-top:2px dotted var(--quiet)}
+#sweep{height:220px;width:100%;display:block;margin-top:12px;cursor:crosshair;fill:var(--quiet);font-size:13px;touch-action:pan-y pinch-zoom}
 .gridline{stroke:var(--grid)}
+.baseline,.tickmark{stroke:var(--axis)}
+#sweep .selection{fill:var(--blue);font-weight:600}
 .quiz{grid-area:quiz;min-width:0;font-size:15px}
 .quiz p{margin-top:8px}
 .quiz .entry{gap:8px;margin:12px 0 4px}
@@ -182,7 +187,7 @@
 .years{width:100%}.syllabus h2{display:none}.problem h1{font-size:26px;margin-block:4px}.problem .ask{font-size:16px}
 .visual{padding:8px 8px 16px}#values{gap:8px;padding-top:12px}#values dt{font-size:13px}
 #plate{font-size:20px}#values small{font-size:12px}
-.variables .heading{margin:0}.rule{margin:0}#sweep{height:174px}
+.variables .heading{margin:0}.rule{margin:0}#sweep{height:200px}
 }
 @media(max-width:425px){.utilities svg,.utilities a svg{display:none}.utilities{gap:12px}.utilities a{font-size:13px}.bar .brand{font-size:17px;gap:8px}.bar .brand svg{width:20px}#values dd{font-size:16px}#values small{display:block}}
 @media(max-width:355px){.bar .brand svg{display:none}.utilities{gap:8px}.utilities a,#save{font-size:13px}}

@@ -14,6 +14,12 @@ const practice={
     basic:["reactor inlet flow I = 100/(1 − 0.90 × 0.60)입니다. 반응량 0.40I를 새 feed 100으로 나누고 %로 바꿉니다.",40,"40%는 single-pass conversion입니다. overall conversion은 새 feed를 기준으로 구하세요."],
     extra:[[80,50],2,"I = 100/(1 − 0.80 × 0.50)입니다. 미반응량 0.50I 중 되돌리지 않는 20%가 purge입니다.",20,"recycle하지 않는 비율은 reactor에서 나온 미반응량에 적용하세요."]
   },
+  stoich:{
+    compare:[["H₂ 150 mol",150,100,60],["H₂ 450 mol",450,100,60]],
+    insight:"H₂가 150 mol이면 H₂가 limiting reactant라 theoretical yield가 100 mol입니다. 450 mol로 늘리면 필요한 300 mol을 넘어 N₂가 limiting이 되고 theoretical yield는 200 mol에서 멈춥니다. 나머지 H₂ 150 mol은 excess입니다.",
+    basic:["180/3 = 60 mol로 N₂ 100 mol보다 작으므로 H₂가 limiting입니다. theoretical yield 2 × 60 = 120 mol에 conversion 0.60을 곱합니다.",120,"theoretical yield입니다. conversion 60%를 곱해야 실제 생성량이 됩니다."],
+    extra:[[360,90,50],2,"360/3 = 120이므로 N₂ 90 mol이 limiting입니다. N₂의 50%가 반응합니다. 남은 N₂ = 90 − 45 mol입니다.",0,"NH₃ 생성량 90 mol을 그대로 뺐습니다. NH₃ 2 mol에 N₂ 1 mol이 쓰입니다."]
+  },
   gas:{
     compare:[["A 20%",20,300,20],["A 80%",80,300,20]],
     insight:"총 몰수와 temperature, volume을 고정하면 total pressure는 유지됩니다. A의 partial pressure가 늘어난 만큼 B의 partial pressure가 줄어듭니다.",
@@ -25,6 +31,18 @@ const practice={
     insight:"두 acid 모두 half-equivalence인 25 mL에서 pH가 pKa와 같아집니다. pKa가 다르면 buffer 구간 전체가 위아래로 옮겨 가지만 buffer capacity의 크기는 거의 같습니다.",
     basic:["NaOH 10 mL는 1.0 mmol, acid는 5.0 mmol입니다. Henderson–Hasselbalch로 4.76 + log(1.0/4.0) = 4.16을 어림합니다.",4.76,"4.76은 half-equivalence의 pH입니다. 10 mL에서는 아직 [A⁻]가 [HA]보다 적습니다."],
     extra:[[50,4.76,0.1],0,"equivalence에서는 A⁻만 남습니다. [A⁻] = 0.05 M, K_b = 10⁻¹⁴/10⁻⁴·⁷⁶에서 [OH⁻] = √(K_b × 0.05)를 구합니다.",7,"strong acid를 titration할 때의 equivalence pH입니다. weak acid의 conjugate base는 basic입니다."]
+  },
+  henry:{
+    compare:[["5 °C",3,5,0.5],["35 °C",3,35,0.5]],
+    insight:"같은 3 bar에서 5 °C 음료에는 177 mmol/L가 녹지만 35 °C에서는 76 mmol/L로 절반도 안 됩니다. 병을 데우면 녹아 있지 못하는 CO₂가 빠져나옵니다.",
+    basic:["k_H = 33 × exp[2400 × (1/278.15 − 1/298.15)] = 58.9 mmol/(L·bar)입니다. 여기에 4 bar를 곱합니다.",132,"25 °C의 k_H를 그대로 썼습니다. 차가울수록 더 많이 녹습니다."],
+    extra:[[2,25,1],1,"25 °C에서는 k_H = 33 mmol/(L·bar)이므로 66 mmol/L입니다. 1 L에 녹은 0.066 mol에 44.01 g/mol을 곱합니다.",66,"concentration을 mmol/L로 구한 값입니다. molar mass를 곱해 g으로 바꾸세요."]
+  },
+  precip:{
+    compare:[["NaCl 10 µM",10,50,100],["NaCl 100 µM",100,50,100]],
+    insight:"10 µM을 섞으면 Q/K_sp가 0.69라 아무 일도 일어나지 않습니다. 100 µM이면 6.9로 1을 넘어 precipitate가 생기고, Ag⁺의 77%가 가라앉습니다.",
+    basic:["섞으면 Ag⁺는 25 µM, Cl⁻는 20 µM이 됩니다. Q/K_sp = 25 × 20/180입니다.",11.11,"섞기 전 concentration 50과 40을 그대로 곱했습니다. 섞으면 서로 묽어집니다."],
+    extra:[[100,60,100],1,"섞은 뒤 Ag⁺ 30 µM, Cl⁻ 50 µM입니다. s만큼 가라앉으면 (30 − s)(50 − s) = 180이므로 s = 23.27 µM입니다. 30에서 뺍니다.",3.6,"180/50으로 구한 값입니다. Cl⁻도 함께 줄어드는 것을 반영하세요."]
   },
   work:{
     compare:[["Compression", -30,60],["Expansion",30,60]],
@@ -73,6 +91,12 @@ const practice={
     insight:"hydraulic power 0.8 kW에 shaft power 1 kW가 필요합니다. power loss 0.2 kW는 shaft power의 20%, hydraulic power의 25%입니다. 분모를 구분하세요.",
     basic:["hydraulic power는 3.6 × 12/36 = 1.2 kW입니다. 필요한 shaft power는 1.2/0.80입니다.",1.2,"계산한 값은 fluid가 받은 hydraulic power입니다. 모터 쪽에서 공급하는 shaft power는 더 큽니다."],
     extra:[[3,18,75],2,"hydraulic power 3 × 18/36을 pump efficiency 0.75로 나누면 shaft power입니다. 두 power의 차가 power loss입니다.",.375,"efficiency 손실 25%의 기준은 shaft power입니다."]
+  },
+  affinity:{
+    compare:[["1750 rpm",1750,100,100],["3500 rpm",3500,100,100]],
+    insight:"회전수를 두 배로 올리면 flow rate는 100에서 200 m³/h로 두 배, head는 20에서 80 m로 네 배, shaft power는 7.2에서 58 kW로 여덟 배가 됩니다.",
+    basic:["1750 rpm의 power는 998 × 9.807 × (100/3600) × 20/0.75 = 7.25 kW입니다. 2450/1750 = 1.4이므로 1.4³ = 2.744를 곱합니다.",10.15,"회전수에 정비례한다고 본 값입니다. power는 회전수의 세제곱에 비례합니다."],
+    extra:[[1400,100,100],2,"회전수 비는 1400/1750 = 0.8입니다. head = 20 × 0.8²입니다.",16,"head는 회전수의 제곱에 비례합니다. 0.8을 한 번 더 곱하세요."]
   },
   npsh:{
     compare:[["20 °C",20,2,1],["90 °C",90,2,1]],
@@ -236,6 +260,12 @@ const practice={
     basic:["ΔG/RT = (0.5/100)ln 0.5 + 0.5 ln 0.5 + 0.8 × 0.25입니다.",-0.4931,"polymer 항에 1/N을 빠뜨리면 small molecule끼리의 mixing으로 계산됩니다."],
     extra:[[30,0.8,1000],1,"χ_c = ½(1 + 1/√1000)²입니다.",0.5,"0.5는 N이 무한히 클 때의 극한입니다."]
   },
+  wlf:{
+    compare:[["T_g + 10 K",10,17.4,51.6],["T_g + 60 K",60,17.4,51.6]],
+    insight:"T_g보다 10 K 높으면 relaxation time이 0.15 s이지만 60 K 높으면 4.4 × 10⁻⁸ s로 약 340만 배 짧아집니다. T_g 근처에서는 몇 K만 달라도 거동이 크게 바뀝니다.",
+    basic:["log₁₀ a_T = −17.4 × 50/(51.6 + 50) = −870/101.6입니다.",8.563,"부호가 빠졌습니다. T_g보다 뜨거우면 relaxation time이 짧아지므로 a_T는 1보다 작습니다."],
+    extra:[[20,17.4,51.6],2,"log₁₀ a_T = −17.4 × 20/71.6 = −4.860입니다. T_g의 log₁₀ η = 12에 더합니다.",16.86,"shift factor를 뺐습니다. temperature가 오르면 viscosity는 작아집니다."]
+  },
   potential:{
     compare:[["Q = 1",0,2,298],["Q = 10",1,2,298]],
     insight:"298 K에서 전자 두 개가 이동할 때 Q가 열 배가 되면 cell potential이 약 29.6 mV 내려갑니다. 가로축의 값이 1 늘 때마다 Q는 열 배가 됩니다.",
@@ -283,6 +313,12 @@ const practice={
     insight:"Sn 40 wt%는 300 °C에서 liquidus 위라 모두 liquid입니다. 184 °C까지 식으면 Sn이 적은 α가 먼저 굳고, 남은 liquid는 Sn 61.5 wt%로 진해지며 50.4%만 남습니다. 이 liquid가 eutectic microstructure가 됩니다.",
     basic:["220 °C에서 C_L = 107 × 61.9/144 = 46.0, C_α = 107 × 18.3/144 = 13.6 wt% Sn입니다. W_L = (35 − 13.6)/(46.0 − 13.6)을 %로 바꿉니다.",33.94,"33.94%는 α의 fraction입니다. 지렛대에서는 반대쪽 팔의 길이가 그 phase의 양입니다."],
     extra:[[30,200],0,"200 °C에서 C_L = 127 × 61.9/144, C_α = 127 × 18.3/144를 구해 W_L = (30 − C_α)/(C_L − C_α)를 계산합니다.",54.95,"54.95%는 C_α를 0으로 둔 값입니다. α에도 Sn이 16 wt% 넘게 녹아 있습니다."]
+  },
+  settling:{
+    compare:[["d_p 10 µm",10,1650,1],["d_p 40 µm",40,1650,1]],
+    insight:"diameter를 네 배로 키우면 terminal velocity는 0.090에서 1.44 mm/s로 열여섯 배가 됩니다. 1 m를 가라앉는 데 185분 걸리던 것이 12분으로 줄어듭니다.",
+    basic:["u_t = 1650 × 9.807 × (5 × 10⁻⁵)²/(18 × 10⁻³) m/s를 mm/s로 바꿉니다.",0.5618,"diameter 대신 radius를 넣은 값입니다. 이 식의 분모 18은 diameter를 쓸 때의 값입니다."],
+    extra:[[20,1000,1.5],2,"u_t = 1000 × 9.807 × (2 × 10⁻⁵)²/(18 × 1.5 × 10⁻³) = 1.453 × 10⁻⁴ m/s입니다. 1 m를 이 값으로 나누고 60으로 나눕니다.",6883,"초 단위로 구한 값입니다. 분으로 바꾸려면 60으로 나누세요."]
   },
   ergun:{
     compare:[["d_p 1 mm",2,1,0.4],["d_p 2 mm",2,2,0.4]],

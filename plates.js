@@ -1,7 +1,7 @@
 "use strict";
 // "u_mf" and "e^(−t/τ)" in the lesson data become sub- and superscripts: <sub>, <sup> in HTML, shifted tspans in SVG, nothing in plain text.
 const subscript=(()=>{
-  const mark=/_(Carnot|atm|sat|ad|OG|max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
+  const mark=/_(Carnot|sp|lm|cu|N₂|H₂|atm|sat|ad|OG|max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
   return {
     // Hidden "_" and "^( )" keep textContent equal to the source string; they are neither drawn nor read aloud.
     html:s=>s.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g,"<i hidden>^(</i><sup>$1</sup><i hidden>)</i>").replace(mark,"<i hidden>_</i><sub>$1</sub>"),
@@ -59,8 +59,15 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return type==="cell"||type==="charge"?drift("ions",i,bead):bead;
   });
   // Half-width graph frame beside an apparatus: x runs 270–540, y 40–150.
-  const frame=()=>path("M270 40V150H540");
-  const curve=(n,at,color)=>path("M"+many(n+1,i=>(i?"L":"")+at(i/n).map(v=>v.toFixed(1)).join(" ")),color,3);
+  // Quiet frame for the small graphs: two hairlines, a firmer baseline, and short axis names.
+  const axes=(x,top,base,right,across="",up="")=>`<path d="M${x} ${top}H${right}M${x} ${(top+base)/2}H${right}" stroke="var(--grid)" fill="none"/>`+
+    path(`M${x} ${top}V${base}`,"var(--axis)",1)+path(`M${x} ${base}H${right}`,"var(--axis)",1.6)+
+    (across?`<text class="axis" x="${right}" y="${base+18}" text-anchor="end" fill="var(--quiet)">${subscript.svg(across)}</text>`:"")+
+    (up?`<text class="axis" x="${x-8}" y="${top+8}" text-anchor="end" fill="var(--quiet)">${subscript.svg(up)}</text>`:"");
+  const frame=(across,up)=>axes(270,40,150,540,across,up);
+  // Graph markers carry a ring in the drawing's surface colour so they stay clear of the lines.
+  const mark=(x,y,r=5,color=blue)=>`<circle cx="${x}" cy="${y}" r="${r+1}" fill="${color}" stroke="var(--sheet)" stroke-width="2"/>`;
+  const curve=(n,at,color)=>path("M"+many(n+1,i=>(i?"L":"")+at(i/n).map(v=>v.toFixed(1)).join(" ")),color,2.6);
   const title=(left,right)=>label(132,35,left,blue)+label(448,35,right,red);
   const pct=x=>fmt(x)+"%";
   switch(type){
@@ -294,11 +301,11 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return note(144,26,"CSTR",blue)+note(432,26,"PFR",red)+
       run(`M10 ${ty+14}H${tx+4}M${tx+tw-4} 134H112`,7)+stream("feed",`M10 ${ty+14}H${tx+4}M${tx+tw-4} 134H112`,3.5,blue)+
       plant.miniTank(tx,ty,tw,th,u>0?.78:0,{motor:true,agitator:true})+
-      path("M124 46V146H266")+path(`M124 146L124 50H${(124+l).toFixed(1)}V146Z`,blue,2,ice)+
+      axes(124,46,146,266,"X")+path(`M124 146L124 50H${(124+l).toFixed(1)}V146Z`,blue,2,ice)+
       run(`M294 ${py+6}H${px+8}M${passes%2?px+pw-8:px+8} ${py+ph-6}H${passes%2?406:294}`,7)+
       stream("pfr",`M294 ${py+6}H${px+8}`,3.5,red)+
       plant.pfr(px,py,pw,ph,passes,v>0?"#e36d33":"#b9cad8")+
-      path("M418 46V146H560")+path("M418 146 "+many(31,j=>`L${(418+l*j/30).toFixed(1)} ${h(a*j/3000).toFixed(1)} `)+"V146Z",red,2,"#f6dfd2")+
+      axes(418,46,146,560,"X")+path("M418 146 "+many(31,j=>`L${(418+l*j/30).toFixed(1)} ${h(a*j/3000).toFixed(1)} `)+"V146Z",red,2,"#f6dfd2")+
       label(144,186,fmt(u)+" L",blue)+label(432,186,fmt(v)+" L",red);
   }
   case "pellet":return title("Sphere","Slab")+many(2,i=>many(11,j=>{
@@ -384,10 +391,10 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       gauge(132,120,Math.min(1,.35+.06*a),.56)+
       `<path d="M132 106V86H156M134 52H72" fill="none" stroke="${red}" stroke-width="1.6" stroke-dasharray="4 3"/>`+
       plant.box(134,34,86,52,ac,ctrlInside)+
-      note(412,24,"Setpoint 1 · 0–40 min response")+path("M276 40V150H548")+
-      path("M276 100H548",ink,1,"none",'stroke-dasharray="6 5"')+note(260,106,"1")+note(260,156,"0")+
+      note(412,24,"Setpoint 1 · 0–40 min response")+axes(276,40,150,548,"min")+
+      path("M276 100H548","#6b747b",1.2,"none",'stroke-dasharray="6 5"')+note(260,106,"1")+note(260,156,"0")+
       `<clipPath id="p-loopFrame"><path d="M276 32H548V166H276Z"/></clipPath>`+
-      path("M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L"),ac,3,"none",'clip-path="url(#p-loopFrame)"')+
+      path("M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L"),ac,2.6,"none",'clip-path="url(#p-loopFrame)"')+
       note(144,188,slot("Gain margin "+fmt(u),5),ac)+note(418,188,slot("Pu "+fmt(w)+" min",5));
   }
   case "npsh":{
@@ -400,7 +407,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       run(`M248 ${y.toFixed(1)}V${(y-18).toFixed(1)}`,7)+
       stream("feed",`M154 128H210V${y.toFixed(1)}H332`,5)+stream("feed",`M374 ${(y-11).toFixed(1)}H548`,5)+
       flange(176,128,.75)+flange(306,y,.75)+flange(412,y-11,.75)+
-      path(`M154 ${surface}H478`,ink,1,"none",'stroke-dasharray="6 5"')+
+      path(`M154 ${surface}H478`,"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
       (Math.abs(b)>=.5?path(`M454 ${surface}V${y.toFixed(1)}M449 ${surface}H459M449 ${y.toFixed(1)}H459`,trim,1.3):"")+
       plant.pump(356,y,.56,false)+gauge(248,y-27,Math.max(0,Math.min(1,(u+4)/18)),.66)+
       (boiling?many(8,i=>drift("rotor",i,`<circle cx="${302+7.5*i}" cy="${(y+(i%3-1)*5.5).toFixed(1)}" r="${2.3+i%3*.9}" fill="#fff" stroke="${red}" stroke-width="1.3"/>`)):"")+
@@ -420,9 +427,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       arrow(82,26,82,11,red,2.2)+arrow(168,26,168,11,red,2.2)+
       arrow(82,168,82,157,blue,2.2)+arrow(168,168,168,157,blue,2.2)+
       note(125,22,slot(b+" °C",2),red)+signed(125,112,a+" °C",blue,2)+
-      path("M292 34V150H542")+rect(330,yc,170,150-yc,ice,"none",0)+rect(330,yh,170,yc-yh,"#f1b193","none",0)+
+      axes(292,34,150,542)+rect(330,yc,170,150-yc,ice,"none",0)+rect(330,yh,170,yc-yh,"#f1b193","none",0)+
       path(`M330 ${yh.toFixed(1)}H500`,red,3)+path(`M330 ${yc.toFixed(1)}H500`,blue,3)+
-      note(415,(yh+yc)/2+6,"W")+(150-yc>24?note(415,(yc+150)/2+6,"Q_C"):"")+note(274,46,"T")+note(538,170,"S")+
+      note(415,(yh+yc)/2+6,"W")+(150-yc>24?note(415,(yc+150)/2+6,"Q_C"):"")+note(274,46,"T","var(--quiet)")+note(538,170,"S","var(--quiet)")+
       note(125,188,slot("COP "+fmt(v),4),blue)+note(416,188,slot("Compressor "+fmt(w)+" kW",4),red);
   }
   case "absorber":{
@@ -442,8 +449,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       flange(74,140,.58)+flange(74,38,.58)+flange(192,16,.52)+flange(192,162,.52)+
       arrow(32,140,48,140,red,2.5)+arrow(44,38,28,38,red,2.2)+arrow(212,16,198,16,blue,2.2)+arrow(204,162,220,162,blue,2.2)+
       plant.column(94,24,68,128,internals)+
-      path("M298 34V150H542")+path(`M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}`,ink,2)+path(`M${X(0)} ${Y(out).toFixed(1)}L${X((1-out)/b).toFixed(1)} ${Y(1)}`,blue,3)+
-      dot(X(0),Y(out),5,blue)+dot(X((1-out)/b),Y(1),5,blue)+note(278,46,"y")+note(538,170,"x")+note(472,132,"y* = mx")+
+      axes(298,34,150,542)+path(`M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}`,ink,2)+path(`M${X(0)} ${Y(out).toFixed(1)}L${X((1-out)/b).toFixed(1)} ${Y(1)}`,blue,3)+
+      mark(X(0),Y(out),5,blue)+mark(X((1-out)/b),Y(1),5,blue)+note(278,46,"y","var(--quiet)")+note(538,170,"x","var(--quiet)")+note(472,132,"y* = mx")+
       note(128,188,slot("Z "+fmt(w)+" m",4),red)+note(418,188,slot("N_OG "+fmt(u),4),blue);
   }
   case "adiabatic":{
@@ -453,7 +460,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return pipe(8,72,46)+pipe(184,128,46)+stream("feed","M10 72H54",6)+stream("feed","M184 128H226",6)+
       tank(120,.8,`<rect x="63" y="72" width="114" height="69" fill="${red}" opacity="${(.75*heat).toFixed(3)}"/>`)+part("drive",120,31,.62)+
       frame()+curve(90,s=>{const T=lo+span*s,q=k(T)*u;return [X(T),Y(q/(1+q))]},blue)+
-      path(`M${X(b).toFixed(1)} ${Y(0)}L${X(b+c).toFixed(1)} ${Y(1)}`,red,3)+dot(X(w),Y(x),6,ink)+note(254,50,"X")+note(530,170,"T")+
+      path(`M${X(b).toFixed(1)} ${Y(0)}L${X(b+c).toFixed(1)} ${Y(1)}`,red,3)+mark(X(w),Y(x),6,ink)+note(254,50,"X","var(--quiet)")+note(530,170,"T","var(--quiet)")+
       note(120,188,slot(fmt(w)+" K",4),red)+note(405,188,slot("τ "+fmt(u)+" min",5),blue);
   }
   case "npv":{
@@ -496,7 +503,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       plant.shell(172,58,42,20,false,`<rect x="183" y="68" width="20" height="7" fill="url(#m-liquid)" opacity=".75"/>`)+
       plant.shell(176,128,48,22,true,reboilerCoil)+
       arrow(248,68,264,68,red,2.4)+arrow(52,162,36,162,blue,2.4)+
-      path(`M${X(0)} ${Y(1)}V${Y(0)}H${X(1)}`)+path(`M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}`,ink,1,"none",'stroke-dasharray="6 5"')+
+      path(`M${X(0)} ${Y(1)}V${Y(0)}H${X(1)}`)+path(`M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}`,"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
       poly([...Array(41)].map((_,i)=>[i/40,d.eq(i/40)]),ink,2)+poly([[.95,.95],[d.xq,d.yq]],blue,2)+poly([[d.xq,d.yq],[.05,.05]],red,2)+poly(d.stairs,ink,1)+
       note(256,54,"D",red)+note(36,152,"B",blue)+note(42,fy-10,"F")+
       note(138,188,slot("N "+fmt(v),4)+" stages",red)+note(426,188,slot("R "+(b*w).toFixed(2),4));
@@ -528,10 +535,10 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       glassware.roundFlask(89,112,35,28,.52,"url(#m-liquid)","#85d7f7",liqBeads,"g-vle")+
       glassware.beaker(202,116,32,44,.42,"url(#m-liquid)","#85d7f7","",{clipId:"g-vlr",cap:false})+
       vapBeads+gauge(142,36,Math.min(1,u/210),.78)+
-      path("M272 44V152H538")+line(0,blue)+line(1,red)+
+      axes(272,44,152,538,"","P")+line(0,blue)+line(1,red)+
       path(`M${X(a/100).toFixed(1)} ${Y(u).toFixed(1)}H${X(v/100).toFixed(1)}`,ink,1.5,"none",'stroke-dasharray="5 4"')+
-      dot(X(a/100),Y(u),5.5,blue)+dot(X(v/100),Y(u),5.5,red)+
-      note(332,24,"Bubble curve",blue)+note(486,24,"Dew curve",red)+note(526,170,"x₁, y₁")+
+      mark(X(a/100),Y(u),5.5,blue)+mark(X(v/100),Y(u),5.5,red)+
+      note(332,24,"Bubble curve",blue)+note(486,24,"Dew curve",red)+note(526,170,"x₁, y₁","var(--quiet)")+
       note(125,188,slot("P "+fmt(u)+" kPa",5))+left(340,188,"α₁₂ "+fmt(w),ink,5);
   }
   case "damping":{
@@ -556,9 +563,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       plant.rct(116,143,18,13,rim,dark,2,1.2)+
       `<path d="M125 ${143+choke}V${156-choke}" stroke="${dark}" stroke-width="${(2+choke*.5).toFixed(1)}"/>`+
       `<circle cx="125" cy="160" r="5" fill="url(#m-amber)" stroke="${dark}" stroke-width="1.2"/>`+
-      note(412,24,"Unit step · K = 1 · 0–20 min")+path("M276 40V150H548")+
-      path("M276 100H548",ink,1,"none",'stroke-dasharray="6 5"')+note(260,106,"1")+note(260,156,"0")+
-      path("M"+pts.join("L"),blue,3)+dot(X(c),Y(w/100),6,red)+
+      note(412,24,"Unit step · K = 1 · 0–20 min")+axes(276,40,150,548,"min")+
+      path("M276 100H548","#6b747b",1.2,"none",'stroke-dasharray="6 5"')+note(260,106,"1")+note(260,156,"0")+
+      path("M"+pts.join("L"),blue,2.6)+mark(X(c),Y(w/100),6,red)+
       note(128,188,slot("Overshoot "+pct(u),5),blue)+note(416,188,slot("t "+c+" min",3)+" · "+slot(pct(w),4),red);
   }
   case "lumped":{
@@ -581,8 +588,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       plant.rct(44,54,184,86,"url(#p-glass-v)",dark,4,1.5)+
       rail(44,48,184,8)+rail(44,136,184,8)+
       plant.blower(12,54,86)+flange(228,97,1.15)+"</g>"+
-      path("M282 46V156H548")+path("M282 156H548",ink,1,"none",'stroke-dasharray="6 5"')+note(416,24,"T∞ 20 °C · Tᵢ 100 °C")+
-      path("M"+pts.join("L"),red,3)+dot(X(c),Y(u),6,red)+
+      axes(282,46,156,548,"s","T")+path("M282 156H548","#6b747b",1.2,"none",'stroke-dasharray="6 5"')+note(416,24,"T∞ 20 °C · Tᵢ 100 °C")+
+      path("M"+pts.join("L"),red,2.6)+mark(X(c),Y(u),6,red)+
       left(32,188,"Bi "+fmt(v))+note(418,188,slot("T "+fmt(u)+" °C",5),red);
   }
   case "sweep":{
@@ -605,7 +612,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path("M174 132H248",trim,1)+path(prof,blue,2.6)+
       many(6,i=>drift("ions",i,glassware.bead(Math.min(242,edge+6+(i%3)*12),82+20*Math.floor(i/3)+(i%2)*8,2.8,"blue")));
     return pstat+cell+glassware.loupe(206,106,46,loupeInner,44,126,"g-swlp")+
-      path("M296 44V150H544")+path("M296 150L544 44",red,2,"none",'stroke-dasharray="6 5"')+
+      axes(296,44,150,544)+path("M296 150L544 44",red,2,"none",'stroke-dasharray="6 5"')+
       dot(296+248*s,150-106*s,5.5,red)+
       note(140,24,"Concentration at 1 s",blue)+note(420,24,"i_p vs √ν",red)+
       note(135,188,slot("δ "+fmt(w)+" µm",4),blue)+note(420,188,slot("i_p "+fmt(u)+" µA",5),red);
@@ -639,9 +646,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return glassware.stand(28,12,164,14,126)+glassware.stirrer(34,140,90,22,false)+
       glassware.erlenmeyer(79,95,141,22,68,.26+.54*(a/100),solFill,menCol,stirBar,"g-tit")+
       probe+buret+glassware.clamp(28,79,40,7)+phMeter+
-      note(405,24,"0.10 M NaOH → acid 50 mL")+frame()+note(256,154,"0")+note(252,46,"14")+
-      (eq<=100?path(`M${X(eq).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
-      path("M"+pts.join("L"),blue,2.8)+dot(X(a),Y(u),5.5,red)+
+      note(405,24,"0.10 M NaOH → acid 50 mL")+frame("mL")+note(256,154,"0")+note(252,46,"14")+
+      (eq<=100?path(`M${X(eq).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="5 4"'):"")+
+      path("M"+pts.join("L"),blue,2.8)+mark(X(a),Y(u),5.5,red)+
       note(125,188,slot("pH "+fmt(u),5),blue)+note(405,188,slot("A⁻ "+pct(w),5),red);
   }
   case "gravity":{
@@ -668,8 +675,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       plant.rct(41,54,14,84,"url(#p-cool)",trim,2,1)+plant.rct(185,54,14,84,"url(#p-cool)",trim,2,1)+
       plant.rct(62,54,116,84,"url(#p-slab-t)",dark,1,1.4)+plant.rct(62,54,116,84,"url(#p-glass-v)",dark,1,1.2)+
       rail(32,42,176,8)+rail(32,142,176,8)+
-      path("M278 50V150H548")+path("M278 50H548",ink,1,"none",'stroke-dasharray="6 5"')+
-      note(256,56,"100")+note(260,156,"0")+path("M"+pts.join("L"),blue,3)+many(11,i=>dot(X(i/10),Y(100*T[i]),4.5,red))+
+      axes(278,50,150,548,"x/L")+path("M278 50H548","#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
+      note(256,56,"100")+note(260,156,"0")+path("M"+pts.join("L"),blue,2.6)+many(11,i=>mark(X(i/10),Y(100*T[i]),4.5,red))+
       note(122,188,slot("Series "+pct(u),5),blue)+left(312,188,"FTCS "+pct(v),red);
   }
   case "series":{
@@ -690,8 +697,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const jFlow=stream("jacket","M54 134H62V62H54",3,"#5bc4f4",0,.4)+stream("jacket","M182 70H174V136H182",3,"#5bc4f4",9,.4);
     return jFlow+glassware.reactor(118,46,118,106,.78,"url(#m-liquid)","#85d7f7",shaft+beads,{clipId:"g-ser",jacket:true,liqOp:.48})+
       part("drive",118,36,.56)+
-      note(405,24,"A → B → C · 0–20 min")+frame()+(w<=20?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
-      plot(t=>Math.exp(-k1*t),ink)+plot(cB,blue)+plot(t=>1-Math.exp(-k1*t)-cB(t),red)+dot(X(a),Y(u/100),5.5,blue)+
+      note(405,24,"A → B → C · 0–20 min")+frame("min","%")+(w<=20?path(`M${X(w).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="5 4"'):"")+
+      plot(t=>Math.exp(-k1*t),ink)+plot(cB,blue)+plot(t=>1-Math.exp(-k1*t)-cB(t),red)+mark(X(a),Y(u/100),5.5,blue)+
       note(120,188,slot("B "+pct(u),5),blue)+note(405,188,slot("t_max "+fmt(w)+" min",4),red);
   }
   case "tanks":{
@@ -706,8 +713,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     });
     return run("M24 68H554",8)+stream("feed","M26 68H550",3.6,blue)+arrow(26,68,44,68,blue,2.2)+arrow(536,68,554,68,blue,2.2)+
       train+
-      path("M80 102V166H500")+path("M"+[...Array(61)].map((_,i)=>X(i/20).toFixed(1)+" "+Y(E(i/20)).toFixed(1)).join("L"),blue,3)+
-      note(420,120,slot("N "+n,2)+" tanks · E(θ)")+note(514,166,"θ")+
+      axes(80,102,166,500)+path("M"+[...Array(61)].map((_,i)=>X(i/20).toFixed(1)+" "+Y(E(i/20)).toFixed(1)).join("L"),blue,2.6)+
+      note(420,120,slot("N "+n,2)+" tanks · E(θ)")+note(514,166,"θ","var(--quiet)")+
       note(170,188,slot("X "+pct(u),5),blue)+note(430,188,slot("PFR "+pct(v),5),red);
   }
   case "mixing":{
@@ -753,9 +760,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       `<path d="M78 66V146M162 68V144" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".68"/>`+
       `<rect x="93" y="22" width="54" height="17" rx="3" fill="${steel}" stroke="${dark}" stroke-width="1.4"/>`+
       many(7,i=>`<path d="M${98+i*7.3} 24v13" stroke="${trim}" stroke-width="1.1"/>`);
-    return vial+note(405,24,"ΔG_mix/RT vs φ")+frame()+
-      path(`M270 ${Y(0).toFixed(1)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
-      path("M"+ps.map((p,i)=>X(p).toFixed(1)+" "+Y(gs[i]).toFixed(1)).join("L"),blue,2.8)+dot(X(phi),Y(u),5.5,red)+
+    return vial+note(405,24,"ΔG_mix/RT vs φ")+frame("φ")+
+      path(`M270 ${Y(0).toFixed(1)}H540`,"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
+      path("M"+ps.map((p,i)=>X(p).toFixed(1)+" "+Y(gs[i]).toFixed(1)).join("L"),blue,2.8)+mark(X(phi),Y(u),5.5,red)+
       signed(125,188,"ΔG/RT "+fmt(u),blue,5)+note(405,188,sep?"Spinodal 안쪽":"균일 혼합",sep?red:blue);
   }
   case "fit":{
@@ -768,10 +775,10 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       `<path d="M161 124V98" fill="none" stroke="${red}" stroke-width="2" stroke-dasharray="4 2"/>`+
       plant.rct(134,36,84,64,steel,dark,6,1.5)+plant.rct(140,42,72,52,"url(#m-panel)",trim,3,1)+
       gauge(176,66,Math.min(1,a/14),.92)+
-      path("M276 34V152H548")+resLines+
+      axes(276,34,152,548)+resLines+
       path(`M276 152L536 ${py(b*4).toFixed(1)}`,red,3)+path(`M276 152L536 ${py(u*4).toFixed(1)}`,blue,3,"none",'stroke-dasharray="7 4"')+
       many(4,i=>dot(px(i),py(pts[i]),5.5,ink)+note(px(i),184,(i+1)+" V"))+
-      label(254,42,"cm")+label(366,24,"최적",blue)+label(468,24,"내 직선",red);
+      label(254,42,"cm","var(--quiet)")+label(366,24,"최적",blue)+label(468,24,"내 직선",red);
   }
   case "spring":{
     const x=224+w*.77;
@@ -821,9 +828,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       `<circle r="9" fill="url(#m-casing)" stroke="${dark}" stroke-width="1.3"/></g>`+
       plant.rct(262,42,12,108,steel,dark,1,1.3)+note(266,34,"표면")+
       note(426,24,slot("t "+a+" h",2)+" · "+slot(b+" °C",4))+
-      path("M274 42V150H548")+path(`M274 ${Y(.6).toFixed(1)}H548`,ink,1,"none",'stroke-dasharray="6 5"')+
-      path("M"+[...Array(121)].map((_,i)=>X(i/40).toFixed(1)+" "+Y(calc(i/40)).toFixed(1)).join("L"),blue,3)+
-      (v<=3?path(`M${X(v).toFixed(1)} 42V150`,red,1.5,"none",'stroke-dasharray="4 4"'):"")+dot(X(c),Y(u),6,blue)+
+      axes(274,42,150,548,"x")+path(`M274 ${Y(.6).toFixed(1)}H548`,"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
+      path("M"+[...Array(121)].map((_,i)=>X(i/40).toFixed(1)+" "+Y(calc(i/40)).toFixed(1)).join("L"),blue,2.6)+
+      (v<=3?path(`M${X(v).toFixed(1)} 42V150`,red,1.5,"none",'stroke-dasharray="4 4"'):"")+mark(X(c),Y(u),6,blue)+
       note(120,188,slot("C "+fmt(u)+" wt%",4),blue)+note(420,188,slot("Case depth "+fmt(v)+" mm",4),red);
   }
   case "lever":{
@@ -845,10 +852,10 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       plant.rct(70,66,96,70,"url(#p-glass-v)",dark,3,1)+
       `<path d="M144 26V106" stroke="${steel}" stroke-width="3.4"/><path d="M144 26V106" stroke="${dark}" stroke-width="1.2"/>`+
       plant.rct(134,18,20,12,rim,dark,2,1.2)+rail(32,38,172,8)+
-      note(412,22,"Pb–Sn · tie line at "+slot(b+" °C",3))+path("M276 34V156H550")+
+      note(412,22,"Pb–Sn · tie line at "+slot(b+" °C",3))+axes(276,34,156,550,"Sn","T")+
       path("M"+pt(0,327)+"L"+pt(61.9,183)+"L"+pt(100,232),ink,2)+path("M"+pt(0,327)+"L"+pt(18.3,183)+"L"+pt(97.8,183)+"L"+pt(100,232),ink,1.5)+
       note(X(76),Y(306),"Liquid")+note(X(7),Y(194),"α")+note(X(21),Y(236),"L + α")+
-      path(`M${pt(w,b)}L${pt(v,b)}`,red,3)+dot(X(w),Y(b),5,red)+dot(X(v),Y(b),5,red)+dot(X(a),Y(b),7,blue)+
+      path(`M${pt(w,b)}L${pt(v,b)}`,red,3)+mark(X(w),Y(b),5,red)+mark(X(v),Y(b),5,red)+mark(X(a),Y(b),7,blue)+
       note(120,188,slot("Liquid "+pct(u),5),blue)+note(418,188,slot("C_L "+fmt(v)+" wt% Sn",4),red);
   }
   case "ergun":{
@@ -874,9 +881,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       `<path d="M186 54V136A13 10 0 0 0 212 136V54" fill="none" stroke="${dark}" stroke-width="8" stroke-linecap="round"/>`+
       `<path d="M186 54V136A13 10 0 0 0 212 136V54" fill="none" stroke="#eef7fc" stroke-width="5.2" stroke-linecap="round"/>`+
       `<path d="M186 ${manL.toFixed(1)}V136A13 10 0 0 0 212 136V${manR.toFixed(1)}" fill="none" stroke="${red}" stroke-width="4.4"/>`+
-      note(410,24,"d_p "+slot(b.toFixed(1),2)+" mm · ε "+slot(c.toFixed(2),3))+frame()+
+      note(410,24,"d_p "+slot(b.toFixed(1),2)+" mm · ε "+slot(c.toFixed(2),3))+frame("mm/s")+
       path(`M274 ${Y(v).toFixed(1)}H544`,red,2,"none",'stroke-dasharray="6 5"')+curve(80,s=>[X(20*s),Y(calc(20*s))],blue)+
-      (w<=20?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="4 4"'):"")+dot(X(a),Y(u),6,blue)+
+      (w<=20?path(`M${X(w).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"'):"")+mark(X(a),Y(u),6,blue)+
       note(122,188,slot("ΔP "+fmt(u)+" kPa",4),blue)+note(410,188,slot("u_mf "+fmt(w)+" mm/s",4),red);
   }
   case "radical":{
@@ -909,8 +916,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       n2Tube+funnel+
       `<rect x="61" y="61" width="10" height="5" rx="1.5" fill="${rim}" stroke="${dark}" stroke-width="1"/>`+
       `<rect x="156" y="61" width="10" height="5" rx="1.5" fill="${rim}" stroke="${dark}" stroke-width="1"/>`+
-      note(405,24,"[M] "+slot(b,2)+" mol/L · f "+slot(c,3))+frame()+
-      line(0,hiR,blue)+line(1,hiX,red)+dot(X(a),Y(u/hiR),5.5,blue)+dot(X(a),Y(v/hiX),5.5,red)+
+      note(405,24,"[M] "+slot(b,2)+" mol/L · f "+slot(c,3))+frame("[I]")+
+      line(0,hiR,blue)+line(1,hiX,red)+mark(X(a),Y(u/hiR),5.5,blue)+mark(X(a),Y(v/hiX),5.5,red)+
       note(142,188,slot("R_p "+fmt(u),4)+" mmol/(L·min)",blue)+left(380,188,"x̄_n "+fmt(v),red,5);
   }
   case "mayo":{
@@ -941,10 +948,10 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       glassware.beaker(146,20,50,42,Math.max(.08,(100-a)/100),"url(#g-liquid-amber)","#ffbd7a","",{clipId:"g-m2",cap:true,ground:false})+
       glassware.beaker(84,70,54,40,.82,"url(#m-liquid)","#85d7f7",mixBeads,{clipId:"g-mr",cap:true,ground:false})+
       shadow(120,164,112,5)+rect(16,130,208,32,"url(#m-panel)",dark,6)+glassware.chain(cPts,kinds,4.5)+
-      note(405,24,"r₁ "+slot(b,3)+" · r₂ "+slot(c,3))+frame()+
-      path("M270 150L540 40",ink,1,"none",'stroke-dasharray="6 5"')+
+      note(405,24,"r₁ "+slot(b,3)+" · r₂ "+slot(c,3))+frame("f₁","F₁")+
+      path("M270 150L540 40","#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
       curve(80,s=>[X(100*s),Y(calc(100*s))],blue)+
-      (az>0&&az<1?dot(X(100*az),Y(100*az),4.5,ink):"")+dot(X(a),Y(u),5.5,red)+
+      (az>0&&az<1?mark(X(100*az),Y(100*az),4.5,ink):"")+mark(X(a),Y(u),5.5,red)+
       note(125,188,slot("F₁ "+pct(u),5),blue)+note(405,188,slot("r₁r₂ "+fmt(w),4),red);
   }
   case "chemostat":{
@@ -954,9 +961,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const line=(k,hi,color)=>curve(160,s=>[X(.8*s),Y(calc(.8*s)[k]/hi)],color);
     return pipe(8,72,46)+pipe(184,128,46)+stream("feed","M10 72H54",6)+stream("feed","M184 128H226",6)+
       tank(120,.8,dots(72,86,u,"url(#m-bead)",7))+part("drive",120,31,.62)+
-      note(405,24,"S₀ "+slot(b,2)+" g/L · μ_max "+slot(c,3)+" h⁻¹")+frame()+
-      (w<=.8?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
-      line(0,hiX,blue)+line(1,hiP,red)+dot(X(a),Y(u/hiX),6,blue)+dot(X(a),Y(v/hiP),6,red)+
+      note(405,24,"S₀ "+slot(b,2)+" g/L · μ_max "+slot(c,3)+" h⁻¹")+frame("D")+
+      (w<=.8?path(`M${X(w).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="5 4"'):"")+
+      line(0,hiX,blue)+line(1,hiP,red)+mark(X(a),Y(u/hiX),6,blue)+mark(X(a),Y(v/hiP),6,red)+
       note(120,188,slot("X "+fmt(u)+" g/L",4),blue)+note(405,188,slot("DX "+fmt(v)+" g/(L·h)",4),red);
   }
   case "monod":{
@@ -977,11 +984,11 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       `<rect x="191.5" y="137" width="9" height="12" rx="1.5" fill="url(#g-liquid-broth)" opacity=".85"/>`;
     return port+glassware.reactor(114,46,112,106,.78,"url(#g-liquid-broth)","#ede2c2",haze+shaft+cells+subs,{clipId:"g-mon",jacket:false,baffles:true})+
       part("drive",114,36,.54)+
-      note(405,24,"μ_max "+slot(b,3)+" h⁻¹ · S₀ "+slot(c,2)+" g/L")+frame()+
-      (w<=24?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
+      note(405,24,"μ_max "+slot(b,3)+" h⁻¹ · S₀ "+slot(c,2)+" g/L")+frame("h")+
+      (w<=24?path(`M${X(w).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="5 4"'):"")+
       path("M"+ts.map((t,i)=>X(t).toFixed(1)+" "+Y(rows[i][0]).toFixed(1)).join("L"),blue,2.8)+
       path("M"+ts.map((t,i)=>X(t).toFixed(1)+" "+Y(rows[i][1]).toFixed(1)).join("L"),red,2.8)+
-      dot(X(a),Y(u),5.5,blue)+dot(X(a),Y(v),5.5,red)+
+      mark(X(a),Y(u),5.5,blue)+mark(X(a),Y(v),5.5,red)+
       note(120,188,slot("X "+fmt(u)+" g/L",4),blue)+note(405,188,slot("S "+fmt(v)+" g/L",4),red);
   }
   case "oxygen":{
@@ -989,8 +996,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const calc=k=>lessons.find(l=>l.id==="oxygen").calc(k,b,c)[0],X=k=>270+270*(k-20)/380,Y=p=>150-1.1*p;
     return run("M8 72H36V156H120V146",8)+stream("air","M8 72H36V156H120V146",4,"#7ad8ff")+
       tank(120,.85,dots(72,84,b*.7,u>0?"url(#m-bead)":red,7)+many(9,i=>`<g>${stream("bubble",`M${72+12*i} 134V74`,2.4,"#dff5ff",13*i,0)}</g>`),false)+
-      note(405,24,"X "+slot(b,2)+" g/L · q_O₂ "+slot(c,3)+" mmol/(g·h)")+frame()+
-      path(`M270 ${Y(20)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+curve(95,s=>[X(20+380*s),Y(calc(20+380*s))],blue)+dot(X(a),Y(u),6,red)+
+      note(405,24,"X "+slot(b,2)+" g/L · q_O₂ "+slot(c,3)+" mmol/(g·h)")+frame("k_La")+
+      path(`M270 ${Y(20)}H540`,"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+curve(95,s=>[X(20+380*s),Y(calc(20+380*s))],blue)+mark(X(a),Y(u),6,red)+
       note(120,188,slot("DO "+pct(u),5),blue)+note(405,188,slot("OUR "+fmt(v)+" mmol/(L·h)",4),red);
   }
   case "blend":{
@@ -1014,8 +1021,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path(`M${mnX.toFixed(1)} 127V159`,dark,1.5,"none",'stroke-dasharray="3 3"');
     return extruder+glassware.hopper(62,24,44,54,a/100,"blue","g-ha")+glassware.hopper(126,24,44,54,(100-a)/100,"amber","g-hb")+
       rect(52,75,20,5,rim,dark,1.5)+rect(116,75,20,5,rim,dark,1.5)+
-      preview+note(405,24,"A "+slot(b,3)+" · B "+slot(c,3)+" kg/mol")+frame()+line(0,blue)+line(1,red)+
-      dot(X(a),Y(u),5.5,blue)+dot(X(a),Y(v),5.5,red)+
+      preview+note(405,24,"A "+slot(b,3)+" · B "+slot(c,3)+" kg/mol")+frame("w_A")+line(0,blue)+line(1,red)+
+      mark(X(a),Y(u),5.5,blue)+mark(X(a),Y(v),5.5,red)+
       note(125,188,slot("Mn "+fmt(u)+" kg/mol",4),blue)+note(405,188,slot("Mw "+fmt(v)+" kg/mol",4),red);
   }
   case "glass":{
@@ -1050,9 +1057,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       rect(74,132,140,8,"url(#m-panel)",trim,3)+
       path(`M${toGauge(25).toFixed(1)} 128V143`,dark,1.6)+
       dot(toGauge(u),136,3.5,blue)+dot(toGauge(v),136,4,red);
-    return rig+note(405,24,"Plasticizer "+slot(b,2)+"%")+frame()+
-      path(`M270 ${Y(100).toFixed(1)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
-      line(0,blue)+line(1,red)+dot(X(a),Y(u),5.5,blue)+dot(X(a),Y(v),5.5,red)+
+    return rig+note(405,24,"Plasticizer "+slot(b,2)+"%")+frame("M_n")+
+      path(`M270 ${Y(100).toFixed(1)}H540`,"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
+      line(0,blue)+line(1,red)+mark(X(a),Y(u),5.5,blue)+mark(X(a),Y(v),5.5,red)+
       signed(125,188,"Tg "+fmt(u)+" °C",blue,4)+signed(405,188,"Blend Tg "+fmt(v)+" °C",red,4);
   }
   case "tafel":{
@@ -1070,9 +1077,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return glassware.meter(24,14,192,36,signed(120,39,"η "+a+" mV","#f7fcff",3))+leads+
       glassware.beaker(38,76,164,84,.8,"url(#m-liquid)","#85d7f7",flux+ions,{clipId:"g-taf",cap:true,liqOp:.58})+
       glassware.electrodes3(74,120,166,76,154)+
-      note(405,24,"i₀ "+slot(b,2)+" mA/cm² · α "+slot(c,3))+path("M270 95H540M405 40V150")+
-      path("M"+es.map(e=>X(e).toFixed(1)+" "+Y(calc(e)[1]).toFixed(1)).join("L"),ink,1,"none",'stroke-dasharray="6 5"')+
-      path("M"+es.map(e=>X(e).toFixed(1)+" "+Y(calc(e)[0]).toFixed(1)).join("L"),blue,2.8)+dot(X(a),Y(u),5.5,red)+
+      note(405,24,"i₀ "+slot(b,2)+" mA/cm² · α "+slot(c,3))+path("M270 95H540M405 40V150","var(--axis)",1.4)+`<text class="axis" x="540" y="114" text-anchor="end" fill="var(--quiet)">η</text><text class="axis" x="396" y="48" text-anchor="end" fill="var(--quiet)">i</text>`+
+      path("M"+es.map(e=>X(e).toFixed(1)+" "+Y(calc(e)[1]).toFixed(1)).join("L"),"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
+      path("M"+es.map(e=>X(e).toFixed(1)+" "+Y(calc(e)[0]).toFixed(1)).join("L"),blue,2.8)+mark(X(a),Y(u),5.5,red)+
       signed(125,188,"i "+fmt(u)+" mA/cm²",blue,4)+note(405,188,slot("Tafel "+fmt(w)+" mV/dec",4),red);
   }
   case "limiting":{
@@ -1095,12 +1102,233 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       `<rect x="160" y="47" width="${dw.toFixed(1)}" height="100" fill="#8fb9ee" opacity=".48"/>`+
       many(9,i=>drift("ions",i,glassware.bead(Math.min(238,edge+5+((i*.755)%1)*Math.max(4,234-edge)),58+((i*.57)%1)*80,3,"blue")))+
       path(`M160 ${low.toFixed(1)}L${edge.toFixed(1)} 58H240`,blue,2.8)+
-      path(`M${edge.toFixed(1)} 47V147`,ink,1,"none",'stroke-dasharray="4 4"');
+      path(`M${edge.toFixed(1)} 47V147`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"');
     return rdeCell+closeup+
       note(194,24,slot("δ "+a+" µm",3))+note(410,24,"C* "+slot(b,2)+" mM · i/i_l "+slot(c,2)+"%")+
-      path("M276 40V150H542")+path(`M276 ${Y(1)}H542`,red,1.5,"none",'stroke-dasharray="6 5"')+
-      curve(75,s=>[X(150*s),Y(1-Math.exp(-f*.15*s))],blue)+dot(X(Math.min(150,-v)),Y(c/100),5.5,blue)+
+      axes(276,40,150,542,"η","i")+path(`M276 ${Y(1)}H542`,red,1.5,"none",'stroke-dasharray="6 5"')+
+      curve(75,s=>[X(150*s),Y(1-Math.exp(-f*.15*s))],blue)+mark(X(Math.min(150,-v)),Y(c/100),5.5,blue)+
       note(125,188,slot("i_l "+fmt(u)+" mA/cm²",4),blue)+signed(410,188,"η "+fmt(v)+" mV",red,4);
+  }
+  case "stoich":{
+    // High-pressure catalytic ammonia synthesis reactor with H2/N2 feed pipes, two catalyst beds and product/reactant beads.
+    const kink=3*b,X=h=>270+270*h/450,top=Math.max(2*b*1.15,110),Y=m=>150-110*m/top;
+    const remH=Math.max(0,a-1.5*u),remN=Math.max(0,w),tot=remH+remN+u||1;
+    const nNH3=Math.round(24*u/tot),nN2=Math.min(24-nNH3,Math.round(24*remN/tot)),nH2=Math.max(0,24-nNH3-nN2);
+    const kinds=[];
+    for(let i=0;i<Math.max(nH2,nN2);i++){
+      if(i<nH2)kinds.push("blue");
+      if(i<nN2)kinds.push("amber");
+    }
+    for(let i=0;i<nNH3;i++)kinds.push("cell");
+    const rowY=[57,67,91,100,122,131];
+    const beads=many(24,i=>{
+      const col=i%4,row=Math.floor(i/4);
+      const bx=98+col*15.5+(row%2?2.2:-2.2),by=rowY[row];
+      return drift("gas",i,glassware.bead(bx,by,3.6,kinds[i]||"blue"));
+    });
+    const beds=[74,106].map(y=>
+      plant.rct(89,y,64,10,"#dce8f0",trim,1.5,1)+
+      plant.rct(89,y,64,10,"url(#p-mesh)","none",1.5,0)+
+      `<path d="M89 ${y}H153M89 ${y+10}H153" stroke="${dark}" stroke-width="1.3"/>`).join("");
+    const feeds=run("M14 66H82",9)+run("M14 118H82",9)+run("M160 118H214",9)+
+      stream("h2","M14 66H82",4,"#2296e0",0,.65)+
+      stream("n2","M14 118H82",4,"#dc682c",9,.65)+
+      stream("out","M160 118H212",4,"var(--trace)",17,.65)+
+      flange(62,66,.54)+flange(62,118,.54)+flange(180,118,.54)+
+      arrow(204,118,224,118,"var(--trace)",2.4)+
+      note(34,53,"H₂",blue)+note(34,105,"N₂",red);
+    const hCut=Math.min(450,kink),yMax=2*Math.min(b,150),yMade=yMax*c/100;
+    const thLine=`M270 150L${X(hCut).toFixed(1)} ${Y(yMax).toFixed(1)}`+(hCut<450?`H540`:"");
+    const mkLine=`M270 150L${X(hCut).toFixed(1)} ${Y(yMade).toFixed(1)}`+(hCut<450?`H540`:"");
+    return feeds+plant.column(82,34,78,114,beds+beads,{skirt:true,pad:7})+
+      gauge(121,18,Math.min(1,(a+b)/600),.52)+
+      note(405,24,"N₂ "+slot(b,3)+" mol · X "+slot(c,3)+"%")+frame("H₂","NH₃")+
+      (kink<=450?path(`M${X(kink).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="5 4"'):"")+
+      path(thLine,red,2.4)+path(mkLine,blue,2.6)+
+      mark(X(a),Y(v),6,red)+mark(X(a),Y(u),4.5,blue)+
+      note(122,188,slot("NH₃ "+fmt(u)+" mol",4),blue)+note(405,188,slot("Yield "+fmt(v)+" mol",4),red);
+  }
+  case "henry":{
+    // Pressurized glass soda bottle (size scales with volume c, bubbles with u, gauge with pressure a) beside a glass thermometer.
+    const calc=p=>lessons.find(l=>l.id==="henry").calc(p,b,c)[0];
+    const X=p=>270+270*p/6,Y=m=>150-110*m/420;
+    const sf=Math.pow((c-.25)/1.75,.62),cx=102,botY=158;
+    const bw=46+34*sf,bh=68+36*sf,nw=15+4*sf,topY=botY-bh,shY=botY-bh*.66,liqY=botY-bh*.56;
+    const L=cx-bw/2,R=cx+bw/2,nL=cx-nw/2,nR=cx+nw/2;
+    const body=`M${nL.toFixed(1)} ${topY.toFixed(1)}V${(topY+11).toFixed(1)}C${nL.toFixed(1)} ${(shY-6).toFixed(1)} ${L.toFixed(1)} ${(shY-4).toFixed(1)} ${L.toFixed(1)} ${(shY+10).toFixed(1)}V${(botY-7).toFixed(1)}Q${L.toFixed(1)} ${botY} ${(L+7).toFixed(1)} ${botY}H${(R-7).toFixed(1)}Q${R.toFixed(1)} ${botY} ${R.toFixed(1)} ${(botY-7).toFixed(1)}V${(shY+10).toFixed(1)}C${R.toFixed(1)} ${(shY-4).toFixed(1)} ${nR.toFixed(1)} ${(shY-6).toFixed(1)} ${nR.toFixed(1)} ${(topY+11).toFixed(1)}V${topY.toFixed(1)}Z`;
+    const nBub=a>0?Math.max(1,Math.min(28,Math.round(u/13))):0;
+    const bubbles=many(nBub,i=>{
+      const px=L+8+((i*17+7)%Math.max(10,Math.round(bw-16)));
+      const py=liqY+7+((i*13+5)%Math.max(10,Math.round(botY-liqY-14)));
+      const r=1.7+(i%3)*.55;
+      return drift("bubbles",i,`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r.toFixed(1)}" fill="#f2fbff" stroke="#1b78bf" stroke-width=".9" opacity=".9"/>`);
+    });
+    const headGas=many(Math.round(a*1.6),i=>{
+      const px=cx+(i%2?1:-1)*(4+(i*5)%Math.max(6,Math.round(bw*.26)));
+      const py=topY+18+((i*9)%Math.max(8,Math.round(liqY-topY-24)));
+      return drift("bubbles",i+30,`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.6" fill="#3294db" opacity=".65"/>`);
+    });
+    const warmOp=((b/50)*.26).toFixed(2);
+    const bottle=shadow(cx,botY+5,bw*.62,5)+
+      `<defs><clipPath id="g-hen"><path d="${body}"/></clipPath></defs>`+
+      `<path d="${body}" fill="#eaf5fc"/>`+
+      `<g clip-path="url(#g-hen)">`+
+      `<rect x="${(L-2).toFixed(1)}" y="${liqY.toFixed(1)}" width="${(bw+4).toFixed(1)}" height="${(botY-liqY+2).toFixed(1)}" fill="url(#m-liquid)" opacity=".76"/>`+
+      (b>0?`<rect x="${(L-2).toFixed(1)}" y="${liqY.toFixed(1)}" width="${(bw+4).toFixed(1)}" height="${(botY-liqY+2).toFixed(1)}" fill="#e86c30" opacity="${warmOp}"/>`:"")+
+      `<ellipse cx="${cx}" cy="${liqY.toFixed(1)}" rx="${(bw/2-2).toFixed(1)}" ry="3.4" fill="#8adbf9" stroke="#1b66a0" stroke-width=".9"/>`+
+      bubbles+headGas+`</g>`+
+      `<path d="${body}" fill="url(#g-glass)" stroke="${dark}" stroke-width="1.5"/>`+
+      `<path d="M${(L+7).toFixed(1)} ${(shY+12).toFixed(1)}V${(botY-8).toFixed(1)}M${(R-7).toFixed(1)} ${(shY+14).toFixed(1)}V${(botY-10).toFixed(1)}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".66"/>`+
+      `<rect x="${(nL-2).toFixed(1)}" y="${(topY+2).toFixed(1)}" width="${(nw+4).toFixed(1)}" height="3.5" rx="1.5" fill="${rim}" stroke="${dark}" stroke-width="1"/>`+
+      `<rect x="${(nL-3).toFixed(1)}" y="${(topY-7).toFixed(1)}" width="${(nw+6).toFixed(1)}" height="9" rx="2.5" fill="${steel}" stroke="${dark}" stroke-width="1.3"/>`+
+      bolt(nL+1,topY-2.5,.38)+bolt(nR-1,topY-2.5,.38)+
+      gauge(cx,topY-19,a/6,.54);
+    return bottle+glassware.thermometer(194,42,158,b/50)+
+      note(405,24,slot(b+" °C",2)+" · "+slot(c.toFixed(2)+" L",4))+frame("bar","c")+
+      path(`M270 150L540 ${Y(198).toFixed(1)}`,"#6b747b",1.5,"none",'stroke-dasharray="6 5"')+
+      note(516,b<25?Y(198)+30:Y(198)-12,"25 °C","var(--quiet)")+
+      curve(4,s=>[X(6*s),Y(calc(6*s))],blue)+mark(X(a),Y(u),5.5,red)+
+      note(120,188,slot("CO₂ "+fmt(u)+" mmol/L",4),blue)+note(405,188,slot(fmt(v)+" g",4)+" · "+slot(fmt(w)+" L",4),red);
+  }
+  case "precip":{
+    // Twin burets (NaCl and AgNO3) pouring into a stirred beaker; white AgCl turbidity and bottom precipitate scale with w.
+    const calc=na=>lessons.find(l=>l.id==="precip").calc(na,b,c)[0];
+    const X=na=>270+270*na/200,top=Math.max(2.6,calc(200)*1.08),Y=q=>150-110*q/top;
+    const naCrit=180*(100+c)*(100+c)/(100*b*c);
+    const fillFrac=.36+.48*(c/200),liqTop=150-74*fillFrac;
+    const buret=(bx,frac,fillUrl,key,streamCol,seed)=>{
+      const h=34*Math.max(.08,Math.min(1,frac)),ly=56-h;
+      return `<rect x="${bx-5}" y="16" width="10" height="40" rx="2" fill="#eef7fc" stroke="${dark}" stroke-width="1.3"/>`+
+        `<rect x="${bx-4}" y="${ly.toFixed(1)}" width="8" height="${h.toFixed(1)}" fill="${fillUrl}" opacity=".82"/>`+
+        `<path d="M${bx-3.5} 56L${bx-1.2} 69H${bx+1.2}L${bx+3.5} 56Z" fill="#eef7fc" stroke="${dark}" stroke-width="1.2"/>`+
+        many(5,i=>`<path d="M${bx+1} ${22+i*7}h${i%2?2:3.5}" stroke="${trim}" stroke-width=".9"/>`)+
+        `<rect x="${bx-8}" y="58" width="16" height="4" rx="1.5" fill="url(#m-amber)" stroke="${dark}" stroke-width=".9"/>`+
+        (key?stream(key,`M${bx} 69V${(liqTop+10).toFixed(1)}`,2.4,streamCol,seed,.52):"");
+    };
+    const stirBar=`<rect x="104" y="143" width="20" height="4.2" rx="2" fill="#f8fcff" stroke="${dark}" stroke-width=".9"/>`;
+    const haze=w>0?`<rect x="58" y="${liqTop.toFixed(1)}" width="112" height="${(150-liqTop).toFixed(1)}" fill="#f5f9fd" opacity="${(.16+.58*w/100).toFixed(2)}"/>`:"";
+    const pH=w>0?3+21*(w/100):0;
+    const pile=w>0?`<path d="M60 148V${(148-pH*.72).toFixed(1)}Q114 ${(148-pH*1.18).toFixed(1)} 168 ${(148-pH*.72).toFixed(1)}V148Z" fill="url(#g-precip)" stroke="#88a3b6" stroke-width="1.1"/>`+
+      many(6,i=>`<circle cx="${74+i*16}" cy="${(145-pH*(.22+(i%3)*.16)).toFixed(1)}" r="1.4" fill="#fff" opacity=".88"/>`):"";
+    const nFlake=w>0?Math.min(14,Math.ceil(w/7)):0;
+    const flakes=many(nFlake,i=>{
+      const fx=70+((i*19+5)%88),fy=liqTop+8+((i*13+4)%Math.max(8,Math.round(142-liqTop-pH)));
+      return drift("precip",i,`<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${(1.8+i%2*.7).toFixed(1)}" fill="#ffffff" stroke="#7d9ab0" stroke-width=".9"/>`);
+    });
+    const ions=many(Math.min(6,Math.round(6*a/200)),i=>glassware.bead(70+i*14,liqTop+12+(i%2)*8,2.6,"blue",.75))+
+      many(Math.min(6,Math.round(6*v/200)),i=>glassware.bead(76+i*14,liqTop+24+(i%2)*8,2.6,"amber",.78));
+    const clampBar=`<rect x="19" y="34" width="10" height="10" rx="2" fill="url(#m-casing)" stroke="${dark}" stroke-width="1.2"/>`+
+      `<path d="M29 39H148" stroke="${dark}" stroke-width="4"/><path d="M29 39H148" stroke="#b8ccd9" stroke-width="1.6"/>`+
+      `<rect x="78" y="35.5" width="14" height="7" rx="2" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>`+
+      `<rect x="136" y="35.5" width="14" height="7" rx="2" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>`;
+    return glassware.stand(24,12,166,12,34)+clampBar+
+      glassware.stirrer(52,148,124,18,false)+
+      glassware.beaker(58,76,112,74,fillFrac,"url(#m-liquid)","#85d7f7",haze+ions+flakes+stirBar+pile,{clipId:"g-prc",ground:false,ticks:true,liqOp:Math.max(.28,.64-.32*w/100)})+
+      buret(85,c/200,"url(#m-liquid)",a>0?"nacl":null,"#299ee6",0)+
+      buret(143,.58,"url(#g-liquid-amber)","agno3","#e37e3c",7)+
+      note(405,24,"AgNO₃ "+slot(b,3)+" µM · "+slot(c,3)+" mL")+frame("µM","Q/K_sp")+
+      path(`M270 ${Y(1).toFixed(1)}H540`,red,1.5,"none",'stroke-dasharray="6 5"')+
+      (naCrit<=200?path(`M${X(naCrit).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"'):"")+
+      curve(4,s=>[X(200*s),Y(calc(200*s))],blue)+mark(X(a),Y(u),5.5,w>0?red:blue)+
+      note(120,188,slot("Precipitate "+pct(w),5),w>0?red:blue)+note(405,188,slot("Q/K_sp "+fmt(u),4),blue);
+  }
+  case "settling":{
+    // Graduated glass settling column with sediment layer, sized particles (a), and stopwatch beside u_t vs d_p parabola.
+    const calc=dp=>lessons.find(l=>l.id==="settling").calc(dp,b,c)[0];
+    const X=dp=>270+270*dp/60,top=calc(60)*1.12||1,Y=vel=>150-110*vel/top;
+    const pr=1.9+4.3*(a-5)/55,viscOp=(((c-.5)/4.5)*.34).toFixed(2);
+    const sedH=4+18*Math.min(1,Math.log10(1+u*25)/2.2),sedY=150-sedH;
+    const pKind=b>900?"amber":"ink";
+    const grains=many(10,i=>{
+      const gx=73+((i*13+4)%38),gy=44+((i*17+5)%Math.max(12,Math.round(sedY-52)));
+      return drift("fall",i,glassware.bead(gx,gy,pr,pKind));
+    });
+    const streaks=many(3,i=>stream("fall",`M${76+i*16} 40V${(sedY-4).toFixed(1)}`,2,"#e0f7ff",i*11,.15));
+    const col=`<defs><clipPath id="g-set"><rect x="65" y="25" width="54" height="126" rx="4"/></clipPath></defs>`+
+      shadow(92,165,44,5)+
+      `<path d="M52 162L62 150H122L132 162Z" fill="${rim}" stroke="${dark}" stroke-width="1.4" stroke-linejoin="round"/>`+
+      bolt(64,156,.46)+bolt(120,156,.46)+
+      `<rect x="64" y="24" width="56" height="128" rx="5" fill="#eaf5fc" stroke="${dark}" stroke-width="1.5"/>`+
+      `<g clip-path="url(#g-set)">`+
+      `<rect x="64" y="36" width="56" height="116" fill="url(#m-liquid)" opacity=".72"/>`+
+      `<rect x="64" y="36" width="56" height="116" fill="#d99a44" opacity="${viscOp}"/>`+
+      `<ellipse cx="92" cy="36" rx="26.5" ry="3.4" fill="#8adbf9" stroke="#1b66a0" stroke-width=".9"/>`+
+      streaks+grains+
+      `<path d="M64 152V${(sedY+2).toFixed(1)}Q92 ${(sedY-3).toFixed(1)} 120 ${(sedY+2).toFixed(1)}V152Z" fill="url(#g-sediment)" stroke="#685038" stroke-width="1"/>`+
+      `</g>`+
+      `<rect x="65" y="25" width="54" height="126" rx="4" fill="url(#g-glass)"/>`+
+      `<path d="M72 32V144M112 34V144" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".64"/>`+
+      many(9,i=>`<path d="M${i%2?112:108} ${42+i*12}h${i%2?6:10}" stroke="${trim}" stroke-width="1.1"/>`)+
+      `<ellipse cx="92" cy="24" rx="29" ry="3.2" fill="none" stroke="${dark}" stroke-width="1.3"/>`+
+      path("M50 38V148M46 38H54M46 148H54",trim,1.2)+note(28,98,"1 m","var(--quiet)");
+    const watchFrac=Math.min(1,Math.log10(1+w)/5);
+    return col+glassware.stopwatch(184,102,32,watchFrac)+
+      note(405,24,"Δρ "+slot(b,4)+" · μ "+slot(c.toFixed(1),3)+" mPa·s")+frame("µm","u_t")+
+      curve(60,s=>[X(60*s),Y(calc(60*s))],blue)+mark(X(a),Y(u),5.5,red)+
+      left(16,188,"u_t "+fmt(u)+" mm/s",blue,5)+note(376,188,"1 m · "+slot(fmt(w)+" min",5),red);
+  }
+  case "affinity":{
+    // Skid-mounted electric motor, VFD readout (rpm), centrifugal pump with scaled impeller (b), discharge head gauge (w) and Q/H/P curves.
+    const X=N=>270+264*N/3500,sAt=N=>(N/1750)*(b/100);
+    const sMax=sAt(3500),top=Math.max(4.5,sMax**3*1.08),Y=r=>150-110*r/top;
+    const sNow=sAt(a);
+    const cable=`<path d="M44 50V74Q44 82 50 82" fill="none" stroke="${dark}" stroke-width="3.2"/>`+
+      `<path d="M44 50V74Q44 82 50 82" fill="none" stroke="#dc6a2c" stroke-width="1.2"/>`;
+    const discharge=run("M148 82H234",11)+run("M206 64V82",6)+
+      stream("feed","M148 82H232",4.8)+flange(184,82,.65)+arrow(219,82,235,82,blue,2.2);
+    const vfd=glassware.meter(10,12,118,38,label(69,37,a+" rpm","#f7fcff"));
+    return shadow(120,162,108,6)+rail(12,148,210,10)+
+      cable+discharge+plant.motor(18,92,68,48)+
+      plant.pump(146,110,.66,true,(b/100)*.92)+
+      gauge(206,50,Math.min(1,w/98),.64)+vfd+
+      note(402,24,"D "+slot(b,3)+"% · Q₀ "+slot(c,3)+" m³/h")+axes(270,40,150,534,"rpm")+
+      path(`M${X(1750).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="5 4"')+
+      path(`M270 ${Y(1).toFixed(1)}H534`,"#6b747b",1.1,"none",'stroke-dasharray="4 4"')+
+      curve(50,t=>[X(3500*t),Y(sAt(3500*t))],trim)+
+      curve(50,t=>[X(3500*t),Y(sAt(3500*t)**2)],blue)+
+      curve(50,t=>[X(3500*t),Y(sAt(3500*t)**3)],red)+
+      mark(X(a),Y(sNow),4.5,trim)+mark(X(a),Y(sNow**2),5,blue)+mark(X(a),Y(sNow**3),5.5,red)+
+      note(552,Y(sMax**3)+5,"P",red)+note(552,Y(sMax**2)+5,"H",blue)+note(552,Y(sMax)+5,"Q",trim)+
+      note(116,188,slot("P "+fmt(u)+" kW",4),red)+note(385,188,slot("Q "+fmt(v)+" m³/h",4),blue);
+  }
+  case "wlf":{
+    // Oscillatory parallel-plate rheometer in heated chamber (specimen softens and bulges with T-Tg) + controller readout + WLF curve.
+    const calc=dT=>lessons.find(l=>l.id==="wlf").calc(dT,b,c)[0];
+    const univ=dT=>-17.4*dT/(51.6+dT);
+    const X=dT=>270+270*dT/100,Y=lg=>40+110*(-lg)/15;
+    const hot=a/100,soft=Math.max(0,Math.min(1,-u/10));
+    const mix=(p,q,t)=>Math.round(p+(q-p)*t);
+    const specCol=soft<.5
+      ?`rgb(${mix(42,114,soft*2)} ${mix(118,136,soft*2)} ${mix(198,154,soft*2)})`
+      :`rgb(${mix(114,206,(soft-.5)*2)} ${mix(136,92,(soft-.5)*2)} ${mix(154,42,(soft-.5)*2)})`;
+    const bulge=1+8.5*soft;
+    const specPath=`M74 96H114C${(114+bulge).toFixed(1)} 101 ${(114+bulge).toFixed(1)} 109 114 114H74C${(74-bulge).toFixed(1)} 109 ${(74-bulge).toFixed(1)} 101 74 96Z`;
+    const chains=many(5,i=>drift("relax",i,`<circle cx="${81+i*6.5}" cy="${105+(i%2?-2.4:2.4)}" r="2.1" fill="#fff" opacity=".68"/>`));
+    const oscSpan=8+12*soft;
+    const osc=`<path d="M${(94-oscSpan).toFixed(1)} 74Q94 69 ${(94+oscSpan).toFixed(1)} 74" fill="none" stroke="${red}" stroke-width="1.8" stroke-linecap="round"/>`+
+      `<path d="M${(94-oscSpan+3).toFixed(1)} 71l-5 3 5 3ZM${(94+oscSpan-3).toFixed(1)} 71l5 3-5 3Z" fill="${red}"/>`;
+    const heaters=many(4,i=>`<path d="M58 ${70+i*18}h6M124 ${70+i*18}h6" stroke="#f28c46" stroke-width="2.8" stroke-linecap="round" opacity="${(.2+.76*hot).toFixed(2)}"/>`);
+    const dtText="\u2007".repeat(Math.max(0,3-String(a).length))+a+" K";
+    const frameRig=shadow(120,162,108,6)+
+      rect(14,148,220,12,rim,dark,3)+bolt(24,154,.5)+bolt(224,154,.5)+
+      rect(20,28,18,122,steel,dark,3)+rect(20,28,112,14,steel,dark,3)+bolt(29,35,.48)+
+      part("drive",94,25,.42)+
+      rect(48,54,92,94,steel,dark,5)+rect(55,61,78,80,"#eef6fc",trim,3)+
+      `<rect x="55" y="61" width="78" height="80" rx="3" fill="url(#p-furnace)" opacity="${(.05+.32*hot).toFixed(2)}"/>`+
+      heaters+
+      rect(90.5,42,7,46,steel,dark,1)+rect(68,88,52,8,rim,dark,2)+
+      rect(90.5,122,7,26,steel,dark,1)+rect(68,114,52,8,rim,dark,2)+
+      `<path d="${specPath}" fill="${specCol}" stroke="${dark}" stroke-width="1.3"/>`+chains+osc+
+      rect(55,61,78,80,"url(#g-glass)",trim,3)+
+      `<path d="M62 67V135M126 69V133" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".56"/>`+
+      `<path d="M140 120H146" stroke="${dark}" stroke-width="2.5"/>`+
+      glassware.meter(146,74,92,72,note(192,101,"T−T_g","#a8cde6")+note(192,135,dtText,"#f7fcff"));
+    const univPath="M"+many(51,i=>(i?"L":"")+[X(2*i),Y(univ(2*i))].map(v=>v.toFixed(1)).join(" "));
+    return frameRig+
+      note(405,24,"C₁ "+slot(b.toFixed(1),3)+" · C₂ "+slot(c.toFixed(1),3)+" K")+frame("K","log a_T")+
+      path(univPath,"#6b747b",1.4,"none",'stroke-dasharray="6 5"')+
+      curve(60,s=>[X(100*s),Y(calc(100*s))],blue)+mark(X(a),Y(u),5.5,red)+
+      signed(122,188,"log a_T "+fmt(u),blue,4)+signed(405,188,"log η "+fmt(w),red,4);
   }
   default: throw Error("Unknown diagram "+type);
   }

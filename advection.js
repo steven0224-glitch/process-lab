@@ -204,7 +204,7 @@ const transportField=(()=>{
     for(let k=0;k<p.length;k++){
       const c=((1-a)*(p[k]/255)**2+a*(q[k]/255)**2)*fade;
       // Gamma below 1/2 keeps the late corner tail visible; the dye is qualitative.
-      img.data.set([214,51,108,Math.round(255*Math.min(1,c)**.35)],4*k);
+      img.data.set([140,58,190,Math.round(255*Math.min(1,c)**.35)],4*k);
     }
     ctx.putImageData(img,0,0);
     const url=canvas.toDataURL();

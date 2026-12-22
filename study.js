@@ -20,6 +20,12 @@ const study = (()=>{
     colburn:"Colburn, Trans. AIChE 35, 211 (1939) · 묽은 gas의 N_OG 식",
     lev9:"Levenspiel, Chemical Reaction Engineering 3판 9장 temperature와 pressure effects",
     npv:"설계 응용 · discounted cash flow",
+    felderLimit:"Felder 외, 화학공정계산 4판 4.6절 · limiting reactant와 excess",
+    sander:"Sander, Atmos. Chem. Phys. 15, 4399 (2015) · CO₂의 Henry's law constant와 temperature 의존성",
+    ksp:'<a href="https://openstax.org/books/chemistry-2e/pages/15-1-precipitation-and-dissolution" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 15.1절</a> · AgCl K<sub>sp</sub>는 부록 J 값',
+    stokes:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 · Stokes' law",
+    affinity:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 pump · affinity laws",
+    wlf:"Williams, Landel & Ferry, J. Am. Chem. Soc. 77, 3701 (1955) · 보편 상수 17.44와 51.6 K",
     friction:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 3.4절 · Fanning 기준",
     fogler:"Fogler, Essentials of Chemical Reaction Engineering 국제판(2011) 2.4·2.5절",
     fick:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 14.1.3절 · total molar concentration 일정",
@@ -88,6 +94,7 @@ const study = (()=>{
   };
   const html=subscript.html;
   const defaults=l=>l.fields.map(f=>f[5]);
+  const plainTick=(v,places)=>Math.abs(v)>=1e6?sci(v,1).replace(".0","") :(Math.abs(v)<1e-12?0:v).toLocaleString("en-US",{minimumFractionDigits:places,maximumFractionDigits:places}).replace("-","−");
   const url=l=>"#study/"+l.id;
   let lesson,params,axis,visible;
   // Progress lives only in this browser: graded results, the prediction and the drill count per lesson.
@@ -120,7 +127,10 @@ const study = (()=>{
       const points=Array.from({length:count+1},(_,i)=>lesson.calc(lo+i*step,...others));
       // Optional computed comparison curve (residence lesson: tracer on the Stokes section).
       const traced=lesson.trace?points.map((_,i)=>lesson.trace(lo+i*step,...others)):[];
-      const all=points.flatMap(p=>p.slice(0,n)).concat(traced);
+      // Once another condition has moved, the opening curve stays behind as a dotted reference.
+      const initial=defaults(lesson).slice(1),moved=others.some((v,i)=>Math.abs(v-initial[i])>1e-9);
+      const start=moved?Array.from({length:count+1},(_,i)=>lesson.calc(lo+i*step,...initial)):[];
+      const all=points.flatMap(p=>p.slice(0,n)).concat(traced,start.map(p=>p[0]));
       let upper=Math.max(...all),lower=Math.min(...all);
       if(upper===lower){upper+=1;lower-=1}
       else if(lower>0){
@@ -128,25 +138,29 @@ const study = (()=>{
         const t=clamp((lower/upper-.55)/.2,0,1);
         lower*=t*t*(3-2*t);
       }
-      const labels=[upper,(upper+lower)/2,lower].map(z=>Math.abs(z)>=1e6?sci(z,1):number(z));
-      const left=76,right=width-22,bottom=height-48;
-      const x=i=>left+(right-left)*i/count,y=z=>12+(bottom-12)*(upper-z)/(upper-lower);
-      axis={left,right,lo,hi,x,y,others,width,height};
+      const left=74,right=width-16,bottom=height-48,top=26;
+      const x=i=>left+(right-left)*i/count,y=z=>top+(bottom-top)*(upper-z)/(upper-lower);
+      axis={left,right,lo,hi,x,y,others,width,height,middle:(upper+lower)/2};
       if(resize || !el.firstElementChild){
         el.setAttribute("viewBox",`0 0 ${width} ${height}`);
-        const tick=(a,b,t,anchor="middle")=>`<text x="${a}" y="${b}" text-anchor="${anchor}">${t}</text>`;
-        el.innerHTML=labels.map((t,i)=>{
-          const row=12+(bottom-12)*i/2;
-          return tick(left-9,row+4,t,"end")+`<path class="gridline" d="M${left} ${row}H${right}"/>`;
-        }).join("")+[0,.5,1].map(i=>tick(x(i*count),bottom+19,number(lo+i*(hi-lo)))).join("")+
-        tick((left+right)/2,height-4,subscript.svg(name)+(unit?" ("+unit+")":""))+
-        `<path id="sweepGuide" d="M0 9V${bottom}" stroke="var(--quiet)" stroke-dasharray="3 3"/>`+
-        Array.from({length:n},(_,j)=>`<g stroke="${j?"var(--orange)":"var(--blue)"}" fill="none" stroke-width="2.5">
+        const across=chartkit.ticks(lo,hi,width<420?4:6);
+        el.innerHTML=`<g id="sweepTicks"></g>`+across.values.map(v=>{const at=x((v-lo)/step);
+          return `<line class="tickmark" x1="${at}" x2="${at}" y1="${bottom}" y2="${bottom+5}"/><text x="${at}" y="${bottom+20}" text-anchor="middle">${plainTick(v,across.places)}</text>`}).join("")+
+        `<line class="baseline" x1="${left}" x2="${right}" y1="${bottom}" y2="${bottom}"/>`+
+        `<text x="${(left+right)/2}" y="${height-4}" text-anchor="middle">${subscript.svg(name)+(unit?" ("+unit+")":"")}</text>`+
+        `<text id="sweepNow" class="selection" y="13" text-anchor="middle"></text>`+
+        `<path id="sweepGuide" d="M0 20V${bottom}" stroke="var(--quiet)" stroke-dasharray="3 3"/>`+
+        `<path id="sweepStart" fill="none" stroke="var(--quiet)" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round"/>`+
+        Array.from({length:n},(_,j)=>`<g stroke="${j?"var(--orange)":"var(--blue)"}" fill="none" stroke-width="2.5" stroke-linejoin="round">
         <path stroke-dasharray="${j?"7 4":"none"}"/>
-        <circle r="${j?7:4}" fill="${j?"none":"var(--paper)"}"/></g>`).join("")+
-        (lesson.trace?`<g stroke="var(--trace)" fill="none" stroke-width="2.5"><path stroke-dasharray="1 5" stroke-linecap="round"/><circle r="4" fill="var(--paper)"/></g>`:"");
+        ${j?'<circle r="7"/>':'<circle r="6" fill="var(--blue)" stroke="var(--paper)" stroke-width="2"/>'}</g>`).join("")+
+        (lesson.trace?`<g stroke="var(--trace)" fill="none" stroke-width="2.5"><path stroke-dasharray="1 5" stroke-linecap="round"/><circle r="4.5" fill="var(--paper)"/></g>`:"");
       }
-      labels.forEach((t,i)=>setReading(el.children[2*i],t));
+      const up=chartkit.ticks(lower,upper,5);
+      byId("sweepTicks").innerHTML=up.values.map(v=>{const row=y(v).toFixed(1);
+        return `<line class="${lower<0&&Math.abs(v)<1e-12?"baseline":"gridline"}" x1="${left}" x2="${right}" y1="${row}" y2="${row}"/><text x="${left-9}" y="${+row+4.5}" text-anchor="end">${plainTick(v,up.places)}</text>`}).join("");
+      byId("sweepStart").setAttribute("d",moved?start.map((p,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(p[0]).toFixed(2)).join(""):"");
+      document.querySelector(".lines .start").classList.toggle("on",moved);
       el.querySelectorAll("g path").forEach((path,j)=>{
         const series=j<n?points.map(p=>p[j]):traced;
         path.setAttribute("d",series.map((z,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(z).toFixed(2)).join(""));
@@ -154,6 +168,16 @@ const study = (()=>{
     }
     const current=axis.x((values[0]-lo)/step);
     byId("sweepGuide").setAttribute("transform",`translate(${current} 0)`);
+    const now=byId("sweepNow");
+    setReading(now,inputLabel(values[0],unit,step,params[0]));
+    now.setAttribute("x",clamp(current,axis.left+26,axis.right-26));
+    chartkit.probe(el,at=>{
+      if(!axis||at<axis.left-6||at>axis.right+6)return null;
+      const i=clamp(Math.round((at-axis.left)/(axis.right-axis.left)*count),0,count),at0=lo+i*step,out=lesson.calc(at0,...axis.others);
+      return {x:axis.x(i),bottom:48,low:axis.y(out[0])<axis.y(axis.middle),title:subscript.plain(name)+" "+inputLabel(at0,unit,step),rows:[
+        ...lesson.outputs.slice(0,n).map(([label,z],j)=>[shown(out[j],j)+(z?" "+z:"")+"　"+subscript.plain(label),j?"var(--orange)":"var(--blue)",j?"dashed":"solid"]),
+        ...(lesson.trace?[[shown(lesson.trace(at0,...axis.others),0)+" "+lesson.outputs[0][1]+"　"+lesson.traceName,"var(--trace)","dotted"]]:[])]};
+    });
     const traced=lesson.trace?lesson.trace(...values):undefined;
     el.querySelectorAll("circle").forEach((dot,j)=>{
       dot.setAttribute("cx",current);
@@ -260,7 +284,7 @@ const study = (()=>{
           <p class="rule">${html(l.rule)}</p>
         </div>
         <div class="curve">
-          <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span><bdi>${html(n)}${z?" ("+z+")":""}</bdi></span>`).join("")}${l.trace?`<span class="trace">${l.traceName} (${l.outputs[0][1]})</span>`:""}</div>
+          <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span><bdi>${html(n)}${z?" ("+z+")":""}</bdi></span>`).join("")}${l.trace?`<span class="trace">${l.traceName} (${l.outputs[0][1]})</span>`:""}${l.fields.length>1?'<span class="start">처음 조건</span>':'<span class="start" hidden></span>'}</div>
           <svg id="sweep" role="img"></svg>
           <details class="insight"><summary>두 조건의 계산 결과와 해설</summary>
             <table aria-label="두 비교 조건의 계산 결과"><thead><tr><th scope="col">계산량</th>${guide.compare.map(([name])=>`<th scope="col">${html(name)}</th>`).join("")}</tr></thead>
@@ -357,7 +381,7 @@ const study = (()=>{
         ` 조건에서 <b>${goal}</b> 값을 구하세요.`);
       byId("answerUnit").textContent=unit;
       byId("answerUnit").hidden=!unit;
-      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel","npsh","npv"].includes(l.id);
+      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel","npsh","npv","wlf"].includes(l.id);
       answer.setAttribute("aria-label",modes[mode]+" 문제 "+subscript.plain(goal)+" "+unit);
       answer.value=attempt.answer||"";
       byId("worked").open=false;

@@ -1,10 +1,10 @@
 /* Hallmark · scope: app · shape: instrument · theme: custom · signature: calibrated tank cutaway · imagery: data */
 /* Hallmark · pre-emit critique: P5 H4 E5 S4 R4 V4 · weakest: R, controllers compete with the plot. Keep a single reading rail. */
 :root {
-  --paper:#f6f8f7; --stage:#fcfdfc; --ink:#0f0e12; --quiet:#4e565e; --grid:#dce1df; --sheet:#eef2f0;
+  --paper:#f6f8f7; --stage:#fcfdfc; --ink:#0f0e12; --quiet:#4e565e; --grid:#dce1df; --axis:#8b949b; --sheet:#eef2f0;
   --carbon:#0f0e12; --carbon-ink:#f6f8f7; --carbon-muted:#b2b2b2; --carbon-rule:#2a2830;
   --shade:rgb(15 14 18 / .44);
-  --blue:#114fc0; --water:#2071db; --glass:#d6e8fa; --orange:#b0431c; --bright:#f6fbff; --trace:#b8285c; --thermal-ref:#1698be;
+  --blue:#114fc0; --water:#2071db; --glass:#d6e8fa; --orange:#b0431c; --bright:#f6fbff; --trace:#7a2fa0; --thermal-ref:#1698be;
   --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
   --digits:"SFMono-Regular",Menlo,Consolas,monospace;
   /* Radii: controls, cards, dialogs. Inner radius = outer − padding. */
@@ -137,6 +137,16 @@ input::-moz-range-thumb{width:14px;height:14px;border:3px solid var(--blue);bord
 #legend span:nth-child(3)::before{border-color:var(--quiet);border-top-style:dotted}
 #chart{height:180px;margin-top:12px;touch-action:pan-y pinch-zoom;cursor:crosshair;overflow:visible}
 #chart text{font-size:12px}
+/* Pointer readout for both charts: hairline plus a small card that flips before the edge. */
+.probed{position:relative}
+.probe{position:absolute;left:0;top:0;width:0;pointer-events:none;z-index:1}
+.probe i{position:absolute;left:0;top:0;width:1px;background:var(--ink);opacity:.45}
+.probe div{position:absolute;left:10px;top:22px;padding:8px 12px;background:var(--stage);border:1px solid var(--grid);border-radius:var(--r);font-size:13px;line-height:1.5;white-space:nowrap;color:var(--quiet)}
+.probe div.flip{left:auto;right:10px}
+.probe b{color:var(--ink);font-weight:600}
+.probe ul{list-style:none;margin:2px 0 0;padding:0}
+.probe li{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.probe li span{width:14px;flex:none}
 #chart .selection{fill:var(--blue);font-weight:600}
 .transport{gap:16px}
 #play{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--carbon);color:var(--carbon-ink);min-width:106px;border-radius:var(--r);font-size:15px;font-weight:500}
