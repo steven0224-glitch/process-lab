@@ -379,6 +379,42 @@ const practice={
     insight:"δ를 20에서 5 µm로 얇게 하면 limiting current가 2.41에서 9.65 mA/cm²로 4배가 됩니다. 같은 i/i_l에서는 concentration overpotential이 −17.8 mV로 같습니다.",
     basic:["i_l = FDC*/δ = 96485 × 10⁻⁹ × 5/10⁻⁵ = 48.24 A/m²입니다. 1 A/m² = 0.1 mA/cm²로 바꿉니다.",48.24,"48.24는 A/m² 단위입니다. mA/cm²로 바꾸려면 10으로 나눕니다."],
     extra:[[20,5,90],1,"η_conc = (RT/F)ln(1 − 0.9) = 25.69 mV × ln 0.1입니다.",59.16,"reduction 방향 concentration overpotential은 음수입니다."]
+  },
+  vdw:{
+    compare:[["4 mol을 20 L에",20,320,4],["4 mol을 1 L에",1,320,4]],
+    insight:"20 L에서는 Z가 0.98이라 ideal gas 식과 2%만 다릅니다. 1 L로 압축하면 Z가 0.66까지 내려가 ideal gas 식이 pressure를 1.5배로 크게 계산합니다.",
+    basic:["v = 0.5 L/mol, RT = 26.606 L·bar/mol입니다. 26.606/(0.5 − 0.04267) = 58.177에서 3.640/0.5² = 14.560을 뺍니다.",53.2126,"ideal gas 식의 값입니다. molecule의 부피와 당기는 힘을 넣지 않았습니다."],
+    extra:[[6,400,6],2,"v = 1 L/mol, RT = 33.258입니다. P = 33.258/0.95733 − 3.640 = 31.100 bar를 ideal gas의 33.258 bar로 나눕니다.",1.0446,"b만 넣고 당기는 힘 a/v²을 빼지 않았습니다. 이러면 Z가 1보다 커집니다."]
+  },
+  calor:{
+    compare:[["Copper 50 g",50,90,150],["Copper 200 g",200,90,150]],
+    insight:"copper를 네 배로 늘려도 temperature rise는 1.80 K에서 6.63 K로 3.7배만 커집니다. final temperature가 높아져 copper 1 g이 내놓는 heat가 줄어들기 때문입니다.",
+    basic:["heat capacity는 copper 57.75, water 627.6, calorimeter 50 J/K입니다. 57.75 × 65를 셋의 합 735.35로 나눕니다.",5.4771,"calorimeter가 얻은 heat를 빠뜨렸습니다. 분모에 50 J/K를 더하세요."],
+    extra:[[80,60,200],1,"heat capacity는 copper 30.8, water 836.8, calorimeter 50 J/K입니다. rise = 30.8 × 35/917.6 = 1.175 K이므로 copper는 35 − 1.175 K만큼 식습니다.",1.078,"copper가 25 °C까지 식는다고 두었습니다. final temperature는 25 °C보다 높습니다."]
+  },
+  couette:{
+    compare:[["dP/dx = 0",0.5,2,0],["dP/dx = 45 kPa/m",0.5,2,45]],
+    insight:"거스르는 pressure gradient가 생기면 flow rate는 0.50에서 0.20 L/(s·m)로 줄고, plate의 shear stress는 25에서 70 Pa로 커집니다. plate 가까이의 velocity가 더 가파르게 바뀌기 때문입니다.",
+    basic:["plate가 끄는 몫은 0.8 × 0.002/2 = 8.000 × 10⁻⁴ m²/s, 되밀리는 몫은 20,000 × 0.002³/(12 × 0.1) = 1.333 × 10⁻⁴ m²/s입니다. 1 m²/s는 1,000 L/(s·m)입니다.",0.8,"plate가 끄는 몫만 셌습니다. 양의 dP/dx가 되미는 몫을 빼야 합니다."],
+    extra:[[0.4,1,30],1,"μU/h = 0.1 × 0.4/0.001 = 40 Pa이고 (h/2)(dP/dx) = 0.0005 × 30,000 = 15 Pa입니다. 두 값을 더합니다.",25,"pressure 항의 부호가 반대입니다. 거스르는 pressure는 plate 근처의 velocity gradient를 키웁니다."]
+  },
+  steam:{
+    compare:[["끓는점 120 °C",95,120,120],["끓는점 210 °C",95,210,120]],
+    insight:"organic의 끓는점이 120 °C에서 210 °C로 오르면 vapor pressure가 작아져 distillate 속 organic이 80 wt%에서 23 wt%로 줄고, organic 1 kg에 드는 steam은 0.26 kg에서 3.42 kg으로 늘어납니다.",
+    basic:["water는 exp(16.3872 − 3885.7/320.17) = 70.09 kPa입니다. organic은 T_b/T = 433.15/363.15 = 1.1928이므로 101.325 × e^(−2.040) = 13.17 kPa입니다.",70.09,"water의 vapor pressure만 셌습니다. 섞이지 않는 organic의 vapor pressure도 그대로 더해집니다."],
+    extra:[[95,200,150],1,"water 84.56 kPa, organic 4.951 kPa입니다. 질량 비는 4.951 × 150 : 84.56 × 18.015 = 742.7 : 1523.3입니다.",5.531,"vapor pressure 비로 구한 mole %입니다. 각각의 molar mass를 곱해 무게 비로 바꾸세요."]
+  },
+  rubber:{
+    compare:[["270 K",2,5,270],["400 K",2,5,400]],
+    insight:"같은 길이로 늘려 둔 고무를 270 K에서 400 K로 데우면 stress가 746 kPa에서 1106 kPa로 커집니다. absolute temperature의 비 400/270과 같습니다. 금속은 데우면 오히려 물러집니다.",
+    basic:["G = 950 × 8.314 × 300/5 = 473.9 kPa입니다. 여기에 3 − 1/3² = 2.8889를 곱합니다.",2843.5,"작은 변형에서만 맞는 3G(λ − 1)을 썼습니다. 큰 변형에서는 λ − 1/λ²을 씁니다."],
+    extra:[[2,10,350],1,"G = 950 × 8.314 × 350/10 = 276.5 kPa, engineering stress = 276.5 × 1.75 = 483.8 kPa입니다. 단면이 1/λ로 줄었으므로 λ = 2를 곱합니다.",483.80,"engineering stress입니다. true stress는 늘어나서 가늘어진 단면으로 나눕니다."]
+  },
+  eis:{
+    compare:[["0.1 Hz",-1,100,20],["100,000 Hz",5,100,20]],
+    insight:"0.1 Hz에서는 real impedance가 R_s + R_ct인 110 Ω이고, 100,000 Hz에서는 R_s인 10 Ω만 남습니다. 두 값의 차가 semicircle의 지름이자 R_ct입니다.",
+    basic:["x = 2π × 31.62 × 100 × 20 × 10⁻⁶ = 0.3974입니다. Z′ = 10 + 100/(1 + 0.1579)입니다.",86.362,"solution resistance 10 Ω을 더하지 않았습니다. semicircle은 원점이 아니라 R_s에서 시작합니다."],
+    extra:[[3,50,20],1,"x = 2π × 1000 × 50 × 20 × 10⁻⁶ = 6.283입니다. −Z″ = 50 × 6.283/(1 + 39.48)입니다.",11.235,"real impedance입니다. imaginary part는 R_ct에 x를 한 번 더 곱합니다."]
   }
 };
 if(typeof module!=="undefined")module.exports=practice;

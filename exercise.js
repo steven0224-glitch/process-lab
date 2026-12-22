@@ -3,7 +3,7 @@
 const exercise=(()=>{
   // Output each prediction asks about; the first one unless listed.
   const asked={gas:2,buffer:1,wall:1,exchanger:1,drain:2,heat:2,vapor:2,osmosis:2,rate:1,friction:1,ergun:2,volume:2,column:1,npsh:0,cop:2,stoich:1,carburize:1,
-    catalyst:2,radical:1,residence:1,mixing:2,blend:2,glass:1,chemostat:1,monod:2};
+    catalyst:2,radical:1,residence:1,mixing:2,blend:2,glass:1,chemostat:1,monod:2,vdw:2,couette:1,steam:1};
   const directions=["커진다","작아진다","거의 그대로다"];
   // Signed fluxes have no useful "larger" or "smaller".
   const special={diffusion:{options:["방향이 바뀐다","0이 된다","그대로다"],answer:0}};

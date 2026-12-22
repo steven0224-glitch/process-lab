@@ -26,6 +26,12 @@ const study = (()=>{
     stokes:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 · Stokes' law",
     affinity:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 pump · affinity laws",
     wlf:"Williams, Landel & Ferry, J. Am. Chem. Soc. 77, 3701 (1955) · 보편 상수 17.44와 51.6 K",
+    realgas:'<a href="https://openstax.org/books/chemistry-2e/pages/9-6-non-ideal-gas-behavior" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 9.6절</a>',
+    calorimetry:'<a href="https://openstax.org/books/chemistry-2e/pages/5-2-calorimetry" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 5.2절</a>',
+    munson69:"Munson 외, Fundamentals of Fluid Mechanics 8판 6.9.2절 Couette flow",
+    steamdist:'<a href="https://chem.libretexts.org/@go/page/95726" target="_blank" rel="noopener noreferrer">Nichols, Organic Chemistry Lab Techniques 5.5C절</a> · 물의 Antoine 상수는 Smith 외 8판 표 B.2',
+    rubinstein7:"Rubinstein & Colby, Polymer Physics 7장 networks and gels · affine network model",
+    bard11:"Bard, Faulkner & White, Electrochemical Methods 3판 11.3·11.4절",
     friction:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 3.4절 · Fanning 기준",
     fogler:"Fogler, Essentials of Chemical Reaction Engineering 국제판(2011) 2.4·2.5절",
     fick:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 14.1.3절 · total molar concentration 일정",
@@ -73,7 +79,7 @@ const study = (()=>{
   // value across the sliders and their corners (0–5 places). Outputs spanning more than four decades keep number().
   let places=[];
   // Lessons whose outputs span several decades (sig:true) keep four significant figures instead.
-  const fixedPlaces=l=>{if(l.sig)return l.outputs.map(()=>null);
+  const fixedPlaces=l=>{if(l.sig)return l.outputs.map(()=>null);if(l.places)return l.places;
     const base=defaults(l),seen=l.outputs.map(()=>[]);
     l.fields.forEach(([,,lo,hi,step],i)=>{
       const n=Math.round((hi-lo)/step);
@@ -381,7 +387,7 @@ const study = (()=>{
         ` 조건에서 <b>${goal}</b> 값을 구하세요.`);
       byId("answerUnit").textContent=unit;
       byId("answerUnit").hidden=!unit;
-      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel","npsh","npv","wlf"].includes(l.id);
+      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel","npsh","npv","wlf","couette"].includes(l.id);
       answer.setAttribute("aria-label",modes[mode]+" 문제 "+subscript.plain(goal)+" "+unit);
       answer.value=attempt.answer||"";
       byId("worked").open=false;

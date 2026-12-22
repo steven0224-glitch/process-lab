@@ -1,7 +1,7 @@
 "use strict";
 // "u_mf" and "e^(−t/τ)" in the lesson data become sub- and superscripts: <sub>, <sup> in HTML, shifted tspans in SVG, nothing in plain text.
 const subscript=(()=>{
-  const mark=/_(Carnot|sp|lm|cu|N₂|H₂|atm|sat|ad|OG|max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
+  const mark=/_(Carnot|calorimeter|copper|organic|water|plate|true|eng|ct|dl|sp|lm|cu|N₂|H₂|atm|sat|ad|OG|max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
   return {
     // Hidden "_" and "^( )" keep textContent equal to the source string; they are neither drawn nor read aloud.
     html:s=>s.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g,"<i hidden>^(</i><sup>$1</sup><i hidden>)</i>").replace(mark,"<i hidden>_</i><sub>$1</sub>"),
@@ -1329,6 +1329,366 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path(univPath,"#6b747b",1.4,"none",'stroke-dasharray="6 5"')+
       curve(60,s=>[X(100*s),Y(calc(100*s))],blue)+mark(X(a),Y(u),5.5,red)+
       signed(122,188,"log a_T "+fmt(u),blue,4)+signed(405,188,"log η "+fmt(w),red,4);
+  }
+  case "vdw":{
+    // Thick-walled high-pressure cylinder with piston (position = V), pressure gauge (u), and n CO2 molecules + P-V curves.
+    const calc=(V,T,n)=>{const mv=V/n,id=.08314462618*T/mv;return [.08314462618*T/(mv-.04267)-3.64/mv**2,id]};
+    const X=V=>270+270*(V-1)/19;
+    // The scale is set at 500 K, so changing T moves the curve instead of the axis.
+    const yMax=calc(1,500,c)[1]*1.02;
+    const Y=p=>146-106*Math.max(0,p)/yMax;
+    const frac=(a-1)/19,chamH=22+60*frac,botY=146,pisY=botY-chamH;
+    const hot=((b-310)/190).toFixed(2);
+    // n CO2 linear triatomic molecules (O=C=O) distributed inside the chamber; spacing shrinks as V shrinks.
+    const cols=c<=3?c:Math.ceil(c/2),rows=c<=3?1:2;
+    const mols=many(c,i=>{
+      const r=Math.floor(i/cols),k=i%cols,inRow=r===rows-1?c-r*cols:cols;
+      const mx=74+((k+.5)/inRow)*92,my=pisY+((r+.5)/rows)*chamH;
+      const ang=((i*37)%5-2)*11;
+      const mol=`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${ang})">`+
+        `<path d="M-5.5 0H5.5" stroke="${dark}" stroke-width="2.1"/>`+
+        glassware.bead(-5.5,0,3.1,"amber")+glassware.bead(5.5,0,3.1,"amber")+glassware.bead(0,0,3.4,"ink")+`</g>`;
+      return drift("gas",i,mol);
+    });
+    const rig=`<defs><clipPath id="vdw-ch"><rect x="66" y="${pisY.toFixed(1)}" width="108" height="${chamH.toFixed(1)}"/></clipPath></defs>`+
+      shadow(120,162,88,6)+
+      // Side manifold pipe and high-pressure dial gauge
+      run("M188 74H214V63",7)+gauge(214,48,Math.min(1,u/280),.74)+
+      // Heavy cylinder base flange and thick steel walls
+      rect(42,146,156,12,rim,dark,3)+bolt(52,152,.52)+bolt(86,152,.52)+bolt(154,152,.52)+bolt(188,152,.52)+
+      rect(50,44,16,102,steel,dark,2)+rect(50,44,16,102,"url(#m-hatch)",dark,2)+
+      rect(174,44,16,102,steel,dark,2)+rect(174,44,16,102,"url(#m-hatch)",dark,2)+
+      // Upper unpressurized bore (shaded metal interior) vs lower gas chamber (bright sight glass)
+      `<rect x="66" y="47" width="108" height="${Math.max(0,pisY-47).toFixed(1)}" fill="#d3dfe8"/>`+
+      `<rect x="66" y="${pisY.toFixed(1)}" width="108" height="${chamH.toFixed(1)}" fill="#eef7fd"/>`+
+      `<rect x="66" y="${pisY.toFixed(1)}" width="108" height="${chamH.toFixed(1)}" fill="#e86c30" opacity="${(.04+.22*Number(hot)).toFixed(2)}"/>`+
+      `<g clip-path="url(#vdw-ch)">${mols}</g>`+
+      `<rect x="66" y="${pisY.toFixed(1)}" width="108" height="${chamH.toFixed(1)}" fill="url(#m-clear)" stroke="${trim}" stroke-width="1"/>`+
+      `<path d="M74 ${(pisY+5).toFixed(1)}V141M166 ${(pisY+5).toFixed(1)}V141" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".62"/>`+
+      // Piston rod, actuator cap, piston head with dual seal rings
+      `<rect x="113" y="16" width="14" height="${Math.max(10,pisY-30).toFixed(1)}" fill="${steel}" stroke="${dark}" stroke-width="1.4"/>`+
+      `<rect x="96" y="10" width="48" height="8" rx="2.5" fill="${rim}" stroke="${dark}" stroke-width="1.3"/>`+
+      bolt(104,14,.42)+bolt(136,14,.42)+
+      `<rect x="66" y="${(pisY-14).toFixed(1)}" width="108" height="14" rx="2" fill="${rim}" stroke="${dark}" stroke-width="1.5"/>`+
+      `<path d="M67 ${(pisY-10).toFixed(1)}H173M67 ${(pisY-4).toFixed(1)}H173" stroke="${dark}" stroke-width="2.2"/>`+
+      // Top bolted flange and central packing gland
+      rect(44,38,66,9,rim,dark,2)+rect(130,38,66,9,rim,dark,2)+
+      rect(108,34,24,13,steel,dark,2)+bolt(53,42.5,.46)+bolt(187,42.5,.46);
+    const idCurve=path("M"+many(77,i=>{const V=1+19*i/76;return (i?"L":"")+[X(V),Y(calc(V,b,c)[1])].map(q=>q.toFixed(1)).join(" ")}),"#6b747b",1.7,"none",'stroke-dasharray="6 5"');
+    return rig+
+      note(405,24,"T "+slot(b,3)+" K · n "+slot(c,1)+" mol")+axes(270,40,146,540,"L","bar")+
+      idCurve+curve(76,s=>{const V=1+19*s;return [X(V),Y(calc(V,b,c)[0])]},blue)+
+      mark(X(a),Y(v),4.5,"#6b747b")+mark(X(a),Y(u),5.5,red)+
+      note(118,188,"P "+slot(fmt(u),4)+" bar",blue)+note(405,188,"Ideal "+slot(fmt(v),4)+" · Z "+slot(fmt(w),4),red);
+  }
+  case "calor":{
+    // Double-walled insulated calorimeter with stirrer, thermometer (w), water level (c), and heated copper block (size a, color b) + ΔT vs mass curve.
+    const calc=m=>{const C=.385*m;return C*(b-25)/(C+4.184*c+50)};
+    const ideal=m=>{const C=.385*m;return C*(b-25)/(C+4.184*c)};
+    const X=m=>270+270*m/200,yMax=Math.max(2,ideal(200)*1.12),Y=dt=>146-106*dt/yMax;
+    const wFrac=.26+.56*(c-50)/250,inTop=58,inBot=142,liqY=inBot-(inBot-inTop)*wFrac;
+    const hot=(b-40)/60,mix=(p,q,t)=>Math.round(p+(q-p)*t);
+    const cuCol=`rgb(${mix(184,234,hot)} ${mix(106,68,hot)} ${mix(64,28,hot)})`;
+    const cw=16+24*Math.sqrt((a-20)/180),ch=11+14*Math.sqrt((a-20)/180);
+    const cx=123,cuX=cx-cw/2,cuY=inBot-ch-2;
+    const heatArcs=many(3,i=>`<path d="M${(cx-cw*.32+i*cw*.32).toFixed(1)} ${(cuY-3).toFixed(1)}q-3-5 0-10q3-5 0-9" fill="none" stroke="#e45e28" stroke-width="1.5" stroke-linecap="round" opacity="${(.22+.65*hot).toFixed(2)}"/>`);
+    const warmW=(.03+.28*Math.min(1,u/16)).toFixed(2);
+    // Thermometer column scales clearly across the 25–43 °C final temperature range
+    const thFrac=Math.max(0,Math.min(1,(w-25)/18)),thLy=84-62*thFrac;
+    const rig=shadow(120,162,76,6)+
+      `<defs><clipPath id="cal-in"><rect x="72" y="${inTop}" width="96" height="${inBot-inTop}" rx="5"/></clipPath></defs>`+
+      // Outer stainless shell and insulated wall
+      rect(50,52,140,104,steel,dark,9)+
+      rect(59,55,122,95,"url(#p-insul)",trim,6)+
+      rect(59,55,122,95,"url(#p-fiber)","none",6)+
+      // Inner cup, water, submerged copper block, heat transfer waves
+      rect(72,inTop,96,inBot-inTop,"#eaf5fc",trim,5)+
+      `<g clip-path="url(#cal-in)">`+
+      `<rect x="70" y="${liqY.toFixed(1)}" width="100" height="${(inBot-liqY+2).toFixed(1)}" fill="url(#m-liquid)" opacity=".76"/>`+
+      `<rect x="70" y="${liqY.toFixed(1)}" width="100" height="${(inBot-liqY+2).toFixed(1)}" fill="#e86c30" opacity="${warmW}"/>`+
+      `<ellipse cx="120" cy="${liqY.toFixed(1)}" rx="47" ry="3.8" fill="#8adbf9" stroke="#1b66a0" stroke-width=".9"/>`+
+      drift("heat",0,heatArcs)+
+      `<rect x="${cuX.toFixed(1)}" y="${cuY.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" rx="2.5" fill="${cuCol}" stroke="${dark}" stroke-width="1.3"/>`+
+      `<path d="M${(cuX+3).toFixed(1)} ${(cuY+3).toFixed(1)}H${(cuX+cw-3).toFixed(1)}" stroke="#ffdcb8" stroke-width="1.8" stroke-linecap="round" opacity=".72"/>`+
+      // Stirrer rod & ring positioned clear of copper block
+      drift("mix",1,`<rect x="82.5" y="54" width="3.2" height="68" fill="${steel}" stroke="${dark}" stroke-width=".9"/>`+
+        `<ellipse cx="84.1" cy="122" rx="7.5" ry="2.8" fill="none" stroke="${dark}" stroke-width="1.7"/>`)+
+      `</g>`+
+      rect(72,inTop,96,inBot-inTop,"url(#g-glass)",trim,5)+
+      `<path d="M79 64V136M161 66V136" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".58"/>`+
+      // Insulated lid with bolts and grommets
+      rect(46,44,148,12,rim,dark,3)+bolt(55,50,.48)+bolt(185,50,.48)+
+      // Stirrer handle rising above lid
+      `<path d="M84.1 44V24" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>`+
+      `<rect x="75" y="18" width="18" height="6" rx="2.5" fill="${rim}" stroke="${dark}" stroke-width="1.2"/>`+
+      `<rect x="79" y="42" width="10" height="5" rx="1.5" fill="url(#g-rubber)" stroke="${dark}" stroke-width=".9"/>`+
+      // Thermometer passing through lid into water
+      `<rect x="148" y="42" width="12" height="5" rx="1.5" fill="url(#g-rubber)" stroke="${dark}" stroke-width=".9"/>`+
+      `<rect x="150.5" y="14" width="7" height="114" rx="3.5" fill="#eef7fc" stroke="${dark}" stroke-width="1.2"/>`+
+      `<rect x="152.2" y="${thLy.toFixed(1)}" width="3.6" height="${(130-thLy).toFixed(1)}" rx="1.5" fill="url(#g-heat)"/>`+
+      `<circle cx="154" cy="130" r="5.6" fill="#eef7fc" stroke="${dark}" stroke-width="1.2"/>`+
+      `<circle cx="154" cy="130" r="4.1" fill="url(#g-heat)"/>`+
+      many(6,i=>`<path d="M157.5 ${22+i*12}h${i%2?3:5}" stroke="${trim}" stroke-width="1"/>`);
+    const idLine=path("M"+many(41,i=>{const m=5*i;return (i?"L":"")+[X(m),Y(ideal(m))].map(q=>q.toFixed(1)).join(" ")}),"#6b747b",1.5,"none",'stroke-dasharray="6 5"');
+    return rig+
+      note(405,24,"Cu "+slot(b,3)+" °C · Water "+slot(c,3)+" g")+axes(270,40,146,540,"g","ΔT")+
+      idLine+curve(40,s=>[X(200*s),Y(calc(200*s))],blue)+mark(X(a),Y(u),5.5,red)+
+      note(118,188,"T_f "+slot(fmt(w),4)+" °C",red)+note(405,188,"ΔT "+slot(fmt(u),4)+" K · "+slot(fmt(v),4)+" kJ",blue);
+  }
+  case "couette":{
+    // Moving top plate (lead-screw drive, arrow = U) over bolted fixed plate with oil film (gap = h) and velocity vectors (reverse = red) + u(y) graph.
+    const vel=s=>a*s-5e-3*c*b*b*s*(1-s);
+    const samples=[...Array(41)].map((_,i)=>vel(i/40));
+    const uMin=Math.min(0,...samples),uMax=Math.max(a,...samples);
+    const lo=-1,hi=1.6; // m/s, fixed: covers every slider corner, so u = 0 never moves
+    const X=vel=>270+270*(vel-lo)/(hi-lo),Y=s=>146-106*s,x0=X(0);
+    // Compact vector arrow sized for tight oil film and velocity-profile plots
+    const sArr=(x1,y,x2,col,sw=1.7)=>{
+      const dx=x2-x1;
+      if(Math.abs(dx)<5)return Math.abs(dx)<1.5?`<circle cx="${x1.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="${col}"/>`:path(`M${x1.toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}`,col,sw);
+      const dir=dx>0?1:-1,tip=x2,base=x2-dir*5.5;
+      return `<path d="M${x1.toFixed(1)} ${y.toFixed(1)}H${base.toFixed(1)}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`+
+        `<path d="M${tip.toFixed(1)} ${y.toFixed(1)}L${base.toFixed(1)} ${(y-2.9).toFixed(1)}V${(y+2.9).toFixed(1)}Z" fill="${col}"/>`;
+    };
+    // Apparatus oil gap scales with h (1–4 mm)
+    const yBot=134,gap=24+46*(b-1)/3,yTop=yBot-gap,ax0=112;
+    const maxAbs=Math.max(.5,Math.abs(uMin),Math.abs(uMax));
+    const vecScale=70/maxAbs;
+    const nVec=gap>48?7:gap>32?5:4;
+    const appVecs=many(nVec,i=>{
+      const s=(i+1)/(nVec+1),yy=yBot-gap*s,vs=vel(s);
+      const x2=Math.max(32,Math.min(204,ax0+vs*vecScale));
+      return sArr(ax0,yy,x2,vs<0?red:blue,1.7);
+    });
+    const appPts=[...Array(25)].map((_,i)=>{
+      const s=i/24,vs=vel(s);
+      return [Math.max(32,Math.min(204,ax0+vs*vecScale)),yBot-gap*s,vs];
+    });
+    const appProf="M"+appPts.map(([xx,yy],i)=>(i?"L":"")+xx.toFixed(1)+" "+yy.toFixed(1)).join("");
+    let appPos="",appNeg="";
+    for(let i=0;i<appPts.length-1;i++){
+      const [x1,y1,v1]=appPts[i],[x2,y2,v2]=appPts[i+1];
+      const poly=`M${ax0} ${y1.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${ax0} ${y2.toFixed(1)}Z`;
+      if((v1+v2)>=0)appPos+=poly;else appNeg+=poly;
+    }
+    const uLen=22+62*a;
+    const rig=shadow(122,158,108,5)+
+      // Vertical guide posts on both sides + side screw drive housing
+      rect(18,30,8,120,steel,dark,2)+rect(214,30,8,120,steel,dark,2)+
+      rect(222,yTop-25,13,16,"url(#m-casing)",dark,2.5)+
+      // Fixed bottom plate bolted down
+      rect(22,yBot,196,16,rim,dark,3)+bolt(36,yBot+8,.56)+bolt(86,yBot+8,.56)+bolt(154,yBot+8,.56)+bolt(204,yBot+8,.56)+
+      // Oil film between plates
+      `<rect x="28" y="${yTop.toFixed(1)}" width="184" height="${gap.toFixed(1)}" fill="url(#g-liquid-broth)" opacity=".72"/>`+
+      `<rect x="28" y="${yTop.toFixed(1)}" width="184" height="${gap.toFixed(1)}" fill="url(#m-clear)" opacity=".4"/>`+
+      (appPos?`<path d="${appPos}" fill="#229eea" opacity=".16"/>`:"")+
+      (appNeg?`<path d="${appNeg}" fill="#e25d2b" opacity=".24"/>`:"")+
+      stream("oilTop",`M34 ${(yTop+gap*.22).toFixed(1)}H206`,2.6,"#2390dc",0,.26)+
+      stream("oilBot",`M34 ${(yBot-gap*.26).toFixed(1)}H206`,2.6,vel(.25)<0?"#df602c":"#2390dc",11,.26)+
+      path(`M${ax0} ${yTop.toFixed(1)}V${yBot}`,"#6b747b",1.1,"none",'stroke-dasharray="3 3"')+
+      path(appProf,dark,1.4)+appVecs+
+      // Moving top plate + lead screw drive
+      rect(26,yTop-13,188,13,steel,dark,2.5)+
+      `<path d="M28 ${(yTop-9).toFixed(1)}H212" stroke="#fff" stroke-width="1.6" opacity=".6"/>`+
+      `<rect x="106" y="${(yTop-22).toFixed(1)}" width="28" height="10" rx="2" fill="url(#m-casing)" stroke="${dark}" stroke-width="1.1"/>`+
+      `<rect x="26" y="${(yTop-19.5).toFixed(1)}" width="196" height="5" rx="1.5" fill="${rim}" stroke="${dark}" stroke-width="1"/>`+
+      many(11,i=>`<path d="M${34+i*17} ${(yTop-19.5).toFixed(1)}l3 5" stroke="${trim}" stroke-width=".9"/>`)+
+      // Top velocity arrow scaled with U
+      arrow(72,yTop-29,72+uLen,yTop-29,blue,2.6);
+    // Split graph curve & shaded area into positive (blue) and negative backflow (red) regions
+    const gPts=[...Array(41)].map((_,i)=>{const s=i/40;return [X(vel(s)),Y(s),vel(s)]});
+    let posSeg="",negSeg="",posArea="",negArea="";
+    for(let i=0;i<gPts.length-1;i++){
+      const [x1,y1,v1]=gPts[i],[x2,y2,v2]=gPts[i+1];
+      if(v1>=0&&v2>=0){
+        posSeg+=`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        posArea+=`M${x0.toFixed(1)} ${y1.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${x0.toFixed(1)} ${y2.toFixed(1)}Z`;
+      }else if(v1<=0&&v2<=0){
+        negSeg+=`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        negArea+=`M${x0.toFixed(1)} ${y1.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${x0.toFixed(1)} ${y2.toFixed(1)}Z`;
+      }else{
+        const t=v1/(v1-v2),ym=y1+(y2-y1)*t;
+        const aP=`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x0.toFixed(1)} ${ym.toFixed(1)}`;
+        const bP=`M${x0.toFixed(1)} ${ym.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        if(v1>0){posSeg+=aP;negSeg+=bP}else{negSeg+=aP;posSeg+=bP}
+      }
+    }
+    const gVecs=many(5,i=>{
+      const s=(i+1)/6,vs=vel(s),yy=Y(s),xx=X(vs);
+      return sArr(x0,yy,xx,vs<0?red:blue,1.5);
+    });
+    return rig+
+      note(405,24,"h "+slot(b.toFixed(1),2)+" mm · dP/dx "+slot(c,2,true)+" kPa/m")+
+      axes(270,40,146,540,"u","y")+
+      path(`M${x0.toFixed(1)} 40V146`,"var(--axis)",1.5)+
+      (Math.abs(540-x0)>36?`<text class="axis" x="${x0.toFixed(1)}" y="164" text-anchor="middle" fill="var(--quiet)">0</text>`:"")+
+      (posArea?`<path d="${posArea}" fill="#229eea" opacity=".14"/>`:"")+
+      (negArea?`<path d="${negArea}" fill="#e25d2b" opacity=".2"/>`:"")+
+      path(`M${x0.toFixed(1)} 146L${X(a).toFixed(1)} 40`,"#6b747b",1.5,"none",'stroke-dasharray="6 5"')+
+      gVecs+
+      (posSeg?path(posSeg,blue,2.6):"")+(negSeg?path(negSeg,red,2.6):"")+
+      mark(X(a),40,4.8,blue)+
+      signed(118,188,"q "+fmt(u)+" L/(s·m)",u<0?red:blue,4)+signed(405,188,"τ "+fmt(v)+" Pa",red,4);
+  }
+  case "steam":{
+    // Steam distillation train: steam generator -> two-layer boiling flask -> Liebig condenser -> two-layer receiver (organic thickness ratio = v) + P vs T curves.
+    const pw=T=>Math.exp(16.3872-3885.7/(T+230.17));
+    const po=T=>101.325*Math.exp(-88/8.314462618*((b+273.15)/(T+273.15)-1));
+    const X=T=>270+270*(T-60)/40,yMax=Math.max(120,(pw(100)+po(100))*1.08),Y=p=>146-106*p/yMax;
+    const boiling=u>=101.325;
+    // Steam generator (left) with rubber stopper
+    const genBub=many(4,i=>drift("steam",i,`<circle cx="${24+i*5.5}" cy="${126-(i%2)*6}" r="1.8" fill="#eef9ff" stroke="#1b78bf" stroke-width=".8"/>`));
+    const gen=glassware.stirrer(10,142,46,16,true)+
+      glassware.roundFlask(33,124,18,12,.55,"url(#m-liquid)","#8adbf9",genBub,"stm-g")+
+      `<rect x="26" y="89" width="14" height="6.5" rx="1.5" fill="url(#g-rubber)" stroke="${dark}" stroke-width="1"/>`;
+    // Two-layer distillation flask (water bottom + organic oil top) with rubber stopper
+    const fWater=`<rect x="68" y="124" width="54" height="24" fill="url(#m-liquid)" opacity=".78"/>`+
+      `<rect x="68" y="112" width="54" height="12" fill="url(#g-liquid-amber)" opacity=".84"/>`+
+      `<ellipse cx="95" cy="124" rx="22" ry="3" fill="#8adbf9" stroke="#1b66a0" stroke-width=".8"/>`+
+      `<ellipse cx="95" cy="112" rx="24" ry="3.2" fill="#ffd29b" stroke="#9e4314" stroke-width=".9"/>`+
+      `<path d="M90 86V135" stroke="${dark}" stroke-width="2.4"/><path d="M90 86V135" stroke="#d8eefc" stroke-width="1"/>`+
+      many(boiling?5:2,i=>drift("vapor",i,`<circle cx="${86+i*4.5}" cy="${118+(i%2)*8}" r="1.9" fill="#fff7ec" stroke="#c85a22" stroke-width=".8"/>`));
+    const distFlask=glassware.stirrer(68,142,54,16,a>75)+
+      glassware.roundFlask(95,122,23,14,0,"url(#m-liquid)","#8adbf9",fWater,"stm-f")+
+      `<rect x="86" y="80" width="18" height="7" rx="1.5" fill="url(#g-rubber)" stroke="${dark}" stroke-width="1"/>`;
+    // Steam transfer tube + vapor delivery tube + inclined Liebig condenser
+    const steamTube=`<path d="M33 89V52Q33 46 39 46H84Q90 46 90 52V80" fill="none" stroke="${dark}" stroke-width="5.2" stroke-linecap="round"/>`+
+      `<path d="M33 89V52Q33 46 39 46H84Q90 46 90 52V80" fill="none" stroke="#e4f3fc" stroke-width="2.8" stroke-linecap="round"/>`+
+      stream("steam","M33 89V46H90V80",2.4,"#7ad4f8",0,.45);
+    const vapPath="M99 80V44H122L186 72Q206 80 206 98";
+    const condenser=`<path d="${vapPath}" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`+
+      `<path d="${vapPath}" fill="none" stroke="#eef7fc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`+
+      // Inclined water jacket around condenser section (126,46) -> (180,69)
+      `<g transform="translate(153 57.5) rotate(23.5)">`+
+      `<rect x="-30" y="-8.5" width="60" height="17" rx="4" fill="#9cdbf8" fill-opacity=".46" stroke="${dark}" stroke-width="1.3"/>`+
+      `<path d="M-24 -5.5H24" stroke="#fff" stroke-width="1.6" opacity=".68"/>`+
+      `<rect x="-24" y="-13" width="4" height="5" rx="1" fill="${steel}" stroke="${dark}" stroke-width=".9"/>`+
+      `<rect x="20" y="8" width="4" height="5" rx="1" fill="${steel}" stroke="${dark}" stroke-width=".9"/>`+
+      `</g>`+
+      stream("vapor",vapPath,2.6,boiling?"#e86f30":"#4da8e2",5,.52);
+    // Receiver with two immiscible layers: organic top layer thickness ratio = v / 100
+    const totH=42,orgH=totH*Math.max(.05,Math.min(.95,v/100)),watH=totH-orgH;
+    const rx=183,ry=96,rw=46,rh=60,rBot=ry+rh-2,orgTop=rBot-totH,intY=orgTop+orgH;
+    const recInside=`<rect x="${rx+2}" y="${intY.toFixed(1)}" width="${rw-4}" height="${(watH+2).toFixed(1)}" fill="url(#m-liquid)" opacity=".82"/>`+
+      `<rect x="${rx+2}" y="${orgTop.toFixed(1)}" width="${rw-4}" height="${orgH.toFixed(1)}" fill="url(#g-liquid-amber)" opacity=".88"/>`+
+      `<ellipse cx="${rx+rw/2}" cy="${intY.toFixed(1)}" rx="${rw/2-3}" ry="2.6" fill="#8adbf9" stroke="#1b66a0" stroke-width=".8"/>`+
+      `<ellipse cx="${rx+rw/2}" cy="${orgTop.toFixed(1)}" rx="${rw/2-3}" ry="3" fill="#ffd29b" stroke="#9e4314" stroke-width=".9"/>`+
+      stream("vapor",`M206 98V${(orgTop+4).toFixed(1)}`,2.2,"#e87d38",13,.65);
+    const receiver=glassware.beaker(rx,ry,rw,rh,0,"url(#m-liquid)","#8adbf9",recInside,{clipId:"stm-r",ticks:true});
+    return gen+distFlask+steamTube+condenser+receiver+
+      note(405,24,"T_b "+slot(b,3)+" °C · M "+slot(c,3)+" g/mol")+axes(270,40,146,540,"°C","kPa")+
+      path(`M270 ${Y(101.325).toFixed(1)}H540`,"#6b747b",1.4,"none",'stroke-dasharray="6 5"')+
+      path(`M${X(a).toFixed(1)} 40V146`,"var(--grid)",1.1,"none",'stroke-dasharray="3 3"')+
+      curve(40,s=>{const T=60+40*s;return [X(T),Y(pw(T))]},blue)+
+      curve(40,s=>{const T=60+40*s;return [X(T),Y(po(T))]},red)+
+      path("M"+many(41,i=>{const T=60+i;return (i?"L":"")+[X(T),Y(pw(T)+po(T))].map(q=>q.toFixed(1)).join(" ")}),dark,3.1)+
+      mark(X(a),Y(u),5.5,boiling?red:blue)+
+      note(118,188,"Organic "+slot(fmt(v),4)+"%",red)+note(405,188,"P "+slot(fmt(u),4)+" kPa · "+slot(fmt(w),4)+" kg",blue);
+  }
+  case "rubber":{
+    // Twin-screw tensile tester gripping rubber strip (length = λ, width = 1/√λ, crosslink density ~ 1/M_c, chains straighten with λ) + stress-λ curve.
+    const sig=s=>w*(s-1/(s*s));
+    const X=s=>270+270*(s-1)/3,// Scale grows with √G only, so a stiffer or hotter network draws a steeper curve.
+      yMax=4.13*Math.sqrt(1580*w),Y=st=>146-106*st/yMax;
+    const sLinEnd=Math.min(4,1+yMax/(3*w));
+    const cx=120,yBot=126,L=20*a,yTop=yBot-L,W=44/Math.sqrt(a);
+    const hot=(c-270)/130,mix=(p,q,t)=>Math.round(p+(q-p)*t);
+    const chainCol=`rgb(${mix(28,204,hot)} ${mix(106,82,hot)} ${mix(178,34,hot)})`;
+    // Crosslink node grid: denser when M_c is smaller (b: 2–20 kg/mol), non-overlapping even at λ=1
+    const dens=(20-b)/18,nRows=1+Math.round(2*dens),nCols=2+Math.round(2*dens);
+    const amp=Math.max(1.1,6.5/a);
+    let strands="",nodes="";
+    for(let col=0;col<nCols;col++){
+      const bx=cx-W*.34+(nCols>1?col*(W*.68)/(nCols-1):0);
+      let d=`M${bx.toFixed(1)} ${yBot.toFixed(1)}`;
+      for(let r=0;r<=nRows;r++){
+        const y0=yBot-L*(r/(nRows+1)),y1=yBot-L*((r+1)/(nRows+1)),ym=(y0+y1)/2;
+        const dir=(r+col)%2?1:-1;
+        d+=`Q${(bx+dir*amp).toFixed(1)} ${ym.toFixed(1)} ${bx.toFixed(1)} ${y1.toFixed(1)}`;
+        if(r>0)nodes+=`<circle cx="${bx.toFixed(1)}" cy="${y0.toFixed(1)}" r="1.9" fill="#ca4d20" stroke="${dark}" stroke-width=".8"/>`;
+      }
+      strands+=`<path d="${d}" fill="none" stroke="${chainCol}" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+    // Horizontal crosslink tie strands between adjacent columns
+    for(let r=1;r<=nRows;r++){
+      const yy=yBot-L*(r/(nRows+1));
+      const xL=cx-W*.34,xR=cx+W*.34;
+      strands+=`<path d="M${xL.toFixed(1)} ${yy.toFixed(1)}Q${cx} ${(yy+(r%2?-amp*.55:amp*.55)).toFixed(1)} ${xR.toFixed(1)} ${yy.toFixed(1)}" fill="none" stroke="${chainCol}" stroke-width="1.2" opacity=".76"/>`;
+    }
+    const chY=yTop-26;
+    const pullArr=a>1.05?arrow(28,yBot-6,28,Math.max(24,yTop+2),blue,2.1):"";
+    const rig=shadow(120,162,102,6)+
+      // Heavy base, twin lead screws, and top frame bridge
+      rect(22,146,196,13,rim,dark,3)+bolt(32,152.5,.5)+bolt(208,152.5,.5)+
+      rect(34,8,172,8,steel,dark,2.5)+bolt(44,12,.4)+bolt(196,12,.4)+
+      rect(44,16,8,130,steel,dark,1.5)+rect(188,16,8,130,steel,dark,1.5)+
+      many(15,i=>`<path d="M44 ${22+i*8.3}l8 2M188 ${22+i*8.3}l8 2" stroke="${trim}" stroke-width=".9"/>`)+
+      // Moving crosshead with sliding collars on screws + cylindrical load cell
+      rect(38,chY,164,9,rim,dark,2)+bolt(48,chY+4.5,.44)+bolt(192,chY+4.5,.44)+
+      rect(108,chY+9,24,7,steel,dark,2)+`<circle cx="120" cy="${(chY+12.5).toFixed(1)}" r="2" fill="${hot>.5?red:blue}"/>`+
+      // Upper & lower tensile grips
+      rect(101,yTop-10,38,10,"url(#m-casing)",dark,2)+bolt(107,yTop-5,.36)+bolt(133,yTop-5,.36)+
+      rect(101,yBot,38,20,"url(#m-casing)",dark,2)+bolt(107,yBot+10,.42)+bolt(133,yBot+10,.42)+
+      pullArr+
+      // Rubber specimen strip (length = λ, width = 1/√λ) with internal network
+      `<rect x="${(cx-W/2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${W.toFixed(1)}" height="${L.toFixed(1)}" rx="2.5" fill="#e6eef4" stroke="${dark}" stroke-width="1.5"/>`+
+      drift("chain",0,strands+nodes)+
+      `<path d="M${(cx-W/2+3).toFixed(1)} ${(yTop+3).toFixed(1)}V${(yBot-3).toFixed(1)}" stroke="#fff" stroke-width="1.6" opacity=".55"/>`;
+    return rig+
+      note(405,24,"M_c "+slot(b.toFixed(1),3)+" kg/mol · "+slot(c,3)+" K")+axes(270,40,146,540,"λ","kPa")+
+      path(`M270 146L${X(sLinEnd).toFixed(1)} ${Y(3*w*(sLinEnd-1)).toFixed(1)}`,"#6b747b",1.5,"none",'stroke-dasharray="6 5"')+
+      curve(60,s=>{const lam=1+3*s;return [X(lam),Y(sig(lam))]},blue)+
+      mark(X(a),Y(u),5.5,red)+
+      note(118,188,"σ "+slot(fmt(u),4)+" kPa",blue)+note(405,188,"G "+slot(fmt(w),4)+" kPa · λ "+slot(a.toFixed(1),2),red);
+  }
+  case "eis":{
+    // 3-electrode cell + potentiostat readout (log f & frequency-scaled sine wave) + equal-scale Nyquist semicircle & compact Randles circuit.
+    // One scale for both axes; it shrinks with √R_ct only, so a larger R_ct still draws a larger semicircle.
+    const S=196/Math.sqrt(500*b);
+    const X=zr=>270+zr*S,Y=zi=>146-zi*S;
+    const rad=(b/2)*S,cx=X(10+b/2),cy=146;
+    // Potentiostat AC sine wave: denser cycles as log10(f) rises (-1 to 5)
+    const cycles=1+4.5*(a+1)/6;
+    const sine="M"+many(49,i=>{
+      const t=i/48,sx=144+58*t,sy=33-8*Math.sin(2*Math.PI*cycles*t);
+      return (i?"L":"")+sx.toFixed(1)+" "+sy.toFixed(1);
+    });
+    const leads=`<path d="M70 54V74M116 54V74M162 54V74" fill="none" stroke="${dark}" stroke-width="2.1"/>`+
+      stream("ac","M70 54V74",2.2,"#229eea",0,.45);
+    // Double-layer ions clustered along working electrode (count scales with C_dl); faradaic flux fades at high f
+    const nDl=Math.max(3,Math.min(10,Math.round(2+c/12)));
+    const fFrac=(a+1)/6,faradOp=Math.max(.15,.55*(1-fFrac*.75));
+    const dlIons=many(nDl,i=>drift("ac",i,glassware.bead(81+(i%2)*5,88+i*(54/nDl),2.5,i%2?"blue":"amber",.85)));
+    const ctFlow=stream("ac","M78 118H154",1.8+2*(1-b/550),"#229eea",8,Number(faradOp.toFixed(2)));
+    const meterText=signed(79,39,"log f  "+a.toFixed(1),"#f7fcff",2);
+    const waveBox=`<rect x="140" y="19" width="66" height="28" rx="2" fill="#0d2030" stroke="${trim}" stroke-width=".9"/>`+
+      `<path d="M142 33H204" stroke="#2c4e68" stroke-width=".8"/>`+
+      `<path d="${sine}" fill="none" stroke="#64d2ff" stroke-width="1.8" stroke-linecap="round"/>`;
+    const rig=glassware.meter(18,12,196,42,meterText,waveBox)+leads+
+      glassware.beaker(34,74,164,84,.8,"url(#m-liquid)","#85d7f7",ctFlow+dlIons,{clipId:"g-eis",cap:true,liqOp:.56})+
+      glassware.electrodes3(70,116,162,74,152);
+    // Equal-scale Nyquist semicircle (exact geometric arc) + apex marker + current point
+    const semi=`M${X(10).toFixed(1)} ${cy}A${rad.toFixed(1)} ${rad.toFixed(1)} 0 0 1 ${X(10+b).toFixed(1)} ${cy}`;
+    const apexX=cx,apexY=cy-rad;
+    const apexMark=path(`M${apexX.toFixed(1)} ${apexY.toFixed(1)}V${cy}`,"#6b747b",1.1,"none",'stroke-dasharray="4 4"')+
+      `<circle cx="${apexX.toFixed(1)}" cy="${apexY.toFixed(1)}" r="4.2" fill="var(--sheet)" stroke="${blue}" stroke-width="2"/>`;
+    // Compact Randles equivalent circuit (series R_s + parallel C_dl || R_ct) tucked at upper right
+    const circ=`<g stroke-linecap="round" stroke-linejoin="round">`+
+      `<rect x="460" y="42" width="84" height="54" rx="5" fill="var(--sheet)" fill-opacity=".9" stroke="var(--grid)" stroke-width="1"/>`+
+      // Series R_s zigzag
+      `<path d="M465 69h5l2-5 4 10 4-10 4 10 2-5h7" fill="none" stroke="${dark}" stroke-width="1.5"/>`+
+      // Parallel branches
+      `<path d="M493 69V54h17M516 54h15v15M493 69V84h7M526 84h5V69h8" fill="none" stroke="${dark}" stroke-width="1.4"/>`+
+      // C_dl parallel plates (top branch)
+      `<path d="M510 48v12M516 48v12" stroke="${red}" stroke-width="2.1"/>`+
+      // R_ct zigzag (bottom branch)
+      `<path d="M500 84l2-4.5 4 9 4-9 4 9 4-9 4 9 2-4.5h2" fill="none" stroke="${blue}" stroke-width="1.6"/>`+
+      `<circle cx="465" cy="69" r="2" fill="${dark}"/><circle cx="539" cy="69" r="2" fill="${dark}"/></g>`;
+    return rig+
+      note(405,24,"R_ct "+slot(b,3)+" Ω · C_dl "+slot(c,3)+" µF")+axes(270,40,146,540,"Z′","−Z″")+
+      path(semi,blue,2.7)+apexMark+circ+
+      mark(X(u),Y(v),5.5,red)+
+      note(118,188,"f_max "+slot(fmt(w),4)+" Hz",blue)+note(405,188,"Z′ "+slot(fmt(u),4)+" · −Z″ "+slot(fmt(v),4)+" Ω",red);
   }
   default: throw Error("Unknown diagram "+type);
   }

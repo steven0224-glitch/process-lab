@@ -234,6 +234,39 @@ def independent(key, a, b, c=None, d=None):
         # Force balance on the sphere: buoyant weight against 3 pi mu d u.
         u = brentq(lambda u: b*9.80665*np.pi*d**3/6-3*np.pi*mu*d*u, 0, 1, xtol=1e-18, rtol=1e-14)
         return 1000*u, fluids.Reynolds(V=u, D=d, rho=1000., mu=mu), 1/u/60
+    if key == "vdw":
+        # Scan for the pressure whose molar-volume cubic has the given volume as a root.
+        v, RT = a/c, 8.314462618e-2*b
+        cubic = lambda p: np.polyval([p, -(p*.04267+RT), 3.64, -3.64*.04267], v)
+        p = brentq(cubic, 0, 1e4, xtol=1e-12, rtol=1e-14)
+        return p, RT/v, p*v/RT
+    if key == "calor":
+        final = brentq(lambda t: .385*a*(t-b)+(4.184*c+50)*(t-25), 25, b, xtol=1e-13, rtol=1e-14)
+        return final-25, .385*a*(b-final)/1000, final
+    if key == "couette":
+        mu, h, grad = .1, b/1000, 1000*c
+        # Integrate mu u'' = dP/dx from the fixed plate; the wall slope follows from u(h) = U.
+        slope = (a-grad*h*h/(2*mu))/h
+        flow = quad(lambda y: slope*y+grad*y*y/(2*mu), 0, h, epsabs=1e-16)[0]
+        stop = brentq(lambda g: quad(lambda y: (a-g*h*h/(2*mu))/h*y+g*y*y/(2*mu), 0, h, epsabs=1e-16)[0], 0, 1e7, xtol=1e-6)
+        return 1000*flow, mu*slope+grad*h, stop/1000
+    if key == "steam":
+        water = np.exp(16.3872-3885.7/(a+230.17))
+        # Clausius-Clapeyron from the normal boiling point with a Trouton entropy.
+        boil = b+273.15
+        oil = 101.325*np.exp(quad(lambda t: 88*boil/8.314462618/t**2, boil, a+273.15, epsabs=1e-13)[0])
+        grams = np.array([water*18.015, oil*c])
+        return water+oil, 100*grams[1]/grams.sum(), grams[0]/grams[1]
+    if key == "rubber":
+        G = 950/b*8.314462618*c/1000
+        # Slope of the affine free energy G/2 (s^2 + 2/s - 3).
+        energy = lambda s: G/2*(s*s+2/s-3)
+        stress = (energy(a+1e-20j)).imag/1e-20
+        return stress, stress*a, G
+    if key == "eis":
+        omega = 2*np.pi*10**a
+        z = 10+1/(1/b+1j*omega*c*1e-6)
+        return z.real, -z.imag, 1/(2*np.pi*b*c*1e-6)
     if key == "wlf":
         # Free volume form: shift from the ratio of free volumes, integrated over temperature.
         shift = quad(lambda x: -b*c/(c+x)**2, 0, a, epsabs=1e-13)[0]
@@ -434,7 +467,7 @@ tools = {
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
     "polymer":"NumPy · Functional group balance",
-    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "npsh":"SciPy · Pressure balance", "stoich":"SciPy · Linear programming", "henry":"SciPy · van 't Hoff integral", "precip":"SciPy · Solubility root", "affinity":"NumPy · Hydraulic power", "settling":"SciPy · Force balance", "wlf":"SciPy · Free-volume integral", "cop":"SciPy · Entropy balance", "absorber":"SciPy · Transfer-unit integral", "adiabatic":"SciPy · Coupled balances", "npv":"SciPy · Cash-flow sum", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
+    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "npsh":"SciPy · Pressure balance", "stoich":"SciPy · Linear programming", "henry":"SciPy · van 't Hoff integral", "precip":"SciPy · Solubility root", "affinity":"NumPy · Hydraulic power", "settling":"SciPy · Force balance", "wlf":"SciPy · Free-volume integral", "vdw":"SciPy · Cubic equation of state", "calor":"SciPy · Energy balance", "couette":"SciPy · Velocity profile integral", "steam":"SciPy · Clausius–Clapeyron integral", "rubber":"NumPy · Free energy derivative", "eis":"NumPy · Complex impedance", "cop":"SciPy · Entropy balance", "absorber":"SciPy · Transfer-unit integral", "adiabatic":"SciPy · Coupled balances", "npv":"SciPy · Cash-flow sum", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
     "carburize":"SciPy · Error function", "lever":"SciPy · Linear equations", "ergun":"fluids · Packed bed", "radical":"SciPy · Quasi-steady radicals", "mayo":"NumPy · Chain-end balance", "chemostat":"SciPy · Steady-state root", "monod":"SciPy · Differential equations", "oxygen":"SciPy · Steady-state root", "blend":"SciPy · Distribution moments", "glass":"NumPy · Fox equation", "tafel":"SciPy · Physical constants", "limiting":"SciPy · Physical constants"
 }
 benchmarks = {}

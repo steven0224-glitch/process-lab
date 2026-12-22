@@ -260,6 +260,26 @@ const flow=(()=>{
       case "wlf":
         speeds={relax:10+110*Math.min(1,-u/10)};
         caption="T − T_g가 커질수록 빨라지는 polymer chain relaxation";break;
+      case "vdw":
+        speeds={gas:3*Math.sqrt(b)};
+        caption="Temperature에 따른 CO₂ molecule 운동 예시";break;
+      case "calor":
+        speeds={mix:22,heat:12+v*8};
+        caption="Calorimeter 안 stirring과 copper에서 water로의 heat 이동";break;
+      case "couette":{
+        const uTop=a*.78-5e-3*c*b*b*.78*.22,uBot=a*.26-5e-3*c*b*b*.26*.74;
+        speeds={oilTop:uTop*90,oilBot:uBot*90};
+        caption=uBot<0?"아래쪽 oil이 pressure gradient에 밀려 역류하는 상태":"위 plate가 oil을 앞으로 끄는 laminar shear flow";break;
+      }
+      case "steam":
+        speeds={steam:20+u*.22,vapor:14+u*.32};
+        caption=u>=101.325?"Total vapor pressure ≥ 101.3 kPa · 함께 끓어 증류":"끓는점 아래 · vapor pressure 합이 101.3 kPa 미만";break;
+      case "rubber":
+        speeds={chain:14+(c-270)*.28};
+        caption="Temperature가 높을수록 활발해지는 polymer chain 열운동";break;
+      case "eis":
+        speeds={ac:12+16*(a+1)};
+        caption="Frequency가 높을수록 double layer를 통해 흐르는 ac current";break;
     }
     show(host,type,speeds,caption,field,pipeProfile);
   }
