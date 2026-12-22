@@ -210,6 +210,34 @@ def independent(key, a, b, c=None, d=None):
         p = brentq(lambda p: (x*gamma*psat/p).sum()-1, 1e-6, 1e4)
         y = x*gamma*psat/p
         return p, 100*y[0], (y[0]/x[0])/(y[1]/x[1]) if 0<a<100 else gamma[0]*psat[0]/(gamma[1]*psat[1])
+    if key == "npsh":
+        # Height of the liquid column whose top just boils, minus the lift and the losses.
+        psat = brentq(lambda p: 3885.70/(16.3872-np.log(p))-230.170-a, 1e-3, 200, xtol=1e-13)
+        head = brentq(lambda h: psat*1e3+983*9.80665*h-101325, -50, 50, xtol=1e-13)
+        return head-b-c, 3., psat
+    if key == "cop":
+        # Entropy and energy balances: Qc/Tc = Qh/Th, Qh = Qc + W.
+        tc, th = a+273.15, b+273.15
+        _, w = solve([[1/th, 0], [1, -1]], [10/tc, 10])
+        return 10/w, 10/(w*100/c), w*100/c
+    if key == "absorber":
+        # Integrate dy/(y - y*) up the tower with the operating line; y scaled by the inlet.
+        out = 1-a/100
+        ntu = quad(lambda y: 1/(y-(y-out)/b), out, 1, epsabs=1e-12, epsrel=1e-12, limit=200)[0]
+        far = quad(lambda y: 1/y, out, 1, epsabs=1e-12, epsrel=1e-12, limit=200)[0]
+        return ntu, far, ntu*c
+    if key == "adiabatic":
+        from scipy.constants import R as gas
+        x = a/100
+        rate = lambda T: .1*np.exp(-60000/gas*(1/T-1/300))
+        # Solve the coupled steady balances for the space time that leaves 1 - x behind.
+        temp = brentq(lambda T: (T-b)-c*x, b-1, b+101, xtol=1e-13)
+        tau = lambda T: brentq(lambda t: 1/(1+rate(T)*t)-(1-x), 0, 1e6, xtol=1e-13, rtol=1e-14)
+        return tau(temp), tau(b), temp
+    if key == "npv":
+        years = np.arange(1, int(c)+1)
+        value = lambda r: (b*(1+r)**-years).sum()-120
+        return value(a/100), 120/b, 100*brentq(value, -.9, 1, xtol=1e-14)
     if key == "column":
         # Stage count with the pinch from brentq and operating lines from a linear solve.
         z, xd, xb = c/100, .95, .05
@@ -378,7 +406,7 @@ tools = {
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
     "polymer":"NumPy · Functional group balance",
-    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
+    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "npsh":"SciPy · Pressure balance", "cop":"SciPy · Entropy balance", "absorber":"SciPy · Transfer-unit integral", "adiabatic":"SciPy · Coupled balances", "npv":"SciPy · Cash-flow sum", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
     "carburize":"SciPy · Error function", "lever":"SciPy · Linear equations", "ergun":"fluids · Packed bed", "radical":"SciPy · Quasi-steady radicals", "mayo":"NumPy · Chain-end balance", "chemostat":"SciPy · Steady-state root", "monod":"SciPy · Differential equations", "oxygen":"SciPy · Steady-state root", "blend":"SciPy · Distribution moments", "glass":"NumPy · Fox equation", "tafel":"SciPy · Physical constants", "limiting":"SciPy · Physical constants"
 }
 benchmarks = {}

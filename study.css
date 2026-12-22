@@ -41,6 +41,18 @@
 .problem h1{margin:0 0 8px;outline:0}
 .problem .ask{font-size:17px;color:var(--quiet)}
 .problem .meta{margin-top:8px;font-size:14px;color:var(--quiet)}
+.find{margin:12px 0;position:relative}
+.find input{width:100%;height:44px;padding:0 12px;border:1px solid var(--grid);border-radius:var(--r);background:var(--paper);color:var(--ink);font:500 15px var(--sans)}
+.find input::placeholder{color:var(--quiet);opacity:1}
+#found:not([hidden]){display:block}
+#found span{flex:none}
+#found p{padding:12px 0;font-size:14px;color:var(--quiet)}
+.topics.covered{display:none}
+.terms{margin:8px 0 16px}
+.terms dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px 32px;margin-top:12px}
+.terms dt{font-size:14px;font-weight:600;color:var(--ink);margin:0}
+.terms dd{font-size:14px;line-height:1.6;color:var(--quiet);font-family:var(--sans);font-weight:400;letter-spacing:0;white-space:normal}
+.terms dd b{font-weight:600;color:var(--ink)}
 /* Predict first: label, then choices with the result beside them; the result keeps its place so nothing below moves. */
 .guess{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:16px;padding-top:12px;border-top:1px solid var(--grid);font-size:15px}
 .guess>div{display:flex;gap:8px;flex-wrap:wrap}
@@ -158,6 +170,7 @@
 .syllabus h2{margin:0;font-size:17px}
 .years,.syllabus h2{flex:none}.years a{padding-inline:12px}
 #topic{flex:1;min-width:0}
+.syllabus{flex-wrap:wrap}.find{order:9;flex:1 0 100%;margin:0}
 .topics{display:none}
 #topic{display:block;width:100%;max-width:100%;padding:8px 24px 8px 12px;font:500 16px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--grid);min-height:44px;border-radius:var(--r)}
 .track{margin:0 0 0 auto;min-width:166px}.track progress{display:none}
@@ -174,4 +187,4 @@
 @media(max-width:425px){.utilities svg,.utilities a svg{display:none}.utilities{gap:12px}.utilities a{font-size:13px}.bar .brand{font-size:17px;gap:8px}.bar .brand svg{width:20px}#values dd{font-size:16px}#values small{display:block}}
 @media(max-width:355px){.bar .brand svg{display:none}.utilities{gap:8px}.utilities a,#save{font-size:13px}}
 /* Typed answers: thicken the box's own edge instead of drawing a ring outside it. */
-.quiz input:focus-visible{outline-offset:-3px}
+.quiz input:focus-visible,.find input:focus-visible,#topic:focus-visible{outline-offset:-3px}

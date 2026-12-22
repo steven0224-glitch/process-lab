@@ -15,6 +15,11 @@ const study = (()=>{
     campbell:"Campbell 외, Biochemistry 9판 6.4·6.6절",
     atkins5:"Atkins & de Paula, Physical Chemistry 9판 5.6절",
     mccabe:"McCabe & Thiele, Ind. Eng. Chem. 17, 605 (1925) · Fenske, Ind. Eng. Chem. 24, 482 (1932)",
+    npsh:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 pump · 물의 Antoine 상수는 Smith 외 8판 표 B.2",
+    smith9:"Smith 외, Introduction to Chemical Engineering Thermodynamics 8판 9장 refrigeration",
+    colburn:"Colburn, Trans. AIChE 35, 211 (1939) · 묽은 gas의 N_OG 식",
+    lev9:"Levenspiel, Chemical Reaction Engineering 3판 9장 temperature와 pressure effects",
+    npv:"설계 응용 · discounted cash flow",
     friction:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 3.4절 · Fanning 기준",
     fogler:"Fogler, Essentials of Chemical Reaction Engineering 국제판(2011) 2.4·2.5절",
     fick:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 14.1.3절 · total molar concentration 일정",
@@ -207,7 +212,7 @@ const study = (()=>{
     lesson=lessons.find(l=>l.id===id)||lessons[0];
     places=fixedPlaces(lesson);
     const l=lesson,group=lessons.filter(item=>item.year===l.year),index=lessons.indexOf(l),next=lessons[index+1];
-    const guide=practice[l.id];
+    const guide=practice[l.id],words=terms.inLesson(l);
     const [method,...results]=benchmarks[l.id];
     const state=draft(l),guess=exercise.guess(l,guide);
     params=state.values;
@@ -218,7 +223,9 @@ const study = (()=>{
       <aside class="syllabus" aria-label="학년별 실습 선택">
         <h2>학년별 실습</h2>
         <div class="years" aria-label="학년 선택">${[1,2,3,4].map(y=>link(y===l.year?l:lessons.find(item=>item.year===y),y+"학년")).join("")}</div>
-        <div class="topics">${group.map((item,i)=>link(item,`<span>${String(i+1).padStart(2,"0")}</span>${html(item.title)}<i></i>`)).join("")}</div>
+        <div class="find"><input id="find" type="search" autocomplete="off" placeholder="주제 검색" aria-label="모든 학년에서 주제 검색 (한글 또는 영어)" aria-controls="found">
+          <div id="found" class="topics" role="region" aria-label="검색 결과" aria-live="polite" hidden></div></div>
+        <div class="topics" id="topics">${group.map((item,i)=>link(item,`<span>${String(i+1).padStart(2,"0")}</span>${html(item.title)}<i></i>`)).join("")}</div>
         <select id="topic" aria-label="실습 선택">${group.map(item=>`<option value="${url(item)}" ${item===l?"selected":""}>${subscript.plain(item.title)}</option>`).join("")}</select>
         <div class="track">
           <div><span>맞힌 문제</span><strong id="progress"></strong></div>
@@ -278,6 +285,7 @@ const study = (()=>{
         <div class="reasoning">
           <div class="explanation"><section><h2>식을 세우는 법</h2><p>${html(l.why)}</p></section>
           <section><h2>적용 조건과 한계</h2><p>${html(l.limit)}</p></section></div>
+          ${words.length?`<details class="terms"><summary>이 주제의 용어 ${words.length}개</summary><dl>${words.map(([en,ko,meaning])=>`<div><dt>${en}</dt><dd><b>${ko}</b> ${meaning}</dd></div>`).join("")}</dl></details>`:""}
           <p class="book">참고　${l.book==="kla"?html(books.kla):books[l.book]}</p>
           <p class="book">숫자는 연습용이며 그림은 원리를 보여 주는 모식도입니다.</p>
           <div class="more"><a class="t-learn" href="#${l.lab}">${{tank:"Level control",reactor:"Reactor",membrane:"Membrane filtration"}[l.lab]} 실험 열기${ui.chevron}</a>
@@ -303,7 +311,7 @@ const study = (()=>{
         count+=solved;
         status.forEach((v,j)=>{if(v==="retry")wrong.push([item,j])});
         const mark=status.includes("retry")?"복습":solved===2?"완료":solved?"1/2":"";
-        const badge=document.querySelectorAll(".topics i")[i],was=badge.dataset.mark;
+        const badge=document.querySelectorAll("#topics i")[i],was=badge.dataset.mark;
         badge.textContent=mark;badge.dataset.mark=mark;
         if(was!==undefined&&was!==mark&&mark)ui.replay(badge,"pop");
         badge.classList.toggle("retry",mark==="복습");
@@ -349,7 +357,7 @@ const study = (()=>{
         ` 조건에서 <b>${goal}</b> 값을 구하세요.`);
       byId("answerUnit").textContent=unit;
       byId("answerUnit").hidden=!unit;
-      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel"].includes(l.id);
+      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel","npsh","npv"].includes(l.id);
       answer.setAttribute("aria-label",modes[mode]+" 문제 "+subscript.plain(goal)+" "+unit);
       answer.value=attempt.answer||"";
       byId("worked").open=false;
@@ -359,6 +367,19 @@ const study = (()=>{
     }
     const apply=values=>{params=state.values=values.slice();update()};
     question(state.mode);
+    const finder=byId("find"),found=byId("found");
+    finder.oninput=()=>{
+      const list=terms.search(lessons,finder.value),asking=!!finder.value.trim();
+      found.hidden=!asking;byId("topics").classList.toggle("covered",asking);
+      found.innerHTML=!asking?"":list.length?list.map(item=>`<a href="${url(item)}"><span>${item.year}학년</span>${html(item.title)}</a>`).join(""):"<p>찾는 주제가 없습니다. 다른 낱말로 검색해 보세요.</p>";
+    };
+    finder.onkeydown=e=>{
+      if(e.key==="Escape"&&finder.value){e.preventDefault();finder.value="";finder.oninput()}
+      // 229: Enter that only confirms a Hangul syllable still being composed.
+      if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229)found.querySelector("a")?.click();
+    };
+    // Choosing the lesson already on screen changes no address, so close the list here.
+    found.onclick=e=>{const a=e.target.closest("a");if(a&&a.hash==="#"+url(l).slice(1)){finder.value="";finder.oninput()}};
     byId("topic").onchange=e=>{location.hash=e.target.value};
     l.fields.forEach((f,i)=>{byId("variable"+i).oninput=e=>{
       if(e.target.step==='any'){e.target.step=f[4];e.target.value=String(f[2]+Math.round((+e.target.value-f[2])/f[4])*f[4])}

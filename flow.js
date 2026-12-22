@@ -182,6 +182,22 @@ const flow=(()=>{
         speeds={oil:u/c<1e-5?0:92*u/c};caption="Dashpot 내부의 viscous flow";break;
       case "cell":case "charge":
         speeds={ions:type==="cell"?2*Math.sqrt(c):34};caption="Solution 속 ion의 thermal motion 예시";break;
+      case "npsh":
+        speeds={feed:46,rotor:260};caption=u<v?"Pump 입구에서 물이 끓어 bubble이 생기는 예시":"Suction pipe를 지나는 물의 flow";break;
+      case "cop":
+        speeds={cycle:30};caption="Refrigerant가 cycle을 도는 방향";break;
+      case "absorber":
+        speeds={gas:46,liquid:14+16*b};caption="Gas는 위로, solvent는 아래로 흐르는 counter-current";break;
+      case "adiabatic":
+        speeds={feed:u?Math.min(110,120/u**.5):0};caption="Space time이 짧을수록 빠른 feed";break;
+      case "chemostat":
+        speeds={feed:18+130*a};caption="Dilution rate에 비례하는 feed와 outlet의 flow";break;
+      case "oxygen":
+        speeds={air:20+.2*a,bubble:16+.16*a};caption=u>0?"kLa가 클수록 빠르게 오르는 bubble":"Oxygen이 바닥나 cell이 굶는 상태";break;
+      case "ergun":
+        speeds={bed:14+8*a,grain:a>w?30+4*a:0};caption=a>w?"Fluidized bed · particle이 떠서 움직임":"Fixed bed · particle은 멈춰 있고 물만 지남";break;
+      case "limiting":
+        speeds={ions:26};caption="Bulk에서 섞이는 reactant와 정지한 diffusion layer";break;
       case "column":
         speeds={feed:60,vapor:18*(1+b*w),bottom:40};caption="Reflux가 클수록 vapor flow가 빨라지는 예시";break;
       case "gravity":

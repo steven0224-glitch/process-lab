@@ -1,7 +1,7 @@
 "use strict";
 // "u_mf" and "e^(−t/τ)" in the lesson data become sub- and superscripts: <sub>, <sup> in HTML, shifted tspans in SVG, nothing in plain text.
 const subscript=(()=>{
-  const mark=/_(max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
+  const mark=/_(Carnot|atm|sat|ad|OG|max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
   return {
     // Hidden "_" and "^( )" keep textContent equal to the source string; they are neither drawn nor read aloud.
     html:s=>s.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g,"<i hidden>^(</i><sup>$1</sup><i hidden>)</i>").replace(mark,"<i hidden>_</i><sub>$1</sub>"),
@@ -58,6 +58,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const bead=dot(x+16*(i%cols),y+14*Math.floor(i/cols),4,color,count-i);
     return type==="cell"||type==="charge"?drift("ions",i,bead):bead;
   });
+  // Half-width graph frame beside an apparatus: x runs 270–540, y 40–150.
+  const frame=()=>path("M270 40V150H540");
+  const curve=(n,at,color)=>path("M"+many(n+1,i=>(i?"L":"")+at(i/n).map(v=>v.toFixed(1)).join(" ")),color,3);
   const title=(left,right)=>label(132,35,left,blue)+label(448,35,right,red);
   const pct=x=>fmt(x)+"%";
   switch(type){
@@ -288,6 +291,59 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path("M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L"),u<1?red:blue,3,"none",'clip-path="url(#loopFrame)"')+
       note(170,188,slot("Gain margin "+fmt(u),5),u<1?red:blue)+note(430,188,slot("Pu "+fmt(w)+" min",5));
   }
+  case "npsh":{
+    // Pump drawn at its height above or below the tank surface; bubbles appear once NPSH_A drops under NPSH_R.
+    const surface=81,y=surface-5.6*b,boiling=u<v;
+    return tank(95,.7)+run(`M161 128H215V${y.toFixed(1)}H330`,10)+run(`M366 ${(y-14).toFixed(1)}H548`,10)+
+      stream("feed",`M161 128H215V${y.toFixed(1)}H330`,5)+stream("feed",`M366 ${(y-14).toFixed(1)}H544`,5)+
+      path(`M165 ${surface}H470`,ink,1,"none",'stroke-dasharray="6 5"')+
+      `<g transform="translate(350 ${y.toFixed(1)})"><circle r="25" fill="url(#m-panel)" stroke="${dark}" stroke-width="2"/><circle r="18" fill="url(#m-casing)"/>
+      <g data-stream="rotor" data-kind="rotor">${many(6,i=>`<path d="M4-4Q14-14 17-3Q10-8 4 2Z" transform="rotate(${60*i})" fill="${steel}"/>`)}</g></g>`+
+      (boiling?many(7,i=>drift("rotor",i,`<circle cx="${296+9*i}" cy="${(y+(i%3-1)*5).toFixed(1)}" r="${2.4+i%3}" fill="#fff" stroke="${red}" stroke-width="1.4"/>`)):"")+
+      signed(490,b<0?surface-9:surface+22,"z "+b+" m",ink,2)+note(95,24,slot(a+" °C",2))+
+      signed(170,188,"NPSH_A "+fmt(u)+" m",boiling?red:blue,4)+note(430,188,boiling?"Cavitation":"NPSH_R 3 m",boiling?red:ink);
+  }
+  case "cop":{
+    // Cycle on the left; on the right the Carnot rectangle on T–S, whose area above T_C is the ideal work.
+    const Y=T=>150-1.05*(T+45),yc=Y(a),yh=Y(b);
+    return run("M46 50H204V134H46Z",9)+stream("cycle","M46 50H204V134H46Z",5,blue,0,.5)+
+      cover(82,33,86,34)+cover(82,117,86,34)+`<circle cx="204" cy="92" r="19" fill="${steel}" stroke="${dark}" stroke-width="2"/>`+path("M196 100L204 80L212 100Z",dark,2,bg)+
+      path("M37 82L55 102H37L55 82Z",dark,2,steel)+arrow(125,28,125,12,red)+arrow(125,172,125,156,blue)+
+      note(125,56,slot(b+" °C",2),red)+signed(125,140,a+" °C",blue,2)+
+      path("M290 34V150H540")+rect(330,yc,170,150-yc,ice,"none",0)+rect(330,yh,170,yc-yh,"#f1b193","none",0)+
+      path(`M330 ${yh.toFixed(1)}H500`,red,3)+path(`M330 ${yc.toFixed(1)}H500`,blue,3)+note(415,(yh+yc)/2+6,"W")+(150-yc>24?note(415,(yc+150)/2+6,"Q_C"):"")+note(272,46,"T")+note(536,170,"S")+
+      note(125,188,slot("COP "+fmt(v),4),blue)+note(405,188,slot("Compressor "+fmt(w)+" kW",4),red);
+  }
+  case "absorber":{
+    // Packed tower with gas rising and solvent falling; operating line above y* = x, gas scaled by its inlet.
+    const out=1-a/100,X=x=>300+230*x,Y=y=>150-108*y,h=Math.min(100,30+14*w);
+    return run("M30 142H106M140 22H210M140 34V22M30 52H106M140 146V160H210",8)+
+      stream("gas","M30 142H106",4,red)+stream("gas","M106 52H30",4,red,9)+stream("liquid","M210 22H140V34",4)+stream("liquid","M140 146V160H210",4,blue,7)+
+      rect(106,32,68,118,steel,dark,12)+rect(112,40,56,102,bg,trim,4)+rect(112,(142-h).toFixed(1),56,h.toFixed(1),"url(#m-weave)",trim,0)+
+      many(4,i=>stream("liquid",`M${119+14*i} 42V140`,2,"#4fb4ef",13*i,.1))+
+      path("M300 34V150H540")+path(`M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}`,ink,2)+path(`M${X(0)} ${Y(out).toFixed(1)}L${X((1-out)/b).toFixed(1)} ${Y(1)}`,blue,3)+
+      dot(X(0),Y(out),5,blue)+dot(X((1-out)/b),Y(1),5,blue)+note(280,46,"y")+note(536,170,"x")+note(470,130,"y* = mx")+
+      note(140,188,slot("Z "+fmt(w)+" m",4),red)+note(405,188,slot("N_OG "+fmt(u),4),blue);
+  }
+  case "adiabatic":{
+    // Energy balance (straight) and mole balance at this space time (S-shaped) meet at the steady state.
+    const x=a/100,lo=b-15,span=Math.max(60,c+30),k=T=>.1*Math.exp(-60000/8.314462618*(1/T-1/300)),X=T=>270+270*(T-lo)/span,Y=s=>150-108*s;
+    const heat=Math.min(1,Math.max(0,(w-280)/120));
+    return pipe(8,72,46)+pipe(184,128,46)+stream("feed","M10 72H54",6)+stream("feed","M184 128H226",6)+
+      tank(120,.8,`<rect x="63" y="72" width="114" height="69" fill="${red}" opacity="${(.75*heat).toFixed(3)}"/>`)+part("drive",120,31,.62)+
+      frame()+curve(90,s=>{const T=lo+span*s,q=k(T)*u;return [X(T),Y(q/(1+q))]},blue)+
+      path(`M${X(b).toFixed(1)} ${Y(0)}L${X(b+c).toFixed(1)} ${Y(1)}`,red,3)+dot(X(w),Y(x),6,ink)+note(254,50,"X")+note(530,170,"T")+
+      note(120,188,slot(fmt(w)+" K",4),red)+note(405,188,slot("τ "+fmt(u)+" min",5),blue);
+  }
+  case "npv":{
+    // Discounted cash flow added up year by year; the bar where it crosses zero is the discounted payback.
+    const n=c,sums=[-120];for(let y=1;y<=n;y++)sums.push(sums[y-1]+b/(1+a/100)**y);
+    const hi=Math.max(20,...sums),Y=s=>158-128*(s+130)/(hi+130),step=460/(n+1),zero=Y(0);
+    return path("M70 24V160")+path(`M70 ${zero.toFixed(1)}H546`)+
+      many(n+1,y=>{const s=sums[y],h=Math.abs(Y(s)-zero);return rect((76+step*y).toFixed(1),(s<0?zero:zero-h).toFixed(1),(step*.72).toFixed(1),h.toFixed(1),s<0?"#f1b193":"#8fb9ee",s<0?red:blue,2)})+
+      note(52,zero+6,"0")+note(290,21,"할인한 누적 cash flow · "+slot(n+" 년",2))+
+      signed(170,188,"NPV "+fmt(u)+" 억원",u<0?red:blue,4)+note(430,188,slot("Payback "+fmt(v)+" 년",4));
+  }
   case "column":{
     // The lesson's own McCabe–Thiele design: trays on the left, the same staircase on the right.
     const d=Distill.design({alpha:a,z:c/100,R:b*w}),n=d.stagesNeeded,top=34,H=112,X=s=>330+200*s,Y=s=>158-130*s;
@@ -299,7 +355,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path(`M${X(0)} ${Y(1)}V${Y(0)}H${X(1)}`)+path(`M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}`,ink,1,"none",'stroke-dasharray="6 5"')+
       poly([...Array(41)].map((_,i)=>[i/40,d.eq(i/40)]),ink,2)+poly([[.95,.95],[d.xq,d.yq]],blue,2)+poly([[d.xq,d.yq],[.05,.05]],red,2)+poly(d.stairs,ink,1)+
       note(258,64,"D",red)+note(40,152,"B",blue)+note(47,+tray(d.feedStage).toFixed(1)-10,"F")+
-      note(145,190,slot("N "+fmt(v),4)+" stages",red)+note(430,190,slot("R "+fmt(b*w),4));
+      note(145,188,slot("N "+fmt(v),4)+" stages",red)+note(430,188,slot("R "+fmt(b*w),4));
   }
   case "vle":{
     // P–x–y at fixed temperature: bubble curve (x, P) and dew curve (y, P), tie line at the slider x.
@@ -439,13 +495,17 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       note(170,188,slot("Liquid "+pct(u),5),blue)+note(430,188,slot("C_L "+fmt(v)+" wt% Sn",4),red);
   }
   case "ergun":{
-    // Ergun pressure drop over 0–20 mm/s against the bed weight; the bed lifts where the two cross.
-    const calc=s=>lessons.find(l=>l.id==="ergun").calc(s,b,c)[0],top=Math.max(calc(20),v)*1.1,X=s=>60+24*s,Y=p=>150-110*p/top;
-    return note(290,24,"d_p "+slot(b.toFixed(1),2)+" mm · ε "+slot(c.toFixed(2),3))+path("M60 40V150H540")+
-      path(`M60 ${Y(v).toFixed(1)}H540`,red,2,"none",'stroke-dasharray="6 5"')+
-      path("M"+[...Array(81)].map((_,i)=>X(i/4).toFixed(1)+" "+Y(calc(i/4)).toFixed(1)).join("L"),blue,3)+
+    // Column of particles that lifts once u passes u_mf; pressure drop against the bed weight on the right.
+    const calc=s=>lessons.find(l=>l.id==="ergun").calc(s,b,c)[0],top=Math.max(calc(20),v)*1.1,X=s=>270+13.5*s,Y=p=>150-110*p/top;
+    const lift=a>w?Math.min(1.45,1+.45*(a/w-1)+.08):1,r=3+1.3*b,cols=Math.floor(84/(2*r+1)),rows=Math.floor(58/(2*r+1));
+    return rect(70,34,100,118,bg,dark,6)+rect(74,38,92,110,ice,"none",2)+
+      many(5,i=>stream("bed",`M${86+17*i} 146V42`,2,"#7ad8ff",11*i,.12))+
+      many(rows*cols,i=>{const x=78+r+(i%cols)*(84-2*r)/Math.max(1,cols-1),y=142-r-(2*r+1)*lift*Math.floor(i/cols),grain=dot(x,Math.max(42+r,y),r,"url(#m-bead)");
+        return lift>1?drift("grain",i,grain):grain})+rect(66,146,108,7,steel,dark,2)+arrow(120,172,120,158,blue)+
+      note(405,24,"d_p "+slot(b.toFixed(1),2)+" mm · ε "+slot(c.toFixed(2),3))+frame()+
+      path(`M270 ${Y(v).toFixed(1)}H540`,red,2,"none",'stroke-dasharray="6 5"')+curve(80,s=>[X(20*s),Y(calc(20*s))],blue)+
       (w<=20?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="4 4"'):"")+dot(X(a),Y(u),6,blue)+
-      note(170,188,slot("ΔP "+fmt(u)+" kPa",4),blue)+note(430,188,slot("u_mf "+fmt(w)+" mm/s",4),red);
+      note(120,188,slot("ΔP "+fmt(u)+" kPa",4),blue)+note(405,188,slot("u_mf "+fmt(w)+" mm/s",4),red);
   }
   case "radical":{
     // R_p rises as √[I] while x̄_n falls as 1/√[I]; each curve on its own scale over 0.001–0.05 mol/L.
@@ -465,14 +525,16 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       note(170,188,slot("F₁ "+pct(u),5),blue)+note(430,188,slot("r₁r₂ "+fmt(w),4),red);
   }
   case "chemostat":{
-    // X and DX over D, each on its own scale; both fall to zero at washout (dashed).
-    const calc=D=>lessons.find(l=>l.id==="chemostat").calc(D,b,c),X=D=>60+600*D,ds=[...Array(81)].map((_,i)=>i/100);
-    const hiX=.5*b,hiP=Math.max(...ds.map(D=>calc(D)[1]))||1,Y=f=>150-110*f;
-    const line=(k,hi,color)=>path("M"+ds.map(D=>X(D).toFixed(1)+" "+Y(calc(D)[k]/hi).toFixed(1)).join("L"),color,3);
-    return note(290,24,"S₀ "+slot(b,2)+" g/L · μ_max "+slot(c,3)+" h⁻¹")+path("M60 40V150H540")+
+    // Stirred vessel with one bead per g/L of cells; X and DX over D on their own scales, washout dashed.
+    const calc=D=>lessons.find(l=>l.id==="chemostat").calc(D,b,c),X=D=>270+337.5*D;
+    const hiX=.5*b,hiP=Math.max(...[...Array(81)].map((_,i)=>calc(i/100)[1]))||1,Y=f=>150-110*f;
+    const line=(k,hi,color)=>curve(160,s=>[X(.8*s),Y(calc(.8*s)[k]/hi)],color);
+    return pipe(8,72,46)+pipe(184,128,46)+stream("feed","M10 72H54",6)+stream("feed","M184 128H226",6)+
+      tank(120,.8,dots(72,86,u,"url(#m-bead)",7))+part("drive",120,31,.62)+
+      note(405,24,"S₀ "+slot(b,2)+" g/L · μ_max "+slot(c,3)+" h⁻¹")+frame()+
       (w<=.8?path(`M${X(w).toFixed(1)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
       line(0,hiX,blue)+line(1,hiP,red)+dot(X(a),Y(u/hiX),6,blue)+dot(X(a),Y(v/hiP),6,red)+
-      note(170,188,slot("X "+fmt(u)+" g/L",4),blue)+note(430,188,slot("DX "+fmt(v)+" g/(L·h)",4),red);
+      note(120,188,slot("X "+fmt(u)+" g/L",4),blue)+note(405,188,slot("DX "+fmt(v)+" g/(L·h)",4),red);
   }
   case "monod":{
     // Cells and substrate over 0–24 h on one g/L axis; dashed line where 99% of S₀ is used.
@@ -486,12 +548,13 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       note(170,188,slot("X "+fmt(u)+" g/L",4),blue)+note(430,188,slot("S "+fmt(v)+" g/L",4),red);
   }
   case "oxygen":{
-    // Steady DO over k_La 20–400 h⁻¹; dashed line at 20% saturation.
-    const calc=k=>lessons.find(l=>l.id==="oxygen").calc(k,b,c)[0],X=k=>60+480*(k-20)/380,Y=p=>150-1.1*p;
-    return note(290,24,"X "+slot(b,2)+" g/L · q_O₂ "+slot(c,3)+" mmol/(g·h)")+path("M60 40V150H540")+
-      path(`M60 ${Y(20)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
-      path("M"+[...Array(77)].map((_,i)=>X(20+5*i).toFixed(1)+" "+Y(calc(20+5*i)).toFixed(1)).join("L"),blue,3)+dot(X(a),Y(u),6,red)+
-      note(170,188,slot("DO "+pct(u),5),blue)+note(430,188,slot("OUR "+fmt(v)+" mmol/(L·h)",4),red);
+    // Sparged vessel: bubbles rise with k_La, cells turn orange when oxygen runs out. DO over k_La, 20% dashed.
+    const calc=k=>lessons.find(l=>l.id==="oxygen").calc(k,b,c)[0],X=k=>270+270*(k-20)/380,Y=p=>150-1.1*p;
+    return run("M8 72H36V156H120V146",8)+stream("air","M8 72H36V156H120V146",4,"#7ad8ff")+
+      tank(120,.85,dots(72,84,b*.7,u>0?"url(#m-bead)":red,7)+many(9,i=>`<g>${stream("bubble",`M${72+12*i} 134V74`,2.4,"#dff5ff",13*i,0)}</g>`),false)+
+      note(405,24,"X "+slot(b,2)+" g/L · q_O₂ "+slot(c,3)+" mmol/(g·h)")+frame()+
+      path(`M270 ${Y(20)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+curve(95,s=>[X(20+380*s),Y(calc(20+380*s))],blue)+dot(X(a),Y(u),6,red)+
+      note(120,188,slot("DO "+pct(u),5),blue)+note(405,188,slot("OUR "+fmt(v)+" mmol/(L·h)",4),red);
   }
   case "blend":{
     // Mn and Mw of the blend over the mass fraction of A, both in kg/mol.
@@ -520,14 +583,15 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       signed(170,188,"i "+fmt(u)+" mA/cm²",blue,4)+note(430,188,slot("Tafel "+fmt(w)+" mV/dec",4),red);
   }
   case "limiting":{
-    // Cathodic current over the concentration overpotential: i/i_l = 1 − e^(Fη/RT) levels off at i_l.
-    const f=96485.332/(8.314462618*298.15),X=e=>60+480*e/150,Y=r=>150-100*r;
-    const es=[...Array(76)].map((_,i)=>2*i);
-    return note(290,24,"C* "+slot(b,2)+" mM · i/i_l "+slot(c,2)+"%")+path("M60 40V150H540")+
-      path(`M60 ${Y(1)}H540`,red,1.5,"none",'stroke-dasharray="6 5"')+
-      path("M"+es.map(e=>X(e).toFixed(1)+" "+Y((1-Math.exp(-f*e/1000))).toFixed(1)).join("L"),blue,3)+
-      dot(X(Math.min(150,-v)),Y(c/100),6,blue)+note(520,34,"i_l")+
-      note(170,188,slot("i_l "+fmt(u)+" mA/cm²",4),blue)+signed(430,188,"η "+fmt(v)+" mV",red,4);
+    // Left: electrode, diffusion layer δ (to scale over 100 µm) and the concentration profile. Right: i/i_l over η.
+    const f=96485.332/(8.314462618*298.15),X=e=>270+1.8*e,Y=r=>150-100*r,edge=62+1.45*a,low=140-88*(1-c/100);
+    return rect(36,34,26,118,"url(#m-casing)",dark,4)+rect(62,40,164,106,ice,"none",0)+rect(62,40,1.45*a,106,"#8fb9ee","none",0)+
+      many(12,i=>drift("ions",i,dot(edge+6+(i*.755%1)*(214-edge),60+(i*.57%1)*80,3.5,"url(#m-bead)")))+
+      path(`M62 ${low.toFixed(1)}L${edge.toFixed(1)} 52H226`,blue,3)+path(`M${edge.toFixed(1)} 40V146`,ink,1,"none",'stroke-dasharray="4 4"')+
+      note(145,24,slot("δ "+a+" µm",3))+note(405,24,"C* "+slot(b,2)+" mM · i/i_l "+slot(c,2)+"%")+frame()+
+      path(`M270 ${Y(1)}H540`,red,1.5,"none",'stroke-dasharray="6 5"')+curve(75,s=>[X(150*s),Y(1-Math.exp(-f*.15*s))],blue)+
+      dot(X(Math.min(150,-v)),Y(c/100),6,blue)+
+      note(130,188,slot("i_l "+fmt(u)+" mA/cm²",4),blue)+signed(405,188,"η "+fmt(v)+" mV",red,4);
   }
   default: throw Error("Unknown diagram "+type);
   }
