@@ -28,34 +28,35 @@ const study = (()=>{
     atkins6:"Atkins & de Paula, Physical Chemistry 9판 6장 chemical equilibrium",
     smith12:"Smith 외, Introduction to Chemical Engineering Thermodynamics · 공정열역학 강의자료 12.1·12.2절(VLE 자료와 Margules 모형)",
     seborg11:"Seborg 외, Process Dynamics and Control 4판 11장 · direct substitution",
-    kreyszig24:"Kreyszig, Advanced Engineering Mathematics 10판 2.4절 감쇠 진동 · Seborg 외 4판 5장 second-order process",
+    kreyszig24:"Kreyszig, Advanced Engineering Mathematics 10판 2.4절 damped oscillation · Seborg 외 4판 5장 second-order process",
     bergman5:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 5.1·5.2절 · AISI 304 물성 표 A.1",
     bard6:"Bard & Faulkner, Electrochemical Methods 2판 5.2·6.2절 · 25 °C reversible 계",
     openstax14:'<a href="https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 14.6·14.7절</a>',
     wilkes2:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 · mechanical energy balance와 Colebrook 식",
     kreyszig126:"Kreyszig, Advanced Engineering Mathematics 10판 12.6절 · FTCS는 9판 21.6절",
-    lev8:"Levenspiel, Chemical Reaction Engineering 3판 8장 · 직렬 1차 반응",
+    lev8:"Levenspiel, Chemical Reaction Engineering 3판 8장 · 직렬 first-order reaction",
     lev14:"Levenspiel, Chemical Reaction Engineering 3판 14장 tanks-in-series model",
     flory:"Young & Lovell, Introduction to Polymers 3판 polymer solution 장 · Flory–Huggins 격자 이론",
     capacity:"설계 응용 · 단계별 steady state balance에서 유도한 throughput 상한",
-    askeland5:"Askeland, The Science and Engineering of Materials 5장 확산 · γ-Fe 속 carbon의 D₀·Q는 Callister 표 5.2 값",
-    askeland11:"Askeland, The Science and Engineering of Materials 11장 · Pb–Sn 공정 상태도(183 °C, 61.9·18.3 wt% Sn)",
+    askeland5:"Askeland, The Science and Engineering of Materials 5장 diffusion · γ-Fe 속 carbon의 D₀·Q는 Callister 표 5.2 값",
+    askeland11:"Askeland, The Science and Engineering of Materials 11장 · Pb–Sn eutectic phase diagram(183 °C, 61.9·18.3 wt% Sn)",
     ergun:"Wilkes, Fluid Mechanics for Chemical Engineers 4장 · Ergun 식과 minimum fluidization",
-    youngRad:"Young & Lovell, Introduction to Polymers 3판 radical polymerization · AIBN k_d는 고분자공학 기출 조건",
+    youngRad:"Young & Lovell, Introduction to Polymers 3판 radical polymerization · AIBN k<sub>d</sub>는 고분자공학 기출 조건",
     youngCo:"Young & Lovell, Introduction to Polymers 3판 copolymerization · terminal model",
     bioKinetics:"생물화학공학 강의자료 Ch6 Kinetics of Microbial Growth · 발효공학 강의자료 Ch2 · Monod 모형",
-    kla:"발효공학 강의자료 Ch9 · 산소 전달 k_La와 OUR",
+    kla:"발효공학 강의자료 Ch9 · oxygen transfer k_La와 OUR",
     molarMass:"고분자물성 강의자료 3 Characterization of molecular weight · 고분자공학 기출",
     foxFlory:"Fox & Flory, J. Appl. Phys. 21, 581 (1950) · Fox 식",
     bard3:"Bard & Faulkner, Electrochemical Methods 2판 3장 · Butler–Volmer 식",
-    bard14:"Bard & Faulkner, Electrochemical Methods 2판 1.4절 · 물질 전달 한계 current"
+    bard14:"Bard & Faulkner, Electrochemical Methods 2판 1.4절 · mass transfer limiting current"
   };
   const byId=id=>document.getElementById(id),drafts=new Map();
   const number=x=>String(Math.abs(x)<1e-12?0:Number(x.toPrecision(4)));
   const val=(x,unit)=>number(x)+(unit?" "+unit:"");
   // Slider readings keep the decimals of their step, so 1.0 → 1.5 does not change width.
   const stepPlaces=s=>{const t=String(s);return t.includes(".")?t.split(".")[1].length:0};
-  const inputLabel=(x,unit,step)=>(step===undefined?String(+x.toPrecision(8)):x.toFixed(stepPlaces(step)))+(unit?" "+unit:"");
+  // A preset between ticks (1.2471 bar) shows its own decimals, so the reading never rounds away the value in use.
+  const inputLabel=(x,unit,step,target=x)=>(step===undefined?String(+x.toPrecision(8)):x.toFixed(Math.max(stepPlaces(step),Math.min(4,stepPlaces(+target.toPrecision(8))))))+(unit?" "+unit:"");
   // Each output gets fixed decimals for the whole lesson: four significant figures at its largest
   // value across the sliders and their corners (0–5 places). Outputs spanning more than four decades keep number().
   let places=[];
@@ -74,11 +75,12 @@ const study = (()=>{
     });
   };
   // Very large magnitudes (a diverging FTCS run) read as m×10ⁿ so the label keeps a fixed width.
-  const sci=x=>{const [m,e]=x.toExponential(2).split("e");return m.replace("-","−")+"×10"+[...String(+e)].map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[c]??"⁻").join("")};
+  const sci=(x,digits=2)=>{const [m,e]=x.toExponential(digits).split("e");return m.replace("-","−")+"×10"+[...String(+e)].map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[c]??"⁻").join("")};
   const shown=(x,i)=>{
     const d=places[i];if(d==null)return Math.abs(x)>=1e6?sci(x):number(x);
     return (Math.abs(x)<.5*10**-d?0:x).toFixed(d);
   };
+  const html=subscript.html;
   const defaults=l=>l.fields.map(f=>f[5]);
   const url=l=>"#study/"+l.id;
   let lesson,params,axis,visible;
@@ -102,7 +104,7 @@ const study = (()=>{
         const t=clamp((lower/upper-.55)/.2,0,1);
         lower*=t*t*(3-2*t);
       }
-      const labels=[upper,(upper+lower)/2,lower].map(number);
+      const labels=[upper,(upper+lower)/2,lower].map(z=>Math.abs(z)>=1e6?sci(z,1):number(z));
       const left=76,right=width-22,bottom=height-48;
       const x=i=>left+(right-left)*i/count,y=z=>12+(bottom-12)*(upper-z)/(upper-lower);
       axis={left,right,lo,hi,x,y,others,width,height};
@@ -113,7 +115,7 @@ const study = (()=>{
           const row=12+(bottom-12)*i/2;
           return tick(left-9,row+4,t,"end")+`<path class="gridline" d="M${left} ${row}H${right}"/>`;
         }).join("")+[0,.5,1].map(i=>tick(x(i*count),bottom+19,number(lo+i*(hi-lo)))).join("")+
-        tick((left+right)/2,height-4,name+(unit?" ("+unit+")":""))+
+        tick((left+right)/2,height-4,subscript.svg(name)+(unit?" ("+unit+")":""))+
         `<path id="sweepGuide" d="M0 9V${bottom}" stroke="var(--quiet)" stroke-dasharray="3 3"/>`+
         Array.from({length:n},(_,j)=>`<g stroke="${j?"var(--orange)":"var(--blue)"}" fill="none" stroke-width="2.5">
         <path stroke-dasharray="${j?"7 4":"none"}"/>
@@ -133,7 +135,7 @@ const study = (()=>{
       dot.setAttribute("cx",current);
       dot.setAttribute("cy",axis.y(j<n?result[j]:traced));
     });
-    if(final)el.setAttribute("aria-label",name+"에 따른 "+lesson.outputs.slice(0,n).map(([t,z],i)=>t+" "+val(result[i],z)).join(", ")+
+    if(final)el.setAttribute("aria-label",subscript.plain(name+"에 따른 "+lesson.outputs.slice(0,n).map(([t,z],i)=>t+" "+val(result[i],z)).join(", "))+
       (lesson.trace?", "+lesson.traceName+" "+val(traced,lesson.outputs[0][1]):""));
   }
   function paint(values,final){
@@ -144,7 +146,7 @@ const study = (()=>{
       return +number(x);
     });
     const result=lesson.calc(...visible);
-    visible.forEach((x,i)=>setReading(byId("studyRead"+i),inputLabel(x,lesson.fields[i][1],lesson.fields[i][4])));
+    visible.forEach((x,i)=>setReading(byId("studyRead"+i),inputLabel(x,lesson.fields[i][1],lesson.fields[i][4],params[i])));
     const drawing=byId("plate"),readings=byId("values");
     // Plate labels of the three outputs use the same fixed decimals; other numbers keep number().
     drawing.innerHTML=plate(lesson.art,visible,result,x=>{const i=result.indexOf(x);return i<0?number(x):shown(x,i)});
@@ -155,8 +157,8 @@ const study = (()=>{
     });
     graph(visible,result,final);
     if(final){
-      const desc=lesson.outputs.map(([t,z],i)=>t+" "+val(result[i],z)).join(", ");
-      drawing.setAttribute("aria-label",lesson.title+". "+[...drawing.querySelectorAll("text")].map(t=>t.textContent.replace(/[\u2007\u2008]/g,"")).join(", ")+". "+desc);
+      const desc=subscript.plain(lesson.outputs.map(([t,z],i)=>t+" "+val(result[i],z)).join(", "));
+      drawing.setAttribute("aria-label",subscript.plain(lesson.title)+". "+[...drawing.querySelectorAll("text")].map(t=>t.textContent.replace(/[\u2007\u2008]/g,"")).join(", ")+". "+desc);
       readings.removeAttribute("aria-busy");
     }
   }
@@ -190,14 +192,14 @@ const study = (()=>{
     const state=drafts.get(l.id)||{values:defaults(l),mode:0,attempts:[{},{}]};
     drafts.set(l.id,state);params=state.values;
     const link=(item,text)=>`<a href="${url(item)}" ${item===l?'aria-current="page"':""}>${text}</a>`;
-    document.title=l.title+" | Process Lab";
+    document.title=subscript.plain(l.title)+" | Process Lab";
     byId("learn").dataset.lesson=l.id;
     byId("study").innerHTML=`
       <aside class="syllabus" aria-label="학년별 실습 선택">
         <h2>학년별 실습</h2>
         <div class="years" aria-label="학년 선택">${[1,2,3,4].map(y=>link(y===l.year?l:lessons.find(item=>item.year===y),y+"학년")).join("")}</div>
-        <div class="topics">${group.map((item,i)=>link(item,`<span>${String(i+1).padStart(2,"0")}</span>${item.title}<i></i>`)).join("")}</div>
-        <select id="topic" aria-label="실습 선택">${group.map(item=>`<option value="${url(item)}" ${item===l?"selected":""}>${item.title}</option>`).join("")}</select>
+        <div class="topics">${group.map((item,i)=>link(item,`<span>${String(i+1).padStart(2,"0")}</span>${html(item.title)}<i></i>`)).join("")}</div>
+        <select id="topic" aria-label="실습 선택">${group.map(item=>`<option value="${url(item)}" ${item===l?"selected":""}>${subscript.plain(item.title)}</option>`).join("")}</select>
         <div class="track">
           <div><span>이번에 맞힌 문제</span><strong id="progress"></strong></div>
           <progress id="meter" aria-label="현재 학년에서 맞힌 문제" max="${2*group.length}" value="0"></progress>
@@ -206,31 +208,31 @@ const study = (()=>{
       </aside>
       <div class="lesson">
         <div class="problem">
-          <h1 id="studyTitle" tabindex="-1">${l.title}</h1>
-          <p class="ask">${l.ask}</p>
+          <h1 id="studyTitle" tabindex="-1">${html(l.title)}</h1>
+          <p class="ask">${html(l.ask)}</p>
           <p class="meta">${l.year}학년 · ${years[l.year]}　/　${l.course}</p>
         </div>
         <div class="visual">
           <div class="presets" role="group" aria-label="두 조건을 번갈아 적용해 비교하기">
             <strong>조건 비교</strong>
-            ${guide.compare.map(([name])=>`<button type="button" aria-pressed="false" aria-controls="plate values sweep">${name}</button>`).join("")}
+            ${guide.compare.map(([name])=>`<button type="button" aria-pressed="false" aria-controls="plate values sweep"><span>${html(name)}</span></button>`).join("")}
           </div>
           <svg id="plate" role="img" viewBox="0 0 580 196"></svg>
-          <dl id="values" aria-live="polite" aria-atomic="true">${l.outputs.map(([t,z])=>`<div><dt>${t}</dt><dd><span></span> <small>${z}</small></dd></div>`).join("")}</dl>
+          <dl id="values" class="${l.outputs.some(o=>o[1].length>4)?"stack":""}" aria-live="polite" aria-atomic="true">${l.outputs.map(([t,z])=>`<div><dt>${html(t)}</dt><dd><span></span> <small>${z}</small></dd></div>`).join("")}</dl>
         </div>
         <div class="variables">
           <div class="heading"><h2>조건 바꾸기</h2><button id="restore" class="textbtn">초기화</button></div>
-          ${l.fields.map(([name,unit,min,max,step],i)=>`<div class="studyField"><label for="variable${i}">${name}</label><strong id="studyRead${i}"></strong>
+          ${l.fields.map(([name,unit,min,max,step],i)=>`<div class="studyField"><label for="variable${i}">${html(name)}</label><strong id="studyRead${i}"></strong>
           <input id="variable${i}" type="range" min="${min}" max="${max}" step="${step}"></div>`).join("")}
-          <p class="rule">${l.rule}</p>
+          <p class="rule">${html(l.rule)}</p>
         </div>
         <div class="curve">
-          <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span>${n}${z?" ("+z+")":""}</span>`).join("")}${l.trace?`<span class="trace">${l.traceName} (${l.outputs[0][1]})</span>`:""}</div>
+          <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span>${html(n)}${z?" ("+z+")":""}</span>`).join("")}${l.trace?`<span class="trace">${l.traceName} (${l.outputs[0][1]})</span>`:""}</div>
           <svg id="sweep" role="img"></svg>
           <details class="insight"><summary>두 조건의 계산 결과와 해설</summary>
-            <table aria-label="두 비교 조건의 계산 결과"><thead><tr><th scope="col">계산량</th>${guide.compare.map(([name])=>`<th scope="col">${name}</th>`).join("")}</tr></thead>
-            <tbody>${l.outputs.map(([name,unit],i)=>`<tr><th scope="row">${name}${unit?` <small>(${unit})</small>`:""}</th>${results.map(([,row])=>`<td>${shown(row[i],i)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-            <p>${guide.insight}</p><p class="book">표의 계산 기준　${method}</p></details>
+            <table aria-label="두 비교 조건의 계산 결과"><thead><tr><th scope="col">계산량</th>${guide.compare.map(([name])=>`<th scope="col">${html(name)}</th>`).join("")}</tr></thead>
+            <tbody>${l.outputs.map(([name,unit],i)=>`<tr><th scope="row">${html(name)}${unit?` <small>(${unit})</small>`:""}</th>${results.map(([,row])=>`<td>${shown(row[i],i)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+            <p>${html(guide.insight)}</p><p class="book">표의 계산 기준　${method}</p></details>
         </div>
         <form class="quiz" id="quiz" novalidate>
           <div class="heading"><h2>직접 계산하기</h2>
@@ -247,12 +249,12 @@ const study = (()=>{
           </div>
         </form>
         <div class="reasoning">
-          <div class="explanation"><section><h2>식을 세우는 법</h2><p>${l.why}</p></section>
-          <section><h2>적용 조건과 한계</h2><p>${l.limit}</p></section></div>
-          <p class="book">참고　${books[l.book]}</p>
+          <div class="explanation"><section><h2>식을 세우는 법</h2><p>${html(l.why)}</p></section>
+          <section><h2>적용 조건과 한계</h2><p>${html(l.limit)}</p></section></div>
+          <p class="book">참고　${l.book==="kla"?html(books.kla):books[l.book]}</p>
           <p class="book">숫자는 연습용이며 그림은 원리를 보여 주는 모식도입니다.</p>
           <div class="more"><a class="t-learn" href="#${l.lab}">${{tank:"Level control",reactor:"Reactor",membrane:"Membrane filtration"}[l.lab]} 실험 열기${ui.chevron}</a>
-          ${(next?link(next,"다음 실습　"+next.title+ui.chevron):link(lessons[0],"첫 실습으로 돌아가기"+ui.chevron)).replace("<a ",'<a class="t-learn" ')}</div>
+          ${(next?link(next,"다음 실습　"+html(next.title)+ui.chevron):link(lessons[0],"첫 실습으로 돌아가기"+ui.chevron)).replace("<a ",'<a class="t-learn" ')}</div>
         </div>
       </div>`;
     const presets=document.querySelectorAll(".presets button"),tabs=document.querySelectorAll(".modes button");
@@ -273,7 +275,7 @@ const study = (()=>{
         badge.textContent=mark;badge.dataset.mark=mark;
         if(was!==undefined&&was!==mark&&mark)ui.replay(badge,"pop");
         badge.classList.toggle("retry",mark==="복습");
-        byId("topic").options[i].textContent=(i+1)+". "+item.title+(mark?" · "+mark:"");
+        byId("topic").options[i].textContent=(i+1)+". "+subscript.plain(item.title)+(mark?" · "+mark:"");
       });
       const counter=byId("progress"),before=parseInt(counter.textContent);
       counter.textContent=count+" / "+group.length*2;
@@ -296,7 +298,7 @@ const study = (()=>{
       requestAnimationFrame(()=>ui.slide(document.querySelector(".modes"),tabs[state.mode]));
     }
     function feedback(){
-      verdict.textContent=attempt.message||"";
+      verdict.innerHTML=html(attempt.message||"");
       if(attempt.success)verdict.insertAdjacentHTML("afterbegin",'<span class="t-success-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>');
       verdict.dataset.status=attempt.status||"";
       byId("afterCheck").hidden=!attempt.tried;
@@ -307,16 +309,16 @@ const study = (()=>{
       const [conditions,column,steps]=tasks[mode];
       target=conditions;[goal,unit]=l.outputs[column];
       correct=l.calc(...target)[column];
-      byId("question").innerHTML=target.map((x,i)=>l.fields[i][0]+" "+val(x,l.fields[i][1])).join(", ")+
-        ` 조건에서 <b>${goal}</b> 값을 구하세요.`;
+      byId("question").innerHTML=html(target.map((x,i)=>l.fields[i][0]+" "+val(x,l.fields[i][1])).join(", ")+
+        ` 조건에서 <b>${goal}</b> 값을 구하세요.`);
       byId("answerUnit").textContent=unit;
       byId("answerUnit").hidden=!unit;
-      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting"].includes(l.id);
-      answer.setAttribute("aria-label",modes[mode]+" 문제 "+goal+" "+unit);
+      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing"].includes(l.id);
+      answer.setAttribute("aria-label",modes[mode]+" 문제 "+subscript.plain(goal)+" "+unit);
       answer.value=attempt.answer||"";
       byId("worked").open=false;
-      byId("steps").textContent=steps;
-      byId("result").textContent=goal+" = "+val(correct,unit);
+      byId("steps").innerHTML=html(steps);
+      byId("result").innerHTML=html(goal)+" = "+val(correct,unit);
       feedback();progress();
     }
     const apply=values=>{params=state.values=values.slice();update()};

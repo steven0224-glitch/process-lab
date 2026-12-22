@@ -183,7 +183,7 @@ const flow=(()=>{
       case "cell":case "charge":
         speeds={ions:type==="cell"?2*Math.sqrt(c):34};caption="Solution 속 ion의 thermal motion 예시";break;
       case "gravity":
-        speeds={pipe:u};caption="배관 속 velocity";break;
+        speeds={pipe:u};caption="Pipe 속 velocity";break;
       case "yield":case "line":
         speeds={first:type==="line"?u:1.5*a,second:type==="line"?u:1.5*a*b/100};
         caption=type==="line"?"Bottleneck이 정하는 throughput":"단계 사이에 남은 물질의 양";break;

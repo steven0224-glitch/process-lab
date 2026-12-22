@@ -6,15 +6,15 @@ const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6*Math.max(1,Math.abs(y)),x+" != "+
 // Reference results use each exercise's given conditions, independently of UI grading.
 const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchanger:60,
   drain:(Math.SQRT2-.6*.03**2*Math.sqrt(19.62)*150)**2,heat:.4,pump:1.5,
-  vapor:64.5242,osmosis:1.49652,rate:.48,enzyme:6,flash:800/9,friction:480,volume:32,
+  vapor:Math.exp(13.8193-2696.04/284.317),osmosis:1.49652,rate:.48,enzyme:6,flash:800/9,friction:480,volume:32,
   diffusion:-5,catalyst:80.597208,polymer:1.99/.109,residence:86.4664717,delay:86.4664717,
   fit:2.4,maxwell:150*Math.exp(-3),potential:.41131,charge:772000/96485,yield:64.8,capacity:50,
-  equilibrium:69.82388248163997,azeotrope:110.63500471790604,stability:5*Math.PI/4,
-  damping:100*Math.exp(-Math.PI*.3/Math.sqrt(.91)),lumped:20+80*Math.exp(-120/125.61),sweep:31.46815113826117,
+  equilibrium:69.82388248163997,azeotrope:110.63500471790604,stability:5*Math.PI/8,
+  damping:100*Math.exp(-Math.PI*.4/Math.sqrt(.84)),lumped:20+80*Math.exp(-120/125.61),sweep:15.73407556913*Math.sqrt(2.5),
   buffer:4.160188967263221,gravity:4.178486842335724,fourier:400/Math.PI*Math.exp(-(Math.PI**2)*.02),
   series:200*(Math.exp(-.5)-Math.exp(-1)),tanks:75,mixing:-0.15003932618277238,
-  carburize:0.23866867202909725,lever:100*(30-107*18.3/144)/(107*(61.9-18.3)/144),
-  ergun:(150e-3*1e-3*.36/(.064e-6)+1.75*998e-6*.6/.064e-3)/1000,radical:833*5*Math.sqrt(.7*8.5e-6*.04/9.3e6)*60000,
+  carburize:0.23866867202909725,lever:100*(35-107*18.3/144)/(107*(61.9-18.3)/144),
+  ergun:(150e-3*1e-3*.36/(.064e-6)+1.75*998e-6*.6/.064e-3)/1000,radical:833*5*Math.sqrt(.7*8.5e-6*.02/9.3e6)*60000,
   mayo:100*.18/.628,chemostat:8,monod:1.7289570557014762,oxygen:100/3,blend:1000/17,glass:80,
   tafel:2*Math.sinh(.05*96485.332/(8.314462618*298.15)),limiting:96485.332*1e-9*5/1e-5/10};
 assert.equal(list.length,Object.keys(checks).length);
@@ -126,16 +126,16 @@ console.log("PASS",list.length,"exercises,",visited,"slider samples, all input c
 const practice=require("./practice.js");
 const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchanger:180/Math.log(4),
   drain:295.625396673,heat:3,pump:.5,vapor:61.36297,osmosis:.50232,rate:.8,enzyme:9,flash:400/7,
-  friction:.02,volume:20*Math.log(4),diffusion:20,catalyst:1.5*(4/Math.tanh(4)-1),polymer:50,
+  friction:.02,volume:20*Math.log(4),diffusion:20,catalyst:1.5*(4/Math.tanh(4)-1),polymer:2*1.97/(1.97-2*.97*.98),
   residence:Math.exp(-1)/4,delay:40,fit:19.5,maxwell:25,potential:1000*2*Math.log(10)*8.314*300/96485,
   charge:600,yield:92,capacity:80,
   equilibrium:100/Math.sqrt(17),azeotrope:67.01825197865381,stability:5*Math.PI,
-  damping:115.31227684160841,lumped:502.44,sweep:20.163314331976082,
+  damping:100*(1-Math.exp(-1.5)*(Math.cos(3*Math.sqrt(.75))+Math.sin(3*Math.sqrt(.75))/Math.sqrt(3))),lumped:502.44,sweep:20.163314331976082,
   buffer:8.7295371775732,gravity:4.396515513526111,fourier:46.51967335975545,
-  series:2*Math.LN2,tanks:100*(1-1.2**-10),mixing:.5321227766016839,
-  carburize:0.7751366,lever:100*(40-143*18.3/144)/(143*(61.9-18.3)/144),ergun:22.41385,
-  radical:833*8/Math.sqrt(.7*8.5e-6*9.3e6*.01),mayo:100*.48/.658,chemostat:.46*.5*(20-.46/.04),monod:11.07907,
-  oxygen:37.5,blend:420*(.5/400+.5/20),glass:1/(.8/372.65+.2/188.15)-273.15,
+  series:Math.log(4)/.6,tanks:100*(1-1.6**-5),mixing:.5321227766016839,
+  carburize:0.89163748,lever:100*(30-127*18.3/144)/(127*(61.9-18.3)/144),ergun:16.06396154,
+  radical:833*8/Math.sqrt(.7*8.5e-6*9.3e6*.01),mayo:100*.48/.658,chemostat:.42*.5*(20-.42/.08),monod:10.65117998,
+  oxygen:30,blend:330*(.5/300+.5/30),glass:1/(.7/372.15+.3/188.15)-273.15,
   tafel:1000*Math.LN10*8.314462618*298.15/(.3*96485.332),limiting:1000*8.314462618*298.15/96485.332*Math.log(.1)};
 for(const {id,fields,calc} of list){
   const {basic,extra,compare}=practice[id];
@@ -149,6 +149,16 @@ for(const {id,fields,calc} of list){
   for(const [answer,wrong] of [[checks[id],basic[1]],[extraExpected[id],extra[3]]]){
     assert(Math.abs(answer-wrong)>.005*Math.abs(answer),id);
   }
+}
+// No question may reuse the opening screen or a comparison preset: its answer would already be on the page.
+// Learner-facing text must not leak code names, and every question with a negative answer needs the ± key.
+const signed=require("node:fs").readFileSync(__dirname+"/study.js","utf8").match(/hidden=!\[([^\]]+)\]/)[1];
+for(const l of list){
+  const {basic,extra,compare}=practice[l.id],start=l.fields.map(f=>f[5]),first=[l.check,...start.slice(1)];
+  for(const task of [first,extra[0]])for(const seen of [start,...compare.map(v=>v.slice(1))])assert.notDeepEqual(task,seen,l.id);
+  for(const text of [l.title,l.ask,l.rule,l.why,l.limit,l.hint,basic[0],basic[2],extra[2],extra[4],...compare.map(v=>v[0])])
+    assert(!/lessonMath|Math\.|undefined|NaN/.test(text),l.id+": "+text);
+  if(l.calc(...first)[0]<0||l.calc(...extra[0])[extra[1]]<0)assert(signed.includes('"'+l.id+'"'),l.id+" needs the sign key");
 }
 near(byId.osmosis.calc(...practice.osmosis.compare[1].slice(1))[2],0);
 near(byId.drain.calc(...practice.drain.compare[1].slice(1))[0],0);

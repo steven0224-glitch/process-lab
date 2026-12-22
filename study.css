@@ -47,7 +47,12 @@
 #values div:first-child dd{color:var(--blue)}
 #values small{font-size:13px;display:inline-block}
 /* Right-align the number in a fixed slot so the unit after it never moves. */
-#values dd span{display:inline-block;min-width:min(10ch,100%);text-align:right}
+#values dd span{display:inline-block;min-width:min(9ch,100%);text-align:right}
+/* Long units (mmol/(L·s)) and phone columns: stack number and unit on the label's edge instead of letting the unit wrap. */
+#values.stack dd span{display:block;min-width:0;text-align:left}#values.stack small{display:block}
+@media(max-width:560px){#values dd span{display:block;min-width:0;text-align:left}#values small{display:block}}
+#study sub,.topics sub{font-size:.72em;line-height:0;vertical-align:-.25em}
+#study sup{font-size:.72em;line-height:0;vertical-align:.45em}
 .variables{grid-area:knobs;min-width:0}
 .variables .heading{margin-top:-8px}
 .studyField{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;margin-top:8px;font-size:15px}

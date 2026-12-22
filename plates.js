@@ -1,4 +1,14 @@
 "use strict";
+// "u_mf" and "e^(−t/τ)" in the lesson data become sub- and superscripts: <sub>, <sup> in HTML, shifted tspans in SVG, nothing in plain text.
+const subscript=(()=>{
+  const mark=/_(max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
+  return {
+    // Hidden "_" and "^( )" keep textContent equal to the source string; they are neither drawn nor read aloud.
+    html:s=>s.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g,"<i hidden>^(</i><sup>$1</sup><i hidden>)</i>").replace(mark,"<i hidden>_</i><sub>$1</sub>"),
+    svg:s=>s.split(mark).map((t,i)=>!t?"":i%2?`<tspan dy=".25em" font-size="72%">${t}</tspan>`:i?`<tspan dy="-.18em">${t}</tspan>`:t).join(""),
+    plain:s=>s.replace(/_/g,"")
+  };
+})();
 // Diagrams share the model values with the graph. Lengths are schematic unless scaled explicitly.
 function plate(type,[a,b,c,d],[u,v,w],fmt) {
   const ink="var(--ink)",blue="var(--blue)",red="var(--orange)",ice="var(--glass)",bg="var(--paper)";
@@ -8,14 +18,14 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   // Values sit in a fixed slot: missing digits become figure spaces (U+2007, one digit wide)
   // and a missing decimal point a punctuation space (U+2008). A centred label then keeps its
   // width, so only the digits change while the words and units stay still.
-  const slot=(s,size=4,signed=false)=>String(s).replace(/(^|[^\d.+\-−])([+\-−]?)(\d[\d.,]*)(?![\d가-힣])/g,(m,lead,sign,n)=>
+  const slot=(s,size=4,signed=false)=>String(s).replace(/(^|[^\w.+\-−])([+\-−]?)(\d[\d.,]*)(?![\d가-힣])/g,(m,lead,sign,n)=>
     lead+"\u2007".repeat(Math.max(0,size-n.replace(/\D/g,"").length))+(n.includes(".")?"":"\u2008")+(sign==="+"?"+":sign?"\u2212":signed?"\u2007":"")+n);
-  const note=(x,y,s,color=ink)=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle">${s}</text>`;
+  const note=(x,y,s,color=ink)=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle">${subscript.svg(s)}</text>`;
   const label=(x,y,s,color=ink)=>note(x,y,slot(s),color);
   // For values that can turn negative: keep a slot for the minus sign too.
   const signed=(x,y,s,color=ink,size=3)=>note(x,y,slot(s,size,true),color);
   // Values that span orders of magnitude: anchor the start so the words stay and digits grow rightward.
-  const left=(x,y,s,color=ink,size=5)=>`<text x="${x}" y="${y}" fill="${color}">${slot(s,size)}</text>`;
+  const left=(x,y,s,color=ink,size=5)=>`<text x="${x}" y="${y}" fill="${color}">${subscript.svg(slot(s,size))}</text>`;
   const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
   const arrow=(x,y,X,Y,color=blue,width=3)=>{
     const dir=Math.atan2(Y-y,X-x)*180/Math.PI;
@@ -120,10 +130,10 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       })}</linearGradient>`;
     const hotW=ex.valid?Math.min(6.5,2.2+.55*ex.ch):3;
     const coldW=ex.valid?Math.min(6.5,2.2+.55*ex.cc):3;
-    const subC='<tspan dy="3" font-size="74%">c</tspan><tspan dy="-3"> </tspan>';
     const header=ex.valid
-      ? `${par?"Co-current":"Counter-current"} · Cₕ ${fmt(ex.ch)} · C${subC}${fmt(ex.cc)} kW/K`
+      ? slot("C_h "+fmt(ex.ch))+" · "+slot("C_c "+fmt(ex.cc)+" kW/K")
       : `${par?"Co-current":"Counter-current"} · 성립 불가`;
+    const end=(x,y,t,color,anchor)=>`<text x="${x}" y="${(y+6).toFixed(1)}" fill="${color}" text-anchor="${anchor}">${slot(fmt(t))} °C</text>`;
     let profile="";
     if(ex.valid){
       const pad=Math.max(4,.12*(ex.tMax-ex.tMin));
@@ -132,29 +142,26 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       const hotPts=ex.xs.map((x,i)=>(i?"L":"M")+px(x).toFixed(1)+" "+py(ex.th[i]).toFixed(1)).join("");
       const coldPts=ex.xs.map((x,i)=>(i?"L":"M")+px(x).toFixed(1)+" "+py(ex.tc[i]).toFixed(1)).join("");
       const th0=py(ex.th[0]),tc0=py(ex.tc[0]),th1=py(ex.th.at(-1)),tc1=py(ex.tc.at(-1));
+      // Hot and cold end labels: at least 23 units apart, and clear of the caption below.
       const sep=(y1,y2)=>{
-        if(Math.abs(y2-y1)>=16)return [y1,y2];
-        const mid=(y1+y2)/2;
-        return [Math.max(118,mid-9),Math.min(170,mid+9)];
+        const half=Math.max(11.5,(y2-y1)/2),mid=Math.min(162.5-half,(y1+y2)/2);
+        return [mid-half,mid+half];
       };
       const [lh0,lc0]=sep(th0,tc0),[lh1,lc1]=sep(th1,tc1);
       profile=rect(116,108,348,64,bg,"var(--grid)",4)+
         path(hotPts,red,2.8)+path(coldPts,blue,2.8)+
         dot(116,th0,3.5,red)+dot(464,th1,3.5,red)+dot(116,tc0,3.5,blue)+dot(464,tc1,3.5,blue)+
-        `<text x="108" y="${lh0.toFixed(1)}" fill="${red}" text-anchor="end" font-size="13">Tₕ ${slot(fmt(ex.th[0]))} °C</text>`+
-        `<text x="108" y="${lc0.toFixed(1)}" fill="${blue}" text-anchor="end" font-size="13">T${subC}${slot(fmt(ex.tc[0]))} °C</text>`+
-        `<text x="472" y="${lh1.toFixed(1)}" fill="${red}" text-anchor="start" font-size="13">Tₕ ${slot(fmt(ex.th.at(-1)))} °C</text>`+
-        `<text x="472" y="${lc1.toFixed(1)}" fill="${blue}" text-anchor="start" font-size="13">T${subC}${slot(fmt(ex.tc.at(-1)))} °C</text>`+
-        `<text x="290" y="190" fill="var(--quiet)" text-anchor="middle" font-size="13">길이 방향 temperature profile (cold inlet ${ex.tcIn} °C 가정) · Q̇ = ${slot(fmt(u))} kW</text>`;
+        end(108,lh0,ex.th[0],red,"end")+end(108,lc0,ex.tc[0],blue,"end")+
+        end(472,lh1,ex.th.at(-1),red,"start")+end(472,lc1,ex.tc.at(-1),blue,"start")+
+        note(290,191,`Cold inlet ${ex.tcIn} °C 가정 · `+slot(`Heat ${fmt(u)} kW`));
     }else{
       profile=`<rect x="116" y="108" width="348" height="64" rx="4" fill="#fff6f0" stroke="${red}" stroke-width="1.6" stroke-dasharray="5 3"/>`+
-        `<text x="290" y="136" fill="${red}" text-anchor="middle" font-size="14">${par?"Co-current":"Counter-current"} flow 성립 불가 · ${ex.reason}</text>`+
-        `<text x="290" y="158" fill="${ink}" text-anchor="middle" font-size="13">ΔTₗₘ과 Q̇ = ${slot(fmt(u))} kW 계산은 그대로 유지됩니다</text>`;
+        note(290,146,ex.reason.replace(/^\S+ /,""),red)+note(290,191,slot(`LMTD로 구한 heat ${fmt(u)} kW`));
     }
     return `<defs>${tint("hotTube",warm,ex.valid?ex.th:null)}${tint("coldTube",cool,ex.valid?ex.tc:null)}</defs>`+
-      `<text x="84" y="18" fill="${red}" text-anchor="middle" font-size="15">a = ${slot(a,3,false)} K</text>`+
-      `<text x="290" y="18" fill="${ex.valid?ink:red}" text-anchor="middle" font-size="15">${slot(header,3,false)}</text>`+
-      `<text x="496" y="18" fill="${blue}" text-anchor="middle" font-size="15">b = ${slot(b,3,false)} K</text>`+
+      note(70,20,slot(`a ${a} K`,2),red)+
+      note(290,20,header,ex.valid?ink:red)+
+      note(510,20,slot(`b ${b} K`,2),blue)+
       run("M24 44H556M24 80H556",15)+rect(75,27,430,70,rim,dark,20)+
       rect(116,32,348,60,ice,trim,3)+
       many(2,i=>{const x=i?459:107;return rect(x,22,14,80,steel)+many(4,j=>bolt(x+7,29+22*j,.78))})+
@@ -205,7 +212,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   }
 
   case "saturation":return title("Competitive inhibition","Uninhibited")+many(2,j=>many(10,i=>{
-    const x=54+224*j+(i%5)*48,y=78+50*Math.floor(i/5);
+    const x=54+280*j+(i%5)*48,y=78+50*Math.floor(i/5);
     return path(`M${x-16} ${y-8}v17q16 17 32 0v-17`,ink,3,ice)+dot(x,y,8,j?red:blue,10*(j?v:u)/12-i);
   }))+note(290,182,"Rate / max rate · 10칸 근사");
   case "pipe":{
@@ -227,7 +234,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       `<path d="${curve}Z" fill="var(--blue)" fill-opacity=".14" stroke="${blue}" stroke-width="2.2"/>`+
       path(`M${x0} 62V128`,ink,1.4)+
       path(`M${xAvg} 62V128`,red,1.8,"none",'stroke-dasharray="4 3"')+
-      `<text x="${xAvg}" y="52" fill="${red}" text-anchor="middle" font-size="13">ū</text>`+
+      note(xAvg,52,"ū",red)+
       vecs+
       path("M76 55V35h268v20",ink,1)+label(210,26,b+" m")+label(446,26,"Re "+fmt(prof.re),blue)+
       label(290,162,"Centerline "+fmt(prof.uMax)+" · Mean "+fmt(a)+" m/s",blue)+
@@ -272,12 +279,13 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     // Setpoint step on a FOPTD loop: 5y′ = −y + u(t − θ), u = Kc(e + ∫e/τI). Euler, 0.02 min.
     const dt=.02,lag=Math.round(c/dt),hist=new Array(lag+1).fill(0);let y=0,I=0,pts=[];
     for(let k=0;k<=2000;k++){
-      if(k%25===0)pts.push([60+12*k*dt,Math.min(166,Math.max(40,150-50*y))]);
+      if(k%5===0)pts.push([60+12*k*dt,Math.min(1e4,Math.max(-1e4,150-50*y))]);
       const e=1-y;I+=e*dt;hist.push(a*(e+I/b));y+=dt*(-y+hist.shift())/5;
     }
     return note(290,24,"Setpoint 1 · 0–40 min response")+path("M60 40V150H540")+
       path("M60 100H540",ink,1,"none",'stroke-dasharray="6 5"')+note(44,106,"1")+note(44,156,"0")+
-      path("M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L"),u<1?red:blue,3)+
+      `<clipPath id="loopFrame"><path d="M60 32H540V166H60Z"/></clipPath>`+
+      path("M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L"),u<1?red:blue,3,"none",'clip-path="url(#loopFrame)"')+
       note(170,188,slot("Gain margin "+fmt(u),5),u<1?red:blue)+note(430,188,slot("Pu "+fmt(w)+" min",5));
   }
   case "vle":{
@@ -321,7 +329,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   case "titration":{
     // pH along 0–100 mL from the lesson's own charge balance; dashed line at the equivalence volume.
     const pH=v=>lessons.find(l=>l.id==="buffer").calc(v,b,c)[0],X=v=>60+4.8*v,Y=p=>150-110*p/14,eq=500*c;
-    const pts=[...Array(101)].map((_,v)=>X(v).toFixed(1)+" "+Y(pH(v)).toFixed(1));
+    const pts=[...Array(401)].map((_,i)=>X(i/4).toFixed(1)+" "+Y(pH(i/4)).toFixed(1));
     return note(290,24,"0.10 M NaOH → acid 50 mL")+path("M60 40V150H540")+note(44,156,"0")+note(40,46,"14")+
       (eq<=100?path(`M${X(eq)} 40V150`,ink,1,"none",'stroke-dasharray="5 4"'):"")+
       path("M"+pts.join("L"),blue,3)+dot(X(a),Y(u),6,red)+
@@ -339,7 +347,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const sum=x=>{let s=0;for(let k=0;k<n;k++)s+=4/((2*k+1)*Math.PI)*Math.sin((2*k+1)*Math.PI*x)*Math.exp(-(((2*k+1)*Math.PI)**2)*fo);return 100*s};
     const T=Array(11).fill(1);T[0]=T[10]=0;for(let j=0,m=Math.round(fo/(r*.01));j<m;j++){const o=T.slice();for(let i=1;i<10;i++)T[i]=o[i]+r*(o[i+1]-2*o[i]+o[i-1])}
     const pts=[...Array(41)].map((_,i)=>X(i/40).toFixed(1)+" "+Y(sum(i/40)).toFixed(1));
-    return note(165,24,"Series",blue)+note(435,24,"FTCS",red)+path("M80 50V150H500")+path("M80 50H500",ink,1,"none",'stroke-dasharray="6 5"')+
+    return path("M80 50V150H500")+path("M80 50H500",ink,1,"none",'stroke-dasharray="6 5"')+
       note(60,56,"100")+note(64,156,"0")+path("M"+pts.join("L"),blue,3)+many(11,i=>dot(X(i/10),Y(100*T[i]),5,red))+
       note(170,188,slot("Series "+pct(u),5),blue)+left(330,188,"FTCS "+pct(v),red);
   }
@@ -395,14 +403,14 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return shadow(290,150,271,9)+run("M26 94H554",16)+stream("first","M168 94H223",6)+stream("second","M352 94H408",6)+many(3,i=>{
       const x=34+i*184,slow=line&&q[i]===u,color=slow?red:blue,h=17*q[i]/max;
       return foot(x+18,131)+foot(x+120,131)+cover(x,49,140,86)+rect(x+12,59,116,65,bg,trim,2)+rect(x+14,121-h,112,h,slow?"#f1b193":ice,"none")+
-        path(`M${x+14} ${121-h}h112`,color,2)+note(x+70,33,(i+1)+"단계",color)+(slow?`<text x="${x+70}" y="71" fill="${red}" text-anchor="middle" font-size="13">Bottleneck</text>`:"")+label(x+70,92,fmt(q[i])+(line?" 개/h":" g"),dark)+
+        path(`M${x+14} ${121-h}h112`,color,2)+note(x+70,33,(i+1)+"단계",color)+label(x+70,92,fmt(q[i])+(line?" 개/h":" g"),dark)+
         dot(x+9,49,5,slow?red:trim)+(i<2?arrow(x+150,94,x+176,94):"");
-    })+label(290,178,line?"최대 "+fmt(u)+" 개/h":"Cumulative recovery "+pct(u),blue);
+    })+label(290,178,line?"Bottleneck "+[1,2,3].filter(i=>q[i-1]===u).join("·")+"단계 · 최대 "+fmt(u)+" 개/h":"Cumulative recovery "+pct(u),blue);
   }
   case "carburize":{
     // Carbon profile into the steel at the current t and T; dashed 0.6 wt% line meets the case depth.
     const calc=x=>lessons.find(l=>l.id==="carburize").calc(a,b,x)[0],X=x=>60+160*x,Y=c=>150-110*(c-.2);
-    return note(290,24,slot("t "+a+" h",2)+" · "+slot(b+" °C",4))+rect(30,40,30,110,"var(--glass)",ink,2)+note(45,166,"표면")+
+    return note(290,24,slot("t "+a+" h",2)+" · "+slot(b+" °C",4))+rect(30,40,30,110,"var(--glass)",ink,2)+note(45,170,"표면")+
       path("M60 40V150H540")+path(`M60 ${Y(.6)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
       path("M"+[...Array(121)].map((_,i)=>X(i/40).toFixed(1)+" "+Y(calc(i/40)).toFixed(1)).join("L"),blue,3)+
       (v<=3?path(`M${X(v).toFixed(1)} 40V150`,red,1.5,"none",'stroke-dasharray="4 4"'):"")+dot(X(c),Y(u),6,blue)+
@@ -429,7 +437,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   case "radical":{
     // R_p rises as √[I] while x̄_n falls as 1/√[I]; each curve on its own scale over 0.001–0.05 mol/L.
     const calc=I=>lessons.find(l=>l.id==="radical").calc(I,b,c),X=I=>60+480*(I-.001)/.049;
-    const hiR=calc(.05)[0],hiX=calc(.001)[1],Y=f=>150-110*f,s=[...Array(50)].map((_,i)=>.001+i*.001);
+    const hiR=calc(.05)[0],hiX=calc(.001)[1],Y=f=>150-110*f,s=[...Array(197)].map((_,i)=>.001+i*.00025);
     const line=(k,hi,color)=>path("M"+s.map(I=>X(I).toFixed(1)+" "+Y(calc(I)[k]/hi).toFixed(1)).join("L"),color,3);
     return note(290,24,"[M] "+slot(b,2)+" mol/L · f "+slot(c,3))+path("M60 40V150H540")+
       line(0,hiR,blue)+line(1,hiX,red)+dot(X(a),Y(u/hiR),6,blue)+dot(X(a),Y(v/hiX),6,red)+
@@ -485,9 +493,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     const calc=M=>lessons.find(l=>l.id==="glass").calc(M,b),X=M=>60+480*Math.log(M/2)/Math.log(100),Y=T=>150-110*(T+60)/170;
     const ms=[...Array(81)].map((_,i)=>2*100**(i/80));
     const line=(k,color)=>path("M"+ms.map(M=>X(M).toFixed(1)+" "+Y(calc(M)[k]).toFixed(1)).join("L"),color,3);
-    return note(290,24,"plasticizer "+slot(b,2)+"%")+path("M60 40V150H540")+path(`M60 ${Y(100)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
+    return note(290,24,"Plasticizer "+slot(b,2)+"%")+path("M60 40V150H540")+path(`M60 ${Y(100)}H540`,ink,1,"none",'stroke-dasharray="6 5"')+
       line(0,blue)+line(1,red)+dot(X(a),Y(u),6,blue)+dot(X(a),Y(v),6,red)+
-      signed(170,188,"Tg "+fmt(u)+" °C",blue,4)+signed(430,188,"Tg_plast "+fmt(v)+" °C",red,4);
+      signed(170,188,"Tg "+fmt(u)+" °C",blue,4)+signed(430,188,"Blend Tg "+fmt(v)+" °C",red,4);
   }
   case "tafel":{
     // i over η from −200 to 200 mV, scaled to this i₀ and α; dashed line is the linear approximation.

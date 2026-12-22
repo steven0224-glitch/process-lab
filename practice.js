@@ -24,7 +24,7 @@ const practice={
     compare:[["Acetic acid pKa 4.76",25,4.76,0.1],["NH₄⁺ pKa 9.25",25,9.25,0.1]],
     insight:"두 acid 모두 half-equivalence인 25 mL에서 pH가 pKa와 같아집니다. pKa가 다르면 buffer 구간 전체가 위아래로 옮겨 가지만 buffer capacity의 크기는 거의 같습니다.",
     basic:["NaOH 10 mL는 1.0 mmol, acid는 5.0 mmol입니다. Henderson–Hasselbalch로 4.76 + log(1.0/4.0) = 4.16을 어림합니다.",4.76,"4.76은 half-equivalence의 pH입니다. 10 mL에서는 아직 [A⁻]가 [HA]보다 적습니다."],
-    extra:[[50,4.76,0.1],0,"equivalence에서는 A⁻만 남습니다. [A⁻] = 0.05 M, K_b = 10⁻¹⁴/10⁻⁴·⁷⁶에서 [OH⁻] = √(K_b × 0.05)를 구합니다.",7,"strong acid를 적정할 때의 equivalence pH입니다. weak acid의 짝염기는 염기성을 띱니다."]
+    extra:[[50,4.76,0.1],0,"equivalence에서는 A⁻만 남습니다. [A⁻] = 0.05 M, K_b = 10⁻¹⁴/10⁻⁴·⁷⁶에서 [OH⁻] = √(K_b × 0.05)를 구합니다.",7,"strong acid를 titration할 때의 equivalence pH입니다. weak acid의 conjugate base는 basic입니다."]
   },
   work:{
     compare:[["Compression", -30,60],["Expansion",30,60]],
@@ -45,10 +45,10 @@ const practice={
     extra:[[60,15,4,2],0,"ΔTₗₘ = (60 − 15)/ln(60/15)입니다. 이 값에 4 kW/K를 곱합니다.",150,"arithmetic-mean temperature difference를 사용한 결과입니다. 양 끝의 temperature difference가 다를 때는 LMTD를 쓰세요."]
   },
   gravity:{
-    compare:[["수위 2 m",2,20,2],["수위 8 m",8,20,2]],
-    insight:"수위를 네 배로 높여도 velocity는 약 두 배만 늘어납니다. 손실이 velocity의 제곱에 비례하기 때문입니다.",
-    basic:["friction factor를 0.02로 가정하면 u = √(2 × 9.81 × 10/(1 + 2 + 0.02 × 20/0.05))입니다. Re로 friction factor를 다시 구해 한두 번 반복합니다.",14.0,"Torricelli 식 √(2gz)는 손실이 없을 때의 값입니다. 배관 friction과 minor loss를 넣으세요."],
-    extra:[[5,50,2],2,"수렴한 velocity로 h_f = f_D(L/D)u²/(2g)를 계산합니다.",5,"탱크 수위 전체가 friction으로 사라지는 것은 아닙니다. 출구 velocity head와 minor loss가 나머지를 가져갑니다."]
+    compare:[["Level 2 m",2,20,2],["Level 8 m",8,20,2]],
+    insight:"level을 네 배로 높여도 velocity는 약 두 배만 늘어납니다. loss가 velocity의 제곱에 비례하기 때문입니다.",
+    basic:["friction factor를 0.02로 가정하면 u = √(2 × 9.81 × 10/(1 + 2 + 0.02 × 20/0.05))입니다. Re로 friction factor를 다시 구해 한두 번 반복합니다.",14.0,"Torricelli 식 √(2gz)는 loss가 없을 때의 값입니다. pipe friction과 minor loss를 넣으세요."],
+    extra:[[5,50,2],2,"수렴한 velocity로 h_f = f_D(L/D)u²/(2g)를 계산합니다.",5,"tank level 전체가 friction으로 사라지는 것은 아닙니다. 출구 velocity head와 minor loss가 나머지를 가져갑니다."]
   },
   drain:{
     compare:[["시간 절반",591.25,30,2],["Drain 완료",1182.51,30,2]],
@@ -64,9 +64,9 @@ const practice={
   },
   fourier:{
     compare:[["Fo 0.005",3,0.005,0.4],["Fo 0.2",3,0.2,0.4]],
-    insight:"Fo가 작은 이른 시각에는 급수 3항이 정확한 값과 크게 다릅니다. Fo 0.2에서는 둘째 항부터 거의 사라져 첫 항만으로도 충분합니다.",
-    basic:["첫 항만 더하면 4/π × e^(−π² × 0.02)입니다. %로 바꿉니다.",100,"정확한 중심 온도는 거의 100%지만, 첫 항만 쓰면 truncation 오차로 100%를 넘습니다."],
-    extra:[[3,0.1,0.4],1,"Fo 0.1, r 0.4이면 step 수는 0.1/(0.4 × 0.01) = 25입니다. 격자 11점에서 25번 갱신합니다.",47.45,"급수의 정확한 값입니다. FTCS는 Δx = L/10 격자에서 공간 오차가 남습니다."]
+    insight:"Fo가 작은 이른 시각에는 series 3항이 정확한 값과 크게 다릅니다. Fo 0.2에서는 둘째 항부터 거의 사라져 첫 항만으로도 충분합니다.",
+    basic:["첫 항만 더하면 4/π × e^(−π² × 0.02)입니다. %로 바꿉니다.",100,"정확한 center temperature는 거의 100%지만, 첫 항만 쓰면 truncation error로 100%를 넘습니다."],
+    extra:[[3,0.1,0.4],1,"Fo 0.1, r 0.4이면 step 수는 0.1/(0.4 × 0.01) = 25입니다. 격자 11점에서 25번 갱신합니다.",47.45,"series의 정확한 값입니다. FTCS는 Δx = L/10 격자에서 spatial error가 남습니다."]
   },
   pump:{
     compare:[["Efficiency 100%",2.4,12,100],["Efficiency 80%",2.4,12,80]],
@@ -77,7 +77,7 @@ const practice={
   vapor:{
     compare:[["외압 65 kPa",55,65],["외압 64 kPa",55,64]],
     insight:"55 °C의 saturation vapor pressure는 약 64.52 kPa입니다. 외부 pressure를 65에서 64 kPa로 낮추면 saturation vapor pressure가 외부 pressure보다 커져 끓을 수 있습니다.",
-    basic:["ln(Pˢᵃᵗ/kPa) = 13.8193 − 2696.04/(55 + 224.317)입니다. 양변에 자연지수 함수를 적용합니다.",4.167,"지금 값은 pressure의 자연로그입니다. 지수 함수를 적용해 pressure를 구하세요."],
+    basic:["ln(Pˢᵃᵗ/kPa) = 13.8193 − 2696.04/(60 + 224.317)입니다. 양변에 자연지수 함수를 적용합니다.",4.337,"지금 값은 pressure의 자연로그입니다. 지수 함수를 적용해 pressure를 구하세요."],
     extra:[[35,80],2,"saturation vapor pressure를 외부 pressure 80 kPa와 같게 둡니다. t = 2696.04/(13.8193 − ln 80) − 224.317입니다.",35,"현재 liquid temperature와 주어진 pressure에서 끓기 시작하는 boiling point는 다릅니다."]
   },
   equilibrium:{
@@ -107,8 +107,8 @@ const practice={
   damping:{
     compare:[["ζ 0.3",0.3,1,4],["ζ 1.2",1.2,1,4]],
     insight:"ζ 0.3은 4 min에 최종값의 129%까지 올라가 overshoot가 37%입니다. ζ 1.2는 지나치지 않지만 4 min에도 84%에 머뭅니다. 빠른 상승과 overshoot는 서로 맞바꾸는 관계입니다.",
-    basic:["OS = exp(−π × 0.3/√(1 − 0.3²))를 계산해 %로 바꿉니다.",13.86,"13.86%는 decay ratio, 즉 overshoot의 제곱입니다."],
-    extra:[[0.5,1,4],2,"ω = √(1 − 0.25)/1 rad/min입니다. y = 1 − e^(−0.5 × 4)[cos(4ω) + (0.5/√0.75)sin(4ω)]를 %로 바꿉니다.",98.17,"98.17%는 first-order response 1 − e^(−t/τ)입니다. underdamped response는 최종값을 넘을 수 있습니다."]
+    basic:["OS = exp(−π × 0.4/√(1 − 0.4²))를 계산해 %로 바꿉니다.",6.44,"6.44%는 decay ratio, 즉 overshoot의 제곱입니다."],
+    extra:[[0.5,1,3],2,"ω = √(1 − 0.25)/1 rad/min입니다. y = 1 − e^(−0.5 × 3)[cos(3ω) + (0.5/√0.75)sin(3ω)]를 %로 바꿉니다.",95.02,"95.02%는 first-order response 1 − e^(−t/τ)입니다. underdamped response는 최종값을 넘을 수 있습니다."]
   },
   flash:{
     compare:[["Bubble point",76,60],["Dew point",62.5,60]],
@@ -138,7 +138,7 @@ const practice={
     compare:[["k₂ 0.2",2,1,0.2],["k₂ 2",2,1,2]],
     insight:"k₂가 작으면 B가 쌓여 2 min에 66.9%가 남지만, k₂가 크면 B가 곧바로 C로 바뀌어 11.7%만 남습니다. B를 원하면 t_max에서 반응을 멈춰야 합니다.",
     basic:["C_B/C_A0 = 1/(0.5 − 1) × (e^(−1) − e^(−0.5)) = 2(e^(−0.5) − e^(−1))입니다. %로 바꿉니다.",63.21,"63.21%는 반응한 A의 비율입니다. 그중 일부는 이미 C가 되었습니다."],
-    extra:[[2,1,0.5],2,"t_max = ln(0.5/1)/(0.5 − 1) min입니다.",1,"1/k₁은 k₁ = k₂일 때만 맞습니다."]
+    extra:[[2,0.8,0.2],2,"t_max = ln(0.2/0.8)/(0.2 − 0.8) min입니다.",1.25,"1/k₁은 k₁ = k₂일 때만 맞습니다."]
   },
   diffusion:{
     compare:[["왼쪽이 진함",80,20,2],["오른쪽이 진함",20,80,2]],
@@ -147,7 +147,7 @@ const practice={
     extra:[[70,30,4],2,"J = −10⁻⁹ × (30 − 70)/0.004 mol/(m²·s)입니다. µmol로 바꾸고 2 m²를 곱합니다.",10,"flux까지 구했습니다. membrane 전체 이동률에는 area가 필요합니다."]
   },
   lumped:{
-    compare:[["h 10 자연대류",10,10,120],["h 150 강제대류",150,10,120]],
+    compare:[["h 10 free convection",10,10,120],["h 150 forced convection",150,10,120]],
     insight:"같은 120 s 동안 h 10에서는 86 °C에 머물지만 h 150에서는 25 °C 가까이 식습니다. time constant가 h에 반비례하기 때문입니다.",
     basic:["Lc = 10/6 mm = 1.667 × 10⁻³ m, τ = 7,900 × 477 × 1.667 × 10⁻³/50 = 125.6 s입니다. T = 20 + 80e^(−120/125.6)을 계산합니다.",78.18,"Lc에 radius 5 mm를 넣은 값입니다. sphere의 V/A는 D/6입니다."],
     extra:[[25,20,300],2,"Lc = 20/6 mm입니다. τ = ρc_pLc/h를 계산합니다.",1507.32,"Lc에 radius를 넣으면 τ가 세 배가 됩니다."]
@@ -162,7 +162,7 @@ const practice={
     compare:[["r = 1",99,1],["r = 0.98",99,.98]],
     insight:"같은 99% conversion이라도 두 functional group의 수가 다르면 사슬 끝에 남는 functional group이 생깁니다. conversion이 높을수록 작은 불균형의 영향이 큽니다.",
     basic:["p = 0.95, r = 0.99를 대입합니다. Xₙ = 1.99/(1.99 − 2 × 0.99 × 0.95)입니다.",20,"1/(1 − p)는 functional group 수가 같은 경우에만 쓸 수 있습니다."],
-    extra:[[98,.96],2,"실제 degree of polymerization 1.96/(1.96 − 2 × 0.96 × 0.98)을 균형일 때의 degree of polymerization 1/0.02로 나눠 %로 바꿉니다.",25,"실제 degree of polymerization까지 구했습니다. 균형일 때의 degree of polymerization에 대한 비율을 구하세요."]
+    extra:[[98,.97],2,"실제 degree of polymerization 1.97/(1.97 − 2 × 0.97 × 0.98)을 균형일 때의 degree of polymerization 1/0.02로 나눠 %로 바꿉니다.",28.63,"실제 degree of polymerization까지 구했습니다. 균형일 때의 degree of polymerization에 대한 비율을 구하세요."]
   },
   residence:{
     compare:[["t = τ",5,5],["t = 3τ",15,5]],
@@ -173,8 +173,8 @@ const practice={
   tanks:{
     compare:[["N 1",1,5,0.4],["N 10",10,5,0.4]],
     insight:"kτ = 2에서 CSTR 하나는 66.7%에 그치지만 10개로 나누면 83.8%가 되어 PFR의 86.5%에 가까워집니다.",
-    basic:["tank 하나의 잔류율은 1/(1 + 0.4 × 5/2) = 0.5입니다. 두 tank를 지나면 0.5²이 남습니다.",66.67,"66.67%는 같은 τ의 CSTR 하나의 conversion입니다."],
-    extra:[[10,5,0.4],0,"tank 하나의 잔류율은 1/(1 + 0.2)입니다. 10번 곱한 값을 1에서 뺍니다.",86.47,"86.47%는 PFR의 값입니다. tank가 10개여도 PFR에는 조금 못 미칩니다."]
+    basic:["tank 하나의 remaining fraction은 1/(1 + 0.4 × 5/2) = 0.5입니다. 두 tank를 지나면 0.5²이 남습니다.",66.67,"66.67%는 같은 τ의 CSTR 하나의 conversion입니다."],
+    extra:[[5,5,0.6],0,"tank 하나의 remaining fraction은 1/(1 + 0.6)입니다. 5번 곱한 값을 1에서 뺍니다.",95.02,"95.02%는 PFR의 값입니다. tank가 5개면 PFR에는 조금 못 미칩니다."]
   },
   delay:{
     compare:[["Response 시작",10,10,20],["1 τ 뒤",30,10,20]],
@@ -184,8 +184,8 @@ const practice={
   },
   stability:{
     compare:[["Kc 2",2,5,1],["Kc 9",9,5,1]],
-    insight:"τI = 5 min, θ = 1 min이면 Kcu = 7.85입니다. Kc 2는 gain margin 3.9로 response가 가라앉고, Kc 9는 gain margin 0.87로 진동이 점점 커집니다.",
-    basic:["τI = 5 min이면 phase 조건이 ωθ = π/2가 되어 ω = π/2 rad/min입니다. 이때 Kcu = 5ω = 7.854이고, 이를 Kc 2로 나눕니다.",7.854,"7.854는 ultimate gain입니다. gain margin은 Kcu를 현재 Kc로 나눈 값입니다."],
+    insight:"τI = 5 min, θ = 1 min이면 Kcu = 7.85입니다. Kc 2는 gain margin 3.9로 response가 가라앉고, Kc 9는 gain margin 0.87로 oscillation이 점점 커집니다.",
+    basic:["τI = 5 min이면 phase 조건이 ωθ = π/2가 되어 ω = π/2 rad/min입니다. 이때 Kcu = 5ω = 7.854이고, 이를 Kc 4로 나눕니다.",7.854,"7.854는 ultimate gain입니다. gain margin은 Kcu를 현재 Kc로 나눈 값입니다."],
     extra:[[1,5,0.5],1,"θ = 0.5 min이면 ω = π/(2 × 0.5) rad/min입니다. Kcu = 5ω입니다.",7.854,"θ = 1 min일 때의 값입니다. dead time이 절반이면 crossover frequency는 두 배가 됩니다."]
   },
   fit:{
@@ -202,8 +202,8 @@ const practice={
   },
   mixing:{
     compare:[["χ 0.4",30,0.4,100],["χ 0.8",30,0.8,100]],
-    insight:"N = 100이면 χ_c = 0.605입니다. χ 0.4에서는 curvature가 양수라 균일하게 섞이고, χ 0.8에서는 음수라 φ = 0.3의 용액이 두 상으로 갈라집니다.",
-    basic:["ΔG/RT = (0.5/100)ln 0.5 + 0.5 ln 0.5 + 0.8 × 0.25입니다.",-0.4931,"polymer 항에 1/N을 빠뜨리면 작은 분자끼리의 혼합으로 계산됩니다."],
+    insight:"N = 100이면 χ_c = 0.605입니다. χ 0.4에서는 curvature가 양수라 균일하게 섞이고, χ 0.8에서는 음수라 φ = 0.3의 solution이 두 phase로 갈라집니다.",
+    basic:["ΔG/RT = (0.5/100)ln 0.5 + 0.5 ln 0.5 + 0.8 × 0.25입니다.",-0.4931,"polymer 항에 1/N을 빠뜨리면 small molecule끼리의 mixing으로 계산됩니다."],
     extra:[[30,0.8,1000],1,"χ_c = ½(1 + 1/√1000)²입니다.",0.5,"0.5는 N이 무한히 클 때의 극한입니다."]
   },
   potential:{
@@ -221,7 +221,7 @@ const practice={
   sweep:{
     compare:[["ν 25 mV/s",25,1,7],["ν 400 mV/s",400,1,7]],
     insight:"scan rate를 16배로 올려도 peak current는 √16 = 4배만 커집니다. i_p가 √ν에 대해 직선이면 diffusion이 current를 정한다는 근거가 됩니다.",
-    basic:["100 mV/s에서 i_p = 15.73 µA입니다. 400 mV/s는 √4 = 2배이므로 2.69 × 10⁵ × 0.07 × 1 × 10⁻⁶ × √(7 × 10⁻⁶ × 0.4) A를 µA로 바꿉니다.",62.94,"scan rate에 정비례한다고 보면 네 배가 됩니다. Randles–Sevcik 식에서 ν는 제곱근으로 들어갑니다."],
+    basic:["100 mV/s에서 i_p = 15.73 µA입니다. 250 mV/s는 √2.5 = 1.581배이므로 2.69 × 10⁵ × 0.07 × 1 × 10⁻⁶ × √(7 × 10⁻⁶ × 0.25) A를 µA로 바꿉니다.",39.34,"scan rate에 정비례한다고 보면 2.5배가 됩니다. Randles–Sevcik 식에서 ν는 제곱근으로 들어갑니다."],
     extra:[[100,2,7],1,"i = 96,485 × 0.07 × 2 × 10⁻⁶ × √(7 × 10⁻⁶/π) A를 µA로 바꿉니다.",14.26,"Cottrell current는 concentration에 정비례합니다. √C로 키우면 안 됩니다."]
   },
   yield:{
@@ -238,75 +238,75 @@ const practice={
   },
   carburize:{
     compare:[["925 °C",8,925,1],["975 °C",8,975,1]],
-    insight:"50 °C 올리면 D가 0.81에서 1.47×10⁻¹¹ m²/s로 1.8배가 됩니다. 같은 8 h에 case depth는 0.58 mm에서 0.78 mm로 깊어지고, 975 °C에서는 4 h만에 0.55 mm에 이릅니다.",
+    insight:"50 °C 올리면 D가 0.81에서 1.47×10⁻¹¹ m²/s로 1.8배가 됩니다. 같은 8 h에 case depth는 0.58 mm에서 0.78 mm로 깊어지고, 975 °C에서는 4 h 만에 0.55 mm에 이릅니다.",
     basic:["D = 2.3×10⁻⁵ × e^(−148000/(8.314 × 1198.15)) = 8.12×10⁻¹² m²/s입니다. 2√(Dt) = 2√(8.12×10⁻¹² × 14400) = 0.684 mm, erf(1/0.684) = 0.961이므로 1.2 − 0.961을 구합니다.",0.2,"시간을 s로 바꾸지 않으면 √(Dt)가 60배 작아져 carbon이 1 mm까지 닿지 않은 것처럼 나옵니다."],
-    extra:[[8,975,1],1,"975 °C에서 D를 다시 구한 뒤 case depth = 2 × 0.5951 × √(Dt)를 mm로 바꿉니다.",0.5756,"0.5756 mm는 925 °C의 값입니다. D부터 975 °C로 바꿔야 합니다."]
+    extra:[[8,1000,1],1,"1000 °C에서 D를 다시 구한 뒤 case depth = 2 × 0.5951 × √(Dt)를 mm로 바꿉니다.",0.5756,"0.5756 mm는 925 °C의 값입니다. D부터 1000 °C로 바꿔야 합니다."]
   },
   lever:{
     compare:[["300 °C",40,300],["184 °C",40,184]],
-    insight:"Sn 40 wt%는 300 °C에서 liquidus 위라 모두 liquid입니다. 184 °C까지 식으면 Sn이 적은 α가 먼저 굳고, 남은 liquid는 Sn 61.5 wt%로 진해지며 50.4%만 남습니다. 이 liquid가 eutectic 조직이 됩니다.",
-    basic:["220 °C에서 C_L = 107 × 61.9/144 = 46.0, C_α = 107 × 18.3/144 = 13.6 wt% Sn입니다. W_L = (30 − 13.6)/(46.0 − 13.6)을 %로 바꿉니다.",49.37,"49.37%는 α의 분율입니다. 지렛대에서는 반대쪽 팔의 길이가 그 상의 양입니다."],
-    extra:[[40,184],0,"184 °C에서 C_L = 143 × 61.9/144, C_α = 143 × 18.3/144를 구해 W_L = (40 − C_α)/(C_L − C_α)를 계산합니다.",64.62,"64.62%는 C_α를 0으로 둔 값입니다. α에도 Sn이 18 wt% 가까이 녹아 있습니다."]
+    insight:"Sn 40 wt%는 300 °C에서 liquidus 위라 모두 liquid입니다. 184 °C까지 식으면 Sn이 적은 α가 먼저 굳고, 남은 liquid는 Sn 61.5 wt%로 진해지며 50.4%만 남습니다. 이 liquid가 eutectic microstructure가 됩니다.",
+    basic:["220 °C에서 C_L = 107 × 61.9/144 = 46.0, C_α = 107 × 18.3/144 = 13.6 wt% Sn입니다. W_L = (35 − 13.6)/(46.0 − 13.6)을 %로 바꿉니다.",33.94,"33.94%는 α의 fraction입니다. 지렛대에서는 반대쪽 팔의 길이가 그 phase의 양입니다."],
+    extra:[[30,200],0,"200 °C에서 C_L = 127 × 61.9/144, C_α = 127 × 18.3/144를 구해 W_L = (30 − C_α)/(C_L − C_α)를 계산합니다.",54.95,"54.95%는 C_α를 0으로 둔 값입니다. α에도 Sn이 16 wt% 넘게 녹아 있습니다."]
   },
   ergun:{
     compare:[["d_p 1 mm",2,1,0.4],["d_p 2 mm",2,2,0.4]],
-    insight:"입자 지름을 두 배로 하면 같은 2 mm/s에서 pressure drop이 1.75에서 0.45 kPa로 약 1/4이 됩니다. 점성 항이 d_p²에 반비례하기 때문입니다. 무거운 층을 띄우는 u_mf는 8.9에서 22.4 mm/s로 커집니다.",
-    basic:["u = 0.001 m/s입니다. 점성 항 150 × 10⁻³ × 0.001 × 0.6²/(0.4³ × 10⁻⁶) = 843.8 Pa/m, 관성 항 1.75 × 998 × 10⁻⁶ × 0.6/(0.4³ × 10⁻³) = 16.4 Pa/m를 더하고 1 m를 곱합니다.",0.8438,"0.8438 kPa는 관성 항을 뺀 Blake–Kozeny 값입니다. 이 조건에서도 관성 항이 2%를 차지합니다."],
-    extra:[[2,2,0.4],2,"(1 − ε)(ρ_p − ρ)g = 8841 Pa/m를 Ergun 식의 ΔP/L과 같게 놓고 u에 대한 이차방정식을 풉니다.",41.91,"41.91 mm/s는 관성 항을 무시한 값입니다. 입자가 커질수록 관성 항이 커져 u_mf가 작아집니다."]
+    insight:"particle diameter를 두 배로 하면 같은 2 mm/s에서 pressure drop이 1.75에서 0.45 kPa로 약 1/4이 됩니다. viscous term이 d_p²에 반비례하기 때문입니다. bed를 띄우는 u_mf는 8.9에서 22.4 mm/s로 커집니다.",
+    basic:["u = 0.001 m/s입니다. viscous term 150 × 10⁻³ × 0.001 × 0.6²/(0.4³ × 10⁻⁶) = 843.8 Pa/m, inertial term 1.75 × 998 × 10⁻⁶ × 0.6/(0.4³ × 10⁻³) = 16.4 Pa/m를 더하고 1 m를 곱합니다.",0.8438,"0.8438 kPa는 inertial term을 뺀 Blake–Kozeny 값입니다. 이 조건에서도 inertial term이 2%를 차지합니다."],
+    extra:[[2,1.5,0.4],2,"d_p = 1.5 mm입니다. (1 − ε)(ρ_p − ρ)g = 8841 Pa/m를 Ergun 식의 ΔP/L과 같게 놓고 u에 대한 이차방정식을 풉니다.",23.58,"23.58 mm/s는 inertial term을 무시한 값입니다. particle이 커질수록 inertial term이 커져 u_mf가 작아집니다."]
   },
   radical:{
     compare:[["[I] 0.01 M",0.01,5,0.7],["[I] 0.04 M",0.04,5,0.7]],
-    insight:"initiator를 4배로 늘리면 R_p는 20.0에서 40.0 mmol/(L·min)으로 2배가 되지만 x̄_n은 5600에서 2800으로 절반이 됩니다. 빠른 중합과 긴 사슬을 initiator만으로 함께 얻을 수는 없습니다.",
-    basic:["[I]가 4배이므로 R_p는 기본값의 √4배입니다. 기본값 R_p = 833 × 5 × √(0.7 × 8.5×10⁻⁶ × 0.01/9.3×10⁶) mol/(L·s)를 mmol/(L·min)으로 바꿔 두 배 합니다.",79.95,"R_p는 [I]에 비례하지 않고 √[I]에 비례합니다."],
+    insight:"initiator를 4배로 늘리면 R_p는 20.0에서 40.0 mmol/(L·min)으로 2배가 되지만 x̄_n은 5600에서 2800으로 절반이 됩니다. 빠른 polymerization과 긴 chain을 initiator만으로 함께 얻을 수는 없습니다.",
+    basic:["[I]가 2배이므로 R_p는 기본값의 √2배입니다. 기본값 R_p = 833 × 5 × √(0.7 × 8.5×10⁻⁶ × 0.01/9.3×10⁶) mol/(L·s)를 mmol/(L·min)으로 바꾼 뒤 √2를 곱합니다.",39.98,"R_p는 [I]에 비례하지 않고 √[I]에 비례합니다."],
     extra:[[0.01,8,0.7],1,"ν = 833 × 8/(2√(0.7 × 8.5×10⁻⁶ × 9.3×10⁶ × 0.01))를 구하고 combination이므로 x̄_n = 2ν입니다.",4479,"4479는 kinetic chain length ν입니다. combination에서는 두 chain이 합쳐져 x̄_n = 2ν입니다."]
   },
   mayo:{
     compare:[["r₁ = r₂ = 1",20,1,1],["r₁ = r₂ = 0.05",20,0.05,0.05]],
     insight:"f₁ = 20%에서 ideal(r₁ = r₂ = 1)은 F₁ = 20%로 feed와 같습니다. r₁ = r₂ = 0.05이면 F₁ = 45.8%로, feed와 거의 상관없이 두 monomer가 번갈아 붙어 50%에 가까워집니다.",
-    basic:["f₁ = 0.2, f₂ = 0.8을 넣습니다. F₁ = (0.5 × 0.04 + 0.16)/(0.5 × 0.04 + 2 × 0.16 + 0.45 × 0.64) = 0.18/0.628입니다.",20,"20%는 feed 조성입니다. r₁, r₂가 1이 아니면 copolymer 조성은 feed와 다릅니다."],
-    extra:[[80,0.5,0.45],0,"f₁ = 0.8, f₂ = 0.2를 넣습니다. azeotrope (1 − 0.45)/(2 − 0.95) = 52.4%보다 monomer 1이 많으므로 F₁ < f₁입니다.",80,"80%는 feed 조성입니다. azeotrope 밖에서는 F₁ ≠ f₁입니다."]
+    basic:["f₁ = 0.2, f₂ = 0.8을 넣습니다. F₁ = (0.5 × 0.04 + 0.16)/(0.5 × 0.04 + 2 × 0.16 + 0.45 × 0.64) = 0.18/0.628입니다.",20,"20%는 feed composition입니다. r₁, r₂가 1이 아니면 copolymer composition은 feed와 다릅니다."],
+    extra:[[80,0.5,0.45],0,"f₁ = 0.8, f₂ = 0.2를 넣습니다. azeotrope (1 − 0.45)/(2 − 0.95) = 52.4%보다 monomer 1이 많으므로 F₁ < f₁입니다.",80,"80%는 feed composition입니다. azeotrope 밖에서는 F₁ ≠ f₁입니다."]
   },
   chemostat:{
     compare:[["D 0.3 h⁻¹",0.3,20,0.5],["D 0.46 h⁻¹",0.46,20,0.5]],
     insight:"D를 0.3에서 0.46 h⁻¹로 올리면 X는 9.25에서 4.25 g/L로 줄고 DX도 2.78에서 1.96 g/(L·h)로 떨어집니다. 0.476 h⁻¹를 넘으면 washout입니다. DX가 가장 큰 D는 약 0.39 h⁻¹로 washout보다 앞에 있습니다.",
     basic:["μ = D = 0.4 h⁻¹입니다. S = 1 × 0.4/(0.5 − 0.4) = 4 g/L이므로 X = 0.5 × (20 − 4)입니다.",10,"10 g/L는 남는 substrate S를 빼지 않은 값입니다. μ = D를 유지하려면 S가 0이 될 수 없습니다."],
-    extra:[[0.46,20,0.5],1,"S = 1 × 0.46/(0.5 − 0.46) = 11.5 g/L, X = 0.5 × (20 − 11.5) = 4.25 g/L입니다. 여기에 D를 곱합니다.",4.25,"4.25 g/L는 cell concentration X입니다. productivity는 DX입니다."]
+    extra:[[0.42,20,0.5],1,"S = 1 × 0.42/(0.5 − 0.42) = 5.25 g/L, X = 0.5 × (20 − 5.25) = 7.375 g/L입니다. 여기에 D를 곱합니다.",7.375,"7.375 g/L는 cell concentration X입니다. productivity는 DX입니다."]
   },
   monod:{
     compare:[["S₀ 10 g/L",8,0.5,10],["S₀ 40 g/L",8,0.5,40]],
-    insight:"S₀를 4배로 늘려도 99% 소진 시각은 9.5 h에서 11.1 h로 1.6 h만 늦어집니다. 세포가 지수로 늘어나 많아진 substrate를 빠르게 먹기 때문입니다.",
-    basic:["S ≫ K_s 구간이라 X ≈ 0.1e^(0.5 × 6) = 2.0 g/L로 어림됩니다. μ = μ_max S/(K_s + S)가 μ_max보다 조금 작으므로 정확한 값은 식을 X에 대해 풀어 얻습니다.",2.009,"2.009 g/L는 μ_max로 지수 성장시킨 근사입니다. S/(K_s + S) < 1만큼 실제 성장이 느립니다."],
-    extra:[[8,0.5,40],2,"X_e = X₀ + 0.99YS₀ = 19.9 g/L를 시간 식의 X에 넣어 t를 구합니다.",20.24,"S₀ 20 g/L의 소진 시각을 두 배 한 값입니다. 세포가 지수로 늘어나므로 두 배가 걸리지 않습니다."]
+    insight:"S₀를 4배로 늘려도 99% 소진 시각은 9.5 h에서 11.1 h로 1.6 h만 늦어집니다. cell이 exponential growth로 늘어나 많아진 substrate를 빠르게 소비하기 때문입니다.",
+    basic:["S ≫ K_s 구간이라 X ≈ 0.1e^(0.5 × 6) = 2.0 g/L로 어림됩니다. μ = μ_max S/(K_s + S)가 μ_max보다 조금 작으므로 정확한 값은 식을 X에 대해 풀어 얻습니다.",2.009,"2.009 g/L는 μ_max로 exponential growth를 가정한 근사입니다. S/(K_s + S)가 1보다 작은 만큼 실제 growth가 느립니다."],
+    extra:[[8,0.5,30],2,"X_e = X₀ + 0.99YS₀ = 14.95 g/L를 시간 식의 X에 넣어 t를 구합니다.",15.18,"S₀ 20 g/L의 소진 시각을 1.5배 한 값입니다. cell이 exponential growth로 늘어나므로 1.5배가 걸리지 않습니다."]
   },
   oxygen:{
     compare:[["k_La 100 h⁻¹",100,10,5],["k_La 400 h⁻¹",400,10,5]],
-    insight:"k_La 100 h⁻¹에서는 최대 전달량 25 mmol/(L·h)가 요구량 50의 절반이라 DO가 0이 됩니다. 400 h⁻¹로 올리면 요구량을 채우고 DO가 50%로 유지됩니다. DO 20%를 지키는 최소 k_La는 250 h⁻¹입니다.",
+    insight:"k_La 100 h⁻¹에서는 maximum OTR 25 mmol/(L·h)가 OUR 요구량 50의 절반이라 DO가 0이 됩니다. 400 h⁻¹로 올리면 요구량을 채우고 DO가 50%로 유지됩니다. DO 20%를 지키는 최소 k_La는 250 h⁻¹입니다.",
     basic:["OUR = 5 × 10 = 50 mmol/(L·h)입니다. C = 0.25 − 50/300 = 0.0833 mmol/L를 C* = 0.25로 나눠 %로 바꿉니다.",66.67,"66.67%는 q_O₂X/k_La를 C*로 나눈 값입니다. DO는 C*에서 이 값을 뺀 나머지입니다."],
-    extra:[[150,20,5],1,"요구량 q_O₂X = 100 mmol/(L·h)가 k_LaC* = 150 × 0.25보다 큽니다. DO가 0이 되고 세포는 전달되는 만큼만 씁니다.",100,"100은 세포가 원하는 요구량입니다. DO가 0이면 k_LaC*보다 많이 녹아들 수 없습니다."]
+    extra:[[120,20,5],1,"요구량 q_O₂X = 100 mmol/(L·h)가 k_LaC* = 120 × 0.25보다 큽니다. DO가 0이 되고 cell은 전달되는 만큼만 씁니다.",100,"100은 cell이 원하는 요구량입니다. DO가 0이면 k_LaC*보다 많이 녹아들 수 없습니다."]
   },
   blend:{
     compare:[["같은 시료",50,200,200],["400과 20 kg/mol",50,400,20]],
     insight:"같은 시료를 섞으면 Đ = 2 그대로입니다. 400과 20 kg/mol을 반씩 섞으면 Mn은 38.1로 짧은 쪽에, Mw는 420으로 긴 쪽에 끌려 Đ가 11.0으로 넓어집니다.",
-    basic:["mass fraction은 w_A = 0.2, w_B = 0.8입니다. 1/Mn = 0.2/200 + 0.8/50 = 0.017 mol/kg입니다.",80,"80은 mass fraction으로 산술 평균한 값입니다. Mn은 사슬 수로 평균하므로 harmonic 평균입니다."],
-    extra:[[50,400,20],2,"Mn = 1/(0.5/400 + 0.5/20), Mw = 0.5 × 800 + 0.5 × 40을 구해 나눕니다.",2,"2는 각 시료의 Đ입니다. 분자량이 다른 시료를 섞으면 분포가 넓어집니다."]
+    basic:["mass fraction은 w_A = 0.2, w_B = 0.8입니다. 1/Mn = 0.2/200 + 0.8/50 = 0.017 mol/kg입니다.",80,"80은 mass fraction으로 arithmetic mean을 구한 값입니다. Mn은 chain 수로 평균하므로 harmonic 평균입니다."],
+    extra:[[50,300,30],2,"Mn = 1/(0.5/300 + 0.5/30), Mw = 0.5 × 600 + 0.5 × 60을 구해 나눕니다.",2,"2는 각 시료의 Đ입니다. molar mass가 다른 시료를 섞으면 distribution이 넓어집니다."]
   },
   glass:{
     compare:[["Mn 10, plasticizer 0%",10,0],["Mn 200, plasticizer 20%",200,20]],
-    insight:"사슬을 10 kg/mol로 짧게 해도 Tg는 90 °C로 10 K만 내려갑니다. plasticizer 20%를 넣으면 긴 사슬이어도 38 °C까지 떨어집니다. 상온 근처에서 유연한 PVC가 plasticizer를 쓰는 이유입니다.",
+    insight:"chain을 10 kg/mol로 짧게 해도 Tg는 90 °C로 10 K만 내려갑니다. plasticizer 20%를 넣으면 긴 chain이어도 38 °C까지 떨어집니다. PVC를 상온에서 유연하게 만들 때 plasticizer를 쓰는 이유입니다.",
     basic:["Mn = 5000 g/mol입니다. Tg = 100 − 1.0×10⁵/5000을 구합니다.",-19900,"Mn을 kg/mol 그대로 넣은 값입니다. K의 단위가 K·g/mol이므로 Mn도 g/mol로 넣습니다."],
-    extra:[[200,20],1,"Mn 200 kg/mol에서 Tg = 99.5 °C = 372.65 K입니다. 1/Tg = 0.8/372.65 + 0.2/188.15를 K로 계산한 뒤 °C로 바꿉니다.",62.6,"62.6 °C는 질량 분율로 산술 평균한 값입니다. Fox 식은 역수 평균이라 더 낮습니다."]
+    extra:[[100,30],1,"Mn 100 kg/mol에서 Tg = 99 °C = 372.15 K입니다. 1/Tg = 0.7/372.15 + 0.3/188.15를 K로 계산한 뒤 °C로 바꿉니다.",43.8,"43.8 °C는 mass fraction으로 arithmetic mean을 구한 값입니다. Fox 식은 역수를 평균하므로 더 낮습니다."]
   },
   tafel:{
     compare:[["η 50 mV",50,1,0.5],["η 200 mV",200,1,0.5]],
     insight:"η를 50에서 200 mV로 4배 올리면 current는 2.27에서 49.0 mA/cm²로 약 22배 커집니다. 선형 근사는 50 mV에서도 14% 작고, 200 mV에서는 크게 벗어납니다.",
     basic:["f = F/RT = 38.92 V⁻¹, αfη = 0.5 × 38.92 × 0.1 = 1.946입니다. i = 1 × (e^1.946 − e^(−1.946)) = 7.001 − 0.143입니다.",3.892,"3.892는 선형 근사 i₀fη입니다. |η| ≪ 25.7 mV에서만 맞습니다."],
-    extra:[[150,1,0.3],2,"Tafel slope = 2.303/(αf) = 2.303 × 25.69 mV/0.3입니다.",59.16,"59.16은 α = 1일 때의 값입니다. 전달 계수 α로 나눠야 합니다."]
+    extra:[[150,1,0.3],2,"Tafel slope = 2.303/(αf) = 2.303 × 25.69 mV/0.3입니다.",59.16,"59.16은 α = 1일 때의 값입니다. transfer coefficient α로 나눠야 합니다."]
   },
   limiting:{
-    compare:[["δ 20 µm (약한 교반)",20,5,50],["δ 5 µm (센 교반)",5,5,50]],
+    compare:[["δ 20 µm (약한 agitation)",20,5,50],["δ 5 µm (센 agitation)",5,5,50]],
     insight:"δ를 20에서 5 µm로 얇게 하면 limiting current가 2.41에서 9.65 mA/cm²로 4배가 됩니다. 같은 i/i_l에서는 concentration overpotential이 −17.8 mV로 같습니다.",
     basic:["i_l = FDC*/δ = 96485 × 10⁻⁹ × 5/10⁻⁵ = 48.24 A/m²입니다. 1 A/m² = 0.1 mA/cm²로 바꿉니다.",48.24,"48.24는 A/m² 단위입니다. mA/cm²로 바꾸려면 10으로 나눕니다."],
-    extra:[[20,5,90],1,"η_conc = (RT/F)ln(1 − 0.9) = 25.69 mV × ln 0.1입니다.",59.16,"환원 방향 concentration overpotential은 음수입니다."]
+    extra:[[20,5,90],1,"η_conc = (RT/F)ln(1 − 0.9) = 25.69 mV × ln 0.1입니다.",59.16,"reduction 방향 concentration overpotential은 음수입니다."]
   }
 };
 if(typeof module!=="undefined")module.exports=practice;

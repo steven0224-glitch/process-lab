@@ -100,7 +100,7 @@ const experiments = {
     theory:[
       ["Filtration 조건", "", "한 번 통과하는 steady-state filtration을 가정합니다. Solute는 membrane에 완전히 걸리고 solution의 viscosity는 0.001 Pa·s로 고정합니다. Osmotic pressure, concentration polarization과 시간에 따른 fouling 변화는 제외합니다. 이 model에서 transmembrane pressure가 0 bar이면 feed가 전부 retentate outlet으로 나가고 concentration도 그대로입니다."],
       ["Flux와 permeate flow", "J = ΔP / (μR)       Qₚ = JA", "Pressure는 bar에서 Pa로 바꿔 사용합니다. m/s에 3,600,000을 곱하면 LMH, 즉 L/(m²·h)가 됩니다. J는 area당 permeate flow, A는 membrane area입니다."],
-      ["Retentate balance", "Qᵣ = Q_F − Qₚ       Cᵣ = C_F Q_F / Qᵣ", "Feed의 solute가 모두 retentate로 나오므로 solute mass flow rate는 보존됩니다. 설정 범위에서는 permeate flow가 feed flow rate보다 작습니다. 그림에서 두 outlet flow의 합이 feed flow rate와 맞도록 필요한 경우 소수 한 자리를 더 표시합니다. 이때 계기판의 ‘약’은 반올림한 값이라는 뜻입니다."]
+      ["Retentate balance", "Qᵣ = Qꜰ − Qₚ       Cᵣ = Cꜰ Qꜰ / Qᵣ", "Feed의 solute가 모두 retentate로 나오므로 solute mass flow rate는 보존됩니다. 설정 범위에서는 permeate flow가 feed flow rate보다 작습니다. 그림에서 두 outlet flow의 합이 feed flow rate와 맞도록 필요한 경우 소수 한 자리를 더 표시합니다. 이때 계기판의 ‘약’은 반올림한 값이라는 뜻입니다."]
     ], source:["KIT의 membrane filtration resistance model","https://publikationen.bibliothek.kit.edu/1000160855/151092656#page=39"]
   }
 };
@@ -259,7 +259,7 @@ function apparatus(r,angle) {
       <rect x="526" y="78" width="48" height="48" rx="6" fill="#f8fdff" stroke="${trim}" stroke-width="1.4"/>
       <path d="M535 117h9m4 0h4m4 0h8" stroke="#2071db" stroke-width="3"/>
       ${text(550,106,"PID","label")}<path id="pidLead" d="M550 133V155H513V${target}H499" class="signal"/>
-      ${text(625,88,"Setpoint","label set")}${text(625,114,b+" cm","set targetValue")}
+      ${text(633,88,"Setpoint","label set")}${text(633,114,b+" cm","set targetValue")}
       <g id="targetLine" transform="translate(0 ${target})">
         <path d="M229 0H440" class="signal"/><path d="M230 0l-10-6v12Z" fill="var(--orange)"/>
       </g>${ticks}
@@ -321,7 +321,7 @@ function apparatus(r,angle) {
     ${[164,512].map(x=>`<rect x="${x-6}" y="43" width="12" height="156" rx="1" fill="${steel}" stroke="${trim}"/>
     ${[46,194].map(y=>`<rect x="${x-10}" y="${y-4}" width="20" height="8" rx="2" fill="${steel}" stroke="${dark}"/>`).join("")}`).join("")}
     ${rail(48)}${rail(173)}
-    ${text(80,75,"Feed","label")}${text(600,75,"Retentate","label")}${text(595,237,"Permeate","label")}
+    ${text(80,75,"Feed","label")}${text(600,75,"Retentate","label")}${text(612,237,"Permeate","label")}
     ${text(340,33,"Solute 100% rejection","label")}${text(80,128,fmt(a+b)+" L/h","rate")}
     ${text(600,128,balanceRate(b,a)+" L/h","rate")}${text(434,216,balanceRate(a)+" L/h","rate")}`;
 }

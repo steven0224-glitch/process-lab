@@ -173,6 +173,8 @@
   --thermal:var(--thermal-ref);
 }
 .ld-cell-art svg{display:block;width:100%;height:100%}
+/* The 420-unit figures shrink to about 0.7 on phones; larger units keep their labels near 11px. */
+@media(max-width:640px){#landing .ld-frame text{font-size:15px}}
 /* Compact previews drop sub-12px annotations; the card text carries the labels. */
 .ld-cell-art text{display:none}
 .ld-cell-art .pipe{stroke:var(--ink);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}

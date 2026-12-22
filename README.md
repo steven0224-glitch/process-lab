@@ -10,9 +10,9 @@ GitHub에서 **Code → Download ZIP**을 선택하고 압축을 푼 뒤 폴더�
 
 장치 아래 **Flow 멈춤**을 누르면 particle 움직임만 멈춥니다. **Flow 재생**으로 다시 볼 수 있습니다. Level control 실험에서는 시간 재생과 별도로, 선택한 시점의 inflow·drain flow·overflow를 보여 줍니다. Reactor에서 파란 바탕의 concentration은 남은 reactant A의 비율을, particle의 색은 temperature를 나타냅니다. Membrane filtration에서는 solute가 위쪽에 남고 물만 아래쪽으로 빠집니다.
 
-Tank, CSTR과 membrane 위 flow channel에서 **Vectors**를 켜면 particle 궤적 대신 방향과 상대 velocity를 볼 수 있습니다. 화살표 길이는 각 화면에서 가장 빠른 표본에 대한 velocity 비율의 제곱근에 비례합니다. 다른 조건끼리 비교할 때는 **계산식과 가정 → Cross-section의 flow 계산 → Velocity field CSV 저장**으로 수치를 확인하세요. PFR은 이상 plug flow로 계산하며 CSTR의 velocity field만 CSV에 담깁니다.
+Tank, CSTR과 membrane 위 flow channel에서 **Vectors**를 켜면 particle 궤적 대신 방향과 상대 velocity를 볼 수 있습니다. 화살표 길이는 각 화면에서 가장 빠른 표본에 대한 velocity 비율의 제곱근에 비례합니다. 다른 조건끼리 비교할 때는 **계산식과 가정 → Cross-section의 flow 계산 → Velocity field CSV 저장**으로 수치를 확인하세요. PFR 그림은 이상 plug flow가 기본이고 **Laminar**를 고르면 LFR로 바뀝니다. Velocity field CSV에는 CSTR만 담깁니다.
 
-2차원 steady Stokes equation으로 viscous-dominated flow를 계산한 교육용 cross-section입니다. Tank level은 별도의 시간 모델로 구합니다. Turbulence, free-surface wave, 실제 장치의 3차원 형상은 생략했습니다. 외부 배관 표시는 상대 flow rate를 나타냅니다. Heat exchanger는 주어진 양 끝 temperature difference에서 구한 local temperature difference로 색과 heat transfer를 표시합니다. Heat exchanger의 flow rate 정보가 없으므로 화살표는 counter-current 방향만 보여 줍니다.
+2차원 steady Stokes equation으로 viscous-dominated flow를 계산한 교육용 cross-section입니다. Tank level은 별도의 시간 모델로 구합니다. Turbulence, free-surface wave, 실제 장치의 3차원 형상은 생략했습니다. 외부 배관 표시는 상대 flow rate를 나타냅니다.
 
 아래 네 화면은 장식용 흐름 대신 numerical analysis 결과로 움직입니다.
 
@@ -29,10 +29,10 @@ Tank, CSTR과 membrane 위 flow channel에서 **Vectors**를 켜면 particle 궤
 
 | 권장 순서 | 실습 | 학습 내용 |
 | --- | ---: | --- |
-| 1학년 | 6 | mass balance, recycle, partial pressure, work의 부호, thermal resistance, heat exchanger |
-| 2학년 | 7 | tank 배수, 수치 안정성, shaft power, saturation vapor pressure, osmotic pressure, reaction pathway, competitive inhibition |
-| 3학년 | 7 | vapor-liquid equilibrium, pipe friction, reactor 설계, diffusion, catalyst, degree of polymerization, residence time distribution |
-| 4학년 | 7 | process response, least squares, viscoelasticity, cell potential, charge balance, 다단 recovery, bottleneck |
+| 1학년 | 8 | mass balance, recycle, partial pressure, titration curve, work의 부호, thermal resistance, heat exchanger, pipe flow |
+| 2학년 | 10 | tank 배수, 수치 안정성, Fourier series, shaft power, saturation vapor pressure, reaction equilibrium, osmotic pressure, reaction pathway, competitive inhibition, second-order response |
+| 3학년 | 16 | vapor-liquid equilibrium, azeotrope, pipe friction, packed bed, reactor 설계, series reaction, diffusion, carburizing, lever rule, lumped cooling, catalyst, degree of polymerization, radical polymerization, copolymer composition, residence time distribution, tanks-in-series |
+| 4학년 | 17 | process response, closed-loop stability, least squares, viscoelasticity, free energy of mixing, molar mass 평균, Tg, cell potential, charge balance, peak current, Butler–Volmer, limiting current, chemostat, batch culture, oxygen transfer, 다단 recovery, bottleneck |
 
 각 주제 아래에서 **식을 세우는 법**, **적용 조건과 한계**, 참고 문헌을 확인할 수 있습니다. 실습의 수치와 도해는 학습용 예시입니다.
 
