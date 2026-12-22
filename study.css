@@ -36,7 +36,7 @@
 }
 #topic{display:none}
 
-.lesson{min-width:0;display:grid;grid-template-columns:minmax(0,1.78fr) minmax(292px,1fr);gap:24px 32px;align-items:start;grid-template-areas:"q q" "pic knobs" "chart quiz" "reason reason"}
+.lesson{min-width:0;display:grid;grid-template-columns:minmax(0,1.78fr) minmax(292px,1fr);gap:24px 32px;align-items:start;grid-template-areas:"q q" "pic knobs" "chart quiz" "reason reason";align-content:start}
 .problem{grid-area:q}
 .problem h1{margin:0 0 8px;outline:0}
 .problem .ask{font-size:17px;color:var(--quiet)}
@@ -172,7 +172,7 @@
 #topic{flex:1;min-width:0}
 .syllabus{flex-wrap:wrap}.find{order:9;flex:1 0 100%;margin:0}
 .topics{display:none}
-#topic{display:block;width:100%;max-width:100%;padding:8px 24px 8px 12px;font:500 16px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--grid);min-height:44px;border-radius:var(--r)}
+#topic{display:block;width:100%;max-width:100%;padding:8px 32px 8px 12px;font:500 16px var(--sans);color:var(--ink);background-color:var(--paper);text-overflow:ellipsis;border:1px solid var(--grid);min-height:44px;border-radius:var(--r)}
 .track{margin:0 0 0 auto;min-width:166px}.track progress{display:none}
 }
 @media(max-width:900px){.syllabus h2,.track>div{display:none}.track{min-width:0}.lesson{column-gap:20px}.utilities{gap:12px}}

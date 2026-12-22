@@ -197,7 +197,26 @@ const flow=(()=>{
       case "ergun":
         speeds={bed:14+8*a,grain:a>w?30+4*a:0};caption=a>w?"Fluidized bed · particle이 떠서 움직임":"Fixed bed · particle은 멈춰 있고 물만 지남";break;
       case "limiting":
-        speeds={ions:26};caption="Bulk에서 섞이는 reactant와 정지한 diffusion layer";break;
+        speeds={ions:14+300/a};caption="RDE 회전이 빠를수록 얇아지는 diffusion layer";break;
+      case "titration":
+        speeds={drip:a>0?46:0};caption=a>0?"Buret에서 떨어지는 NaOH와 교반":"NaOH를 넣기 전의 acid solution";break;
+      case "vle":
+        speeds={vapor:22+u*.24};caption="끓는 액체에서 올라가 응축하는 vapor";break;
+      case "series":
+        speeds={mix:28,jacket:22};caption="Jacket이 달린 stirred reactor";break;
+      case "radical":
+        speeds={n2:26,init:14+a*700};caption="N₂ purge와 initiator feed";break;
+      case "mayo":
+        speeds={m1:a*.6,m2:(100-a)*.6};caption="두 monomer 공급 비율에 따른 reactor feed";break;
+      case "blend":
+        speeds={extrude:36};caption="Extruder 안에서 섞이는 polymer melt";break;
+      case "sweep":
+        speeds={ions:16+Math.sqrt(a)*1.4};caption="Scan rate에 따른 전극 앞 diffusion";break;
+      case "tafel":
+        speeds={current:Math.abs(u)<.02?0:Math.sign(u)*(18+20*Math.log10(1+Math.abs(u)))};
+        caption=u>.02?"Anodic current 방향의 charge 이동":u<-.02?"Cathodic current 방향의 charge 이동":"Equilibrium · net current 없음";break;
+      case "monod":
+        speeds={mix:26};caption="Fermenter에서 섞이는 cell과 substrate";break;
       case "column":
         speeds={feed:60,vapor:18*(1+b*w),bottom:40};caption="Reflux가 클수록 vapor flow가 빨라지는 예시";break;
       case "gravity":
@@ -205,6 +224,24 @@ const flow=(()=>{
       case "yield":case "line":
         speeds={first:type==="line"?u:1.5*a,second:type==="line"?u:1.5*a*b/100};
         caption=type==="line"?"Bottleneck이 정하는 throughput":"단계 사이에 남은 물질의 양";break;
+      case "wall":
+        speeds={heat:Math.max(12,u*.12)};caption="Heat flux에 비례하는 heat flow";break;
+      case "fourier":
+        speeds={cool:54};caption="양쪽 cooling plate를 지나는 cooling water";break;
+      case "area":
+        speeds={feed:b*10,pfr:b*10};caption="Volumetric flow rate에 비례하는 CSTR과 PFR의 flow";break;
+      case "carburize":
+        speeds={gas:26};caption="Furnace로 들어가는 carburizing gas";break;
+      case "lumped":
+        speeds={air:18+a*.7,rotor:60+a*2.2};caption="Convection coefficient에 비례하는 바람 세기";break;
+      case "tanks":
+        speeds={feed:Math.min(130,220/b)};caption="Total residence time이 짧을수록 빠른 flow";break;
+      case "delay":
+        speeds={pipe:b?Math.min(120,600/b):120};caption="Dead time이 짧을수록 뜨거운 물이 빨리 도달";break;
+      case "control":
+        speeds={heat:48};caption="Control valve와 heated tank를 지나는 flow";break;
+      case "npv":
+        speeds={plant:16+b*1.2};caption="공정 운전과 연간 cash flow 예시";break;
     }
     show(host,type,speeds,caption,field,pipeProfile);
   }

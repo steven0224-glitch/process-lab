@@ -170,6 +170,13 @@ for(const l of list){
 }
 // Predictions agree with the model; drills stay on the slider grid, solvable, unseen, and signed where needed.
 const exercise=require("./exercise.js");
+const worked=require("./worked.js");
+// Last number of a worked line, units removed; reads 1.2 × 10⁻³ as well.
+const lastNumber=s=>{
+  const superscript="⁰¹²³⁴⁵⁶⁷⁸⁹",clean=s.replace(/cm²|m²|m³|m⁴|min⁻¹|K⁻¹|100%/g,"");
+  const m=[...clean.matchAll(/(−?\d+(?:\.\d+)?)(?: × 10(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?(?=[^\d.]*$)/g)].pop();
+  return +m[1].replace("−","-")*(m[2]?10**+[...m[2]].map(c=>c==="⁻"?"-":superscript.indexOf(c)).join(""):1);
+};
 for(const l of list){
   const g=exercise.guess(l,practice[l.id]);assert(g.options[g.answer],l.id);
   if(l.id!=="diffusion")assert.equal(g.answer,Math.abs(g.to-g.from)<=.003*Math.max(Math.abs(g.from),Math.abs(g.to))?2:g.to>g.from?0:1,l.id);
@@ -179,6 +186,9 @@ for(const l of list){
     assert(Number.isFinite(value)&&Math.abs(value)>=.01,l.id);
     conditions.forEach((x,j)=>{const [,,lo,hi,step]=l.fields[j],k=(x-lo)/step;assert(x>=lo&&x<=hi&&Math.abs(k-Math.round(k))<1e-6,l.id+" grid")});
     if(value<0)assert(signed.includes('"'+l.id+'"'),l.id+" drill needs the sign key");
+    const steps=worked(l,conditions,output);
+    assert(!/NaN|undefined|Infinity/.test(steps.join(" ")),l.id+" worked");
+    assert(Math.abs(lastNumber(steps.at(-1))-value)<=6e-4*Math.abs(value),l.id+" worked "+steps.at(-1)+" vs "+value);
   }
 }
 near(byId.osmosis.calc(...practice.osmosis.compare[1].slice(1))[2],0);

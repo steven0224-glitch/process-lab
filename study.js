@@ -298,8 +298,8 @@ const study = (()=>{
     const tasks=[[basic,0,...guide.basic],guide.extra];
     const deal=()=>{state.drill=exercise.drill(l,guide);state.attempts[2]={}};
     const drillTask=()=>{
-      const {conditions,output}=state.drill,others=l.calc(...conditions);
-      return [conditions,output,l.rule+"　같은 조건의 다른 값: "+l.outputs.map(([t,z],i)=>i===output?"":t+" "+val(others[i],z)).filter(Boolean).join(", "),NaN,""];
+      const {conditions,output}=state.drill;
+      return [conditions,output,worked(l,conditions,output).join("<br>"),NaN,""];
     };
     let target,correct,goal,unit,attempt;
     function progress(){
