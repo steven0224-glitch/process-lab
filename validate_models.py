@@ -234,6 +234,61 @@ def independent(key, a, b, c=None, d=None):
         # Force balance on the sphere: buoyant weight against 3 pi mu d u.
         u = brentq(lambda u: b*9.80665*np.pi*d**3/6-3*np.pi*mu*d*u, 0, 1, xtol=1e-18, rtol=1e-14)
         return 1000*u, fluids.Reynolds(V=u, D=d, rho=1000., mu=mu), 1/u/60
+    if key == "speed":
+        m, beta = b/1000, b/1000/(2*8.314462618*a)
+        # Moments of the Maxwell-Boltzmann distribution, in units of the most probable speed.
+        weight = lambda p: quad(lambda x: x**p*np.exp(-x*x), 0, np.inf, epsabs=1e-13)[0]
+        mean = weight(3)/weight(2)/np.sqrt(beta)
+        flux = lambda M: np.sqrt(8*8.314462618*a/(np.pi*M/1000))/4
+        return np.sqrt(weight(4)/weight(2)/beta), mean, flux(b)/flux(c)
+    if key == "haldane":
+        rate = lambda s: 10*s/(b+s+s*s/c)
+        slope = lambda s: (b+s+s*s/c)-s*(1+2*s/c)
+        best = brentq(slope, 1e-9, 1e3, xtol=1e-12, rtol=1e-14)
+        return rate(a), rate(best), best
+    if key == "mixheat":
+        x = a/100
+        # Partial molar property from the total enthalpy n B x1 x2 by complex-step differentiation.
+        total = lambda n1, n2: b*n1*n2/(n1+n2)
+        return total(x, 1-x), -1000*total(x, 1-x)/c, (total(x+1e-20j, 1-x)).imag/1e-20
+    if key == "virial":
+        RT, y, Bij = 83.14462618*200, np.array([a_/100 for a_ in (b, 100-b)]), np.array([[-35.2, c], [c, -105.]])
+        # ln phi_i = P/RT (2 sum_j y_j B_ij - B_mix)
+        ln = a/RT*(2*Bij@y-y@Bij@y)
+        phi = np.exp(ln)
+        return phi[0], phi[1], y[0]*phi[0]*a
+    if key == "nucleus":
+        gv = 1.16e9*a/1337
+        energy = lambda r: 4*np.pi*r*r*b-4/3*np.pi*r**3*gv
+        r = brentq(lambda r: 2*b/r-gv, 1e-11, 1e-6, xtol=1e-22, rtol=1e-14)
+        # Spherical cap volume relative to the full sphere.
+        t = np.radians(c)
+        cap = quad(lambda z: np.pi*(1-z*z), np.cos(t), 1, epsabs=1e-14)[0]/(4/3*np.pi)
+        return r*1e9, energy(r)*1e19, energy(r)*cap*1e19
+    if key == "msmpr":
+        size = a*b
+        mass = lambda lo: quad(lambda z: z**3*np.exp(-z), lo, np.inf, epsabs=1e-14)[0]
+        peak = brentq(lambda z: 3*z*z-z**3, 1, 10, xtol=1e-13)
+        number = quad(lambda z: z*np.exp(-z), 0, np.inf, epsabs=1e-13)[0]
+        return peak*size, number*size, 100*mass(c/size)/mass(0)
+    if key == "zone":
+        # Solute balance on the moving zone: dC_L/dz = C0 - k C_L, starting from C0.
+        liquid = solve_ivp(lambda z, y: c-b*y, [0, max(a, 1e-9)], [c], method="DOP853", rtol=1e-12, atol=1e-11).y[0, -1]
+        return b*liquid, liquid, 100*(1-b*liquid/c)
+    if key == "immob":
+        transfer = lambda s: a*1e-3*(b-s)
+        surface = brentq(lambda s: transfer(s)-c*s/(2+s), 0, b, xtol=1e-14, rtol=1e-14)
+        return surface, transfer(surface), 100*transfer(surface)/(c*b/(2+b))
+    if key == "sterile":
+        lnk = np.log(2.54)+quad(lambda t: 283000/8.314462618/t**2, 394.15, a+273.15, epsabs=1e-13)[0]
+        logs = np.log(b)+6*np.log(10)+c*np.log(10)+3*np.log(10)
+        return logs/np.exp(lnk), logs, np.exp(lnk)
+    if key == "scaleup":
+        d1, d2 = c/100, a*c/100
+        # Power number 5; volume scales with the cube of the diameter.
+        pv = lambda N, D: 5*1000*(N/60)**3*D**5/D**3
+        same = brentq(lambda N: pv(N, d2)-pv(b, d1), 1e-3, 1e4, xtol=1e-11, rtol=1e-14)
+        return same, b*d1/d2, np.pi*same/60*d2
     if key == "vdw":
         # Scan for the pressure whose molar-volume cubic has the given volume as a root.
         v, RT = a/c, 8.314462618e-2*b
@@ -467,7 +522,7 @@ tools = {
     "vapor":"SciPy · Vapor pressure equation", "osmosis":"SciPy · Pressure equilibrium",
     "enzyme":"SciPy · Rate equation", "flash":"SciPy · Vapor-liquid equilibrium",
     "polymer":"NumPy · Functional group balance",
-    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "npsh":"SciPy · Pressure balance", "stoich":"SciPy · Linear programming", "henry":"SciPy · van 't Hoff integral", "precip":"SciPy · Solubility root", "affinity":"NumPy · Hydraulic power", "settling":"SciPy · Force balance", "wlf":"SciPy · Free-volume integral", "vdw":"SciPy · Cubic equation of state", "calor":"SciPy · Energy balance", "couette":"SciPy · Velocity profile integral", "steam":"SciPy · Clausius–Clapeyron integral", "rubber":"NumPy · Free energy derivative", "eis":"NumPy · Complex impedance", "cop":"SciPy · Entropy balance", "absorber":"SciPy · Transfer-unit integral", "adiabatic":"SciPy · Coupled balances", "npv":"SciPy · Cash-flow sum", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
+    "equilibrium":"SciPy · Reaction equilibrium", "damping":"SciPy · Differential equations", "lumped":"SciPy · Differential equations", "sweep":"NumPy · SI unit recomputation", "buffer":"SciPy · Charge balance", "gravity":"fluids · Mechanical energy balance", "fourier":"NumPy · Series and FTCS", "series":"SciPy · Differential equations", "tanks":"SciPy · Gamma RTD", "mixing":"SymPy · Free energy derivative", "azeotrope":"SciPy · Activity coefficient VLE", "column":"SciPy · McCabe–Thiele stages", "npsh":"SciPy · Pressure balance", "stoich":"SciPy · Linear programming", "henry":"SciPy · van 't Hoff integral", "precip":"SciPy · Solubility root", "affinity":"NumPy · Hydraulic power", "settling":"SciPy · Force balance", "wlf":"SciPy · Free-volume integral", "vdw":"SciPy · Cubic equation of state", "speed":"SciPy · Maxwell–Boltzmann moments", "haldane":"SciPy · Rate maximum", "mixheat":"NumPy · Partial molar derivative", "virial":"NumPy · Virial mixture sum", "nucleus":"SciPy · Free energy maximum", "msmpr":"SciPy · Population integral", "zone":"SciPy · Differential equation", "immob":"SciPy · Surface balance root", "sterile":"SciPy · Arrhenius integral", "scaleup":"SciPy · Power per volume root", "calor":"SciPy · Energy balance", "couette":"SciPy · Velocity profile integral", "steam":"SciPy · Clausius–Clapeyron integral", "rubber":"NumPy · Free energy derivative", "eis":"NumPy · Complex impedance", "cop":"SciPy · Entropy balance", "absorber":"SciPy · Transfer-unit integral", "adiabatic":"SciPy · Coupled balances", "npv":"SciPy · Cash-flow sum", "stability":"NumPy · Frequency response", "capacity":"SciPy · Linear programming", "fit":"SciPy · Least squares",
     "carburize":"SciPy · Error function", "lever":"SciPy · Linear equations", "ergun":"fluids · Packed bed", "radical":"SciPy · Quasi-steady radicals", "mayo":"NumPy · Chain-end balance", "chemostat":"SciPy · Steady-state root", "monod":"SciPy · Differential equations", "oxygen":"SciPy · Steady-state root", "blend":"SciPy · Distribution moments", "glass":"NumPy · Fox equation", "tafel":"SciPy · Physical constants", "limiting":"SciPy · Physical constants"
 }
 benchmarks = {}

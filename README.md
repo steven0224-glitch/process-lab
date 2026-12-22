@@ -1,6 +1,6 @@
 # Process Lab
 
-화학공학을 공부하는 학생을 위한 한국어 가상 실험실입니다. Level control, reactor, membrane filtration 실험과 학년별 계산 실습 69개를 브라우저에서 실행합니다. 외부 서버와 계정은 필요 없습니다. 화면의 공학 용어는 영어로 씁니다.
+화학공학을 공부하는 학생을 위한 한국어 가상 실험실입니다. Level control, reactor, membrane filtration 실험과 학년별 계산 실습 79개를 브라우저에서 실행합니다. 외부 서버와 계정은 필요 없습니다. 화면의 공학 용어는 영어로 씁니다.
 
 ## 시작하기
 
@@ -21,18 +21,18 @@ Tank, CSTR과 membrane 위 flow channel에서 **Vectors**를 켜면 particle 궤
 - 3학년 **Friction factor의 두 정의**: circular pipe laminar flow의 radial momentum balance를 수치로 풀어, particle이 반경별 velocity로 움직이고 centerline velocity가 mean velocity의 두 배인 parabolic profile을 함께 그립니다.
 - 1학년 **Heat exchanger의 temperature difference**: hot side heat capacity rate 입력과 counter-current·co-current 전환을 더했습니다. Energy balance로 cold side heat capacity rate를 구하고, cold inlet 20 °C 가정에서 길이 방향 두 fluid의 temperature를 그립니다. 성립하지 않는 조합은 그림에서 이유를 알려 줍니다.
 
-주소 없이 열면 **첫 화면**이 나옵니다. **Plate I**의 **Reflux ratio R** 슬라이더를 움직이면 binary distillation column 단면과 McCabe–Thiele 선도가 함께 다시 그려지고 Rmin, theoretical stage, feed stage가 바뀝니다(α = 2.5, z = 0.50, xD = 0.95, xB = 0.05, q = 1, constant molar overflow). Tray나 McCabe–Thiele 계단을 누르면 같은 단의 액체·증기 조성이 나옵니다. 아래 장치 카탈로그의 세 그림은 실험실과 같은 Stokes 해로 장치 안 액체를 움직입니다. **실험실 열기**는 `#tank`, **학년별 실습 69주제**는 `#study`, 머리글 왼쪽 **Process Lab** 로고는 `#home`으로 갑니다. 첫 화면으로 가면 실험 재생이 멈추고, 돌아오면 입력값과 재생 위치가 남아 있습니다.
+주소 없이 열면 **첫 화면**이 나옵니다. **Plate I**의 **Reflux ratio R** 슬라이더를 움직이면 binary distillation column 단면과 McCabe–Thiele 선도가 함께 다시 그려지고 Rmin, theoretical stage, feed stage가 바뀝니다(α = 2.5, z = 0.50, xD = 0.95, xB = 0.05, q = 1, constant molar overflow). Tray나 McCabe–Thiele 계단을 누르면 같은 단의 액체·증기 조성이 나옵니다. 아래 장치 카탈로그의 세 그림은 실험실과 같은 Stokes 해로 장치 안 액체를 움직입니다. **실험실 열기**는 `#tank`, **학년별 실습 79주제**는 `#study`, 머리글 왼쪽 **Process Lab** 로고는 `#home`으로 갑니다. 첫 화면으로 가면 실험 재생이 멈추고, 돌아오면 입력값과 재생 위치가 남아 있습니다.
 
-**학년별 실습**에는 69개 주제와 기본·응용 문제 138개가 있습니다. 학년은 추천 순서입니다. 먼저 질문을 읽고 **예상**에서 값이 커질지 작아질지 고르세요. 그림이 두 조건 사이를 움직이며 결과를 보여 줍니다. 주제가 많으면 **주제 검색**에 한글이나 영어로 입력하세요. 예를 들어 "증류"를 치면 distillation 실습이 나옵니다. 영어 용어의 뜻은 각 주제 아래 **이 주제의 용어**에서 볼 수 있습니다. 그림 위 버튼으로 두 조건을 다시 번갈아 볼 수 있습니다. 그래프 아래 **두 조건의 계산 결과와 해설**을 열면 두 기준 조건의 수치와 계산 도구를 확인할 수 있습니다. 슬라이더는 자유롭게 바꿀 수 있고, 비교표와 문제 조건은 고정됩니다.
+**학년별 실습**에는 79개 주제와 기본·응용 문제 158개가 있습니다. 학년은 추천 순서입니다. 먼저 질문을 읽고 **예상**에서 값이 커질지 작아질지 고르세요. 그림이 두 조건 사이를 움직이며 결과를 보여 줍니다. 주제가 많으면 **주제 검색**에 한글이나 영어로 입력하세요. 예를 들어 "증류"를 치면 distillation 실습이 나옵니다. 영어 용어의 뜻은 각 주제 아래 **이 주제의 용어**에서 볼 수 있습니다. 그림 위 버튼으로 두 조건을 다시 번갈아 볼 수 있습니다. 그래프 아래 **두 조건의 계산 결과와 해설**을 열면 두 기준 조건의 수치와 계산 도구를 확인할 수 있습니다. 슬라이더는 자유롭게 바꿀 수 있고, 비교표와 문제 조건은 고정됩니다.
 
 **직접 계산하기**에서 기본 또는 응용을 골라 단위 없이 숫자를 입력하고 **채점**을 누르세요. 숫자로 한 번 답하면 **계산 과정 보기**와 **문제 조건을 그림에 적용**을 이용할 수 있습니다. 오답은 해당 학년의 **다시 풀기**에 모입니다. 맞히면 목록에서 빠집니다. 그래프에 마우스를 올리면 그 지점의 값이 나오고, 누르면 그 조건으로 바뀝니다. 다른 조건을 움직이면 처음 곡선이 회색 점선으로 남습니다. **새 숫자**를 고르면 같은 주제의 조건이 매번 바뀌고, **다른 숫자로**를 누르면 다음 문제가 나옵니다. 맞힌 문제, 고른 예상, 새 숫자로 맞힌 개수는 이 브라우저에만 저장되어 새로고침해도 남고 **기록 지우기**로 지울 수 있습니다. 슬라이더 값은 새로고침하면 초기화됩니다.
 
 | 권장 순서 | 실습 | 학습 내용 |
 | --- | ---: | --- |
-| 1학년 | 13 | mass balance, recycle, limiting reactant, partial pressure, van der Waals gas, calorimeter, Henry's law, precipitation, titration curve, work의 부호, thermal resistance, heat exchanger, pipe flow |
-| 2학년 | 15 | tank 배수, 수치 안정성, Fourier series, shaft power, affinity laws, Couette flow, NPSH와 cavitation, refrigerator COP, saturation vapor pressure, steam distillation, reaction equilibrium, osmotic pressure, reaction pathway, competitive inhibition, second-order response |
-| 3학년 | 20 | vapor-liquid equilibrium, azeotrope, distillation, gas absorption, pipe friction, Stokes settling, packed bed, reactor 설계, series reaction, adiabatic reactor, diffusion, carburizing, lever rule, lumped cooling, catalyst, degree of polymerization, radical polymerization, copolymer composition, residence time distribution, tanks-in-series |
-| 4학년 | 21 | process response, closed-loop stability, least squares, viscoelasticity, free energy of mixing, molar mass 평균, Tg, WLF, rubber elasticity, cell potential, charge balance, peak current, Butler–Volmer, limiting current, impedance, chemostat, batch culture, oxygen transfer, 다단 recovery, NPV와 payback, bottleneck |
+| 1학년 | 14 | mass balance, recycle, limiting reactant, partial pressure, van der Waals gas, molecular speed, calorimeter, Henry's law, precipitation, titration curve, work의 부호, thermal resistance, heat exchanger, pipe flow |
+| 2학년 | 16 | tank 배수, 수치 안정성, Fourier series, shaft power, affinity laws, Couette flow, NPSH와 cavitation, refrigerator COP, saturation vapor pressure, steam distillation, reaction equilibrium, osmotic pressure, reaction pathway, competitive inhibition, substrate inhibition, second-order response |
+| 3학년 | 25 | vapor-liquid equilibrium, azeotrope, heat of mixing, fugacity coefficient, distillation, gas absorption, crystallization, pipe friction, Stokes settling, packed bed, reactor 설계, series reaction, adiabatic reactor, diffusion, carburizing, lever rule, nucleation, zone refining, lumped cooling, catalyst, degree of polymerization, radical polymerization, copolymer composition, residence time distribution, tanks-in-series |
+| 4학년 | 24 | process response, closed-loop stability, least squares, viscoelasticity, free energy of mixing, molar mass 평균, Tg, WLF, rubber elasticity, cell potential, charge balance, peak current, Butler–Volmer, limiting current, impedance, chemostat, batch culture, immobilized enzyme, oxygen transfer, sterilization, scale-up, 다단 recovery, NPV와 payback, bottleneck |
 
 각 주제 아래에서 **식을 세우는 법**, **적용 조건과 한계**, 참고 문헌을 확인할 수 있습니다. 실습의 수치와 도해는 학습용 예시입니다.
 

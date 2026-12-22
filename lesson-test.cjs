@@ -16,7 +16,9 @@ const checks={split:62.5,recycle:100*40/46,gas:81.0615,work:-20,wall:100,exchang
   carburize:0.23866867202909725,lever:100*(35-107*18.3/144)/(107*(61.9-18.3)/144),
   column:Math.log(361)/Math.log(3.5),stoich:72,henry:132*Math.exp(2400*(1/278.15-1/298.15)),precip:500/180,affinity:1.4**3*998*9.80665*20/36/.75/1000,
   settling:1000*1650*9.80665*25e-10/.018,wlf:-870/101.6,vdw:.08314462618*320/.45733-14.56,calor:57.75*65/735.35,couette:.8-2/15,
-  steam:Math.exp(16.3872-3885.7/320.17)+101.325*Math.exp(-88/8.314462618*(433.15/363.15-1)),rubber:.95*8.314462618*60*26/9,eis:10+100/(1+(2*Math.PI*10**1.5*.002)**2),npsh:(101325-1000*Math.exp(16.3872-3885.7/310.17))/(983*9.80665)-3,cop:253.15/55,absorber:3*Math.log(22/3),
+  steam:Math.exp(16.3872-3885.7/320.17)+101.325*Math.exp(-88/8.314462618*(433.15/363.15-1)),rubber:.95*8.314462618*60*26/9,eis:10+100/(1+(2*Math.PI*10**1.5*.002)**2),
+  speed:Math.sqrt(1200*8.314462618/.028),haldane:80/17,mixheat:-.96,virial:Math.exp(-20*27.928/16628.925236),nucleus:.26*1337/116,msmpr:270,zone:100-90*Math.exp(-.5),
+  immob:10*(Math.sqrt(.21)-.1),sterile:(Math.log(5)+15*Math.log(10))/(2.54*Math.exp(283000/8.314462618*(1/394.15-1/398.15))),scaleup:400/5**(2/3),npsh:(101325-1000*Math.exp(16.3872-3885.7/310.17))/(983*9.80665)-3,cop:253.15/55,absorber:3*Math.log(22/3),
   adiabatic:4/(.1*Math.exp(60000/8.314462618*(1/300-1/332))),npv:30*(1-1.08**-10)/.08-120,ergun:(150e-3*1e-3*.36/(.064e-6)+1.75*998e-6*.6/.064e-3)/1000,radical:833*5*Math.sqrt(.7*8.5e-6*.02/9.3e6)*60000,
   mayo:100*.18/.628,chemostat:8,monod:1.7289570557014762,oxygen:100/3,blend:1000/17,glass:80,
   tafel:2*Math.sinh(.05*96485.332/(8.314462618*298.15)),limiting:96485.332*1e-9*5/1e-5/10};
@@ -119,6 +121,16 @@ near(byId.mixing.calc(50,0,1)[0],Math.log(.5));
 {const L=byId.steam;for(const b of [110,160,220]){for(let T=60;T<100;T++)assert(L.calc(T+1,b,120)[0]>L.calc(T,b,120)[0]);const [,w,s]=L.calc(95,b,120);near(s,(100-w)/w);assert(L.calc(100,b,120)[0]>101.325)}}
 {const L=byId.rubber;near(L.calc(1,5,300)[0],0);near((L.calc(1+1e-7,5,300)[0]/1e-7)/1e3,3*L.calc(1,5,300)[2]/1e3);near(L.calc(2,5,400)[0]/L.calc(2,5,300)[0],4/3);}
 {const L=byId.eis;for(const r of [20,100,500])for(const c of [5,100])for(let p=-1;p<=5;p+=.5){const [x,y]=L.calc(p,r,c);near((x-10-r/2)**2+y*y,r*r/4)}}
+{const L=byId.speed;near(L.calc(1200,28,4)[0],2*L.calc(300,28,4)[0]);near(L.calc(300,40,40)[2],1);near(L.calc(300,40,10)[2],L.calc(300,40,10)[0]/L.calc(300,10,10)[0]);}
+{const L=byId.haldane;for(const m of [1,5,10])for(const i of [10,40,200]){const [,top,at]=L.calc(1,m,i);near(L.calc(at,m,i)[0],top);assert(L.calc(at*1.1,m,i)[0]<top&&L.calc(at*.9,m,i)[0]<top)}}
+{const L=byId.mixheat;for(const x of [10,50,90]){const [h,,a]=L.calc(x,-6,100),b=L.calc(100-x,-6,100)[2];near(x/100*a+(1-x/100)*b,h)}}
+{const L=byId.virial;near(L.calc(1,40,-60)[0]**30,L.calc(30,40,-60)[0]);near(L.calc(30,100,-60)[0],L.calc(30,100,-20)[0]);}
+{const L=byId.nucleus;const [r,G,H]=L.calc(230,.132,180);near(H,G);assert(Math.abs(r-1.32)<.01&&Math.abs(G-9.64)<.06,"Callister gold example");near(L.calc(230,.132,90)[2],G/2);}
+{const L=byId.msmpr;for(let l=50;l<500;l+=10)assert(L.calc(60,1,l+10)[2]<L.calc(60,1,l)[2]);near(L.calc(60,2,100)[0],2*L.calc(60,1,100)[0]);}
+{const L=byId.zone;for(const k of [.05,.3,.9]){near(L.calc(0,k,100)[0],100*k);near(L.calc(4,k,100)[1]*k,L.calc(4,k,100)[0])}}
+{const L=byId.immob;for(const k of [5,40,100])for(const s of [1,10,50])for(const v of [.05,.5,2]){const [y,r,e]=L.calc(k,s,v);near(r,k/1000*(s-y));assert(y>0&&y<s&&e<=100&&e>0)}}
+{const L=byId.sterile;near(L.calc(121,100,5)[1]-L.calc(121,10,5)[1],Math.log(10));near(L.calc(121,50,5)[2],2.54);}
+{const L=byId.scaleup;for(const r of [2,8,20]){const [n,t,v]=L.calc(r,400,5);near(n**3*r*r,400**3);near(t*r,400);near(v,Math.PI*400/60*.05*Math.cbrt(r))}}
 {const L=byId.affinity;near(L.calc(3500,100,100)[0]/L.calc(1750,100,100)[0],8);}
 {const L=byId.absorber;for(const r of [50,90,99]){let last=Infinity;for(const A of [1.1,1.5,2,3,5]){const [n,far]=L.calc(r,A,.6);assert(n<last&&n>far);last=n}}}
 {const L=byId.adiabatic;for(const x of [5,50,95]){const [t,iso]=L.calc(x,300,0);near(t,iso);assert(L.calc(x,300,50)[0]<iso)}}
@@ -153,7 +165,9 @@ const extraExpected={split:120,recycle:100/6,gas:74.826,work:30,wall:50,exchange
   buffer:8.7295371775732,gravity:4.396515513526111,fourier:46.51967335975545,
   series:Math.log(4)/.6,tanks:100*(1-1.6**-5),mixing:.5321227766016839,
   carburize:0.89163748,lever:100*(30-127*18.3/144)/(127*(61.9-18.3)/144),column:(.95-2/3)/(2/3-.4),stoich:45,henry:.066*44.01,precip:30-(40-Math.sqrt(280)),affinity:12.8,settling:.027/(9806.65*4e-10)/60,wlf:12-348/71.6,vdw:1/.95733-3.64/(.08314462618*400),calor:.0308*35*(886.8/917.6),couette:55,
-  steam:100*150*101.325*Math.exp(-88/8.314462618*(105/368.15))/(150*101.325*Math.exp(-88/8.314462618*(105/368.15))+18.015*Math.exp(16.3872-3885.7/325.17)),rubber:.95*8.314462618*35*3.5,eis:50*2*Math.PI/(1+4*Math.PI**2),npsh:(101325-1000*Math.exp(16.3872-3885.7/320.17))/(983*9.80665)+1.5,cop:10/(.6*273.15/45),absorber:Math.log(5.5),
+  steam:100*150*101.325*Math.exp(-88/8.314462618*(105/368.15))/(150*101.325*Math.exp(-88/8.314462618*(105/368.15))+18.015*Math.exp(16.3872-3885.7/325.17)),rubber:.95*8.314462618*35*3.5,eis:50*2*Math.PI/(1+4*Math.PI**2),
+  speed:.25,haldane:10,mixheat:21,virial:24*Math.exp(-40*31.968/16628.925236),nucleus:.15625*16*Math.PI/3*1e-3*(1337/2.9e11)**2*1e19,msmpr:100*Math.exp(-2)*19/3,zone:2000/3*(1-.7*Math.exp(-.9)),
+  immob:.01*(20-50*(Math.sqrt(.6884)-.82)),sterile:17*Math.log(10),scaleup:Math.PI,npsh:(101325-1000*Math.exp(16.3872-3885.7/320.17))/(983*9.80665)+1.5,cop:10/(.6*273.15/45),absorber:Math.log(5.5),
   adiabatic:340,npv:25*(1-1.15**-8)/.15-120,ergun:16.06396154,
   radical:833*8/Math.sqrt(.7*8.5e-6*9.3e6*.01),mayo:100*.48/.658,chemostat:.42*.5*(20-.42/.08),monod:10.65117998,
   oxygen:30,blend:330*(.5/300+.5/30),glass:1/(.7/372.15+.3/188.15)-273.15,

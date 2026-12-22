@@ -32,6 +32,16 @@ const study = (()=>{
     steamdist:'<a href="https://chem.libretexts.org/@go/page/95726" target="_blank" rel="noopener noreferrer">Nichols, Organic Chemistry Lab Techniques 5.5C절</a> · 물의 Antoine 상수는 Smith 외 8판 표 B.2',
     rubinstein7:"Rubinstein & Colby, Polymer Physics 7장 networks and gels · affine network model",
     bard11:"Bard, Faulkner & White, Electrochemical Methods 3판 11.3·11.4절",
+    kinetic:'<a href="https://openstax.org/books/chemistry-2e/pages/9-5-the-kinetic-molecular-theory" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 9.4·9.5절</a>',
+    haldane:"생물화학공학 강의자료 Ch4 · substrate inhibition",
+    mixheat:"Smith 외, Introduction to Chemical Engineering Thermodynamics 8판 11.1·11.2절",
+    smith10:"Smith 외, Introduction to Chemical Engineering Thermodynamics 8판 10장 · N₂–CH₄ virial coefficient 예제",
+    callister10:"Callister & Rethwisch, Materials Science and Engineering 10장 phase transformations · gold의 γ, ΔH<sub>f</sub>",
+    mccabe27:"화공재료 강의자료 crystallization · MSMPR crystal size distribution",
+    pfann:"Pfann, Trans. AIME 194, 747 (1952) · 한 번 훑은 zone melting",
+    immob:"생물화학공학 강의자료 Ch4 · external mass transfer와 Damköhler number",
+    sterile:"Stanbury 외, Principles of Fermentation Technology 5장 sterilization · k와 E<sub>a</sub>는 Deindoerfer & Humphrey 값",
+    scaleup:"생물화학공학 강의자료 scale-up · constant P/V와 constant tip speed",
     friction:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 3.4절 · Fanning 기준",
     fogler:"Fogler, Essentials of Chemical Reaction Engineering 국제판(2011) 2.4·2.5절",
     fick:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 14.1.3절 · total molar concentration 일정",
@@ -387,7 +397,7 @@ const study = (()=>{
         ` 조건에서 <b>${goal}</b> 값을 구하세요.`);
       byId("answerUnit").textContent=unit;
       byId("answerUnit").hidden=!unit;
-      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel","npsh","npv","wlf","couette"].includes(l.id);
+      byId("sign").hidden=!["work","diffusion","osmosis","potential","limiting","mixing","glass","vapor","tafel","npsh","npv","wlf","couette","mixheat"].includes(l.id);
       answer.setAttribute("aria-label",modes[mode]+" 문제 "+subscript.plain(goal)+" "+unit);
       answer.value=attempt.answer||"";
       byId("worked").open=false;

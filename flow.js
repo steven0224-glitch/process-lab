@@ -95,7 +95,7 @@ const flow=(()=>{
     tubeSelect.hidden=id!=="reactor";
     if(id==="counter")modeSelect.value=transferField.mode;
     bar.style.flexWrap=id==="counter"?"wrap":"";
-    if(hint.textContent!==caption)hint.textContent=caption;
+    if(hint.textContent!==caption)hint.innerHTML=subscript.html(caption.replace(/&/g,"&amp;").replace(/</g,"&lt;"));
     const changed=!items.length || !items[0].node.isConnected || !!rates.spill!==!!speeds.spill;
     if(changed){
       items=Array.from(root.querySelectorAll("[data-stream]"),node=>({
@@ -193,7 +193,7 @@ const flow=(()=>{
       case "chemostat":
         speeds={feed:18+130*a};caption="Dilution rate에 비례하는 feed와 outlet의 flow";break;
       case "oxygen":
-        speeds={air:20+.2*a,bubble:16+.16*a};caption=u>0?"kLa가 클수록 빠르게 오르는 bubble":"Oxygen이 바닥나 cell이 굶는 상태";break;
+        speeds={air:20+.2*a,bubble:16+.16*a};caption=u>0?"k_La가 클수록 빠르게 오르는 bubble":"Oxygen이 바닥나 cell이 굶는 상태";break;
       case "ergun":
         speeds={bed:14+8*a,grain:a>w?30+4*a:0};caption=a>w?"Fluidized bed · particle이 떠서 움직임":"Fixed bed · particle은 멈춰 있고 물만 지남";break;
       case "limiting":
@@ -280,6 +280,41 @@ const flow=(()=>{
       case "eis":
         speeds={ac:12+16*(a+1)};
         caption="Frequency가 높을수록 double layer를 통해 흐르는 ac current";break;
+      // ---- lab bench set ----
+      case "speed":{
+        const v2=u/w;
+        speeds={gas1:Math.max(8,Math.min(115,u*.042)),gas2:Math.max(8,Math.min(115,v2*.042)),
+          eff1:Math.max(10,Math.min(110,u*.05)),eff2:Math.max(10,Math.min(110,v2*.05))};
+        caption="Molar mass가 작고 temperature가 높을수록 빠른 molecule 속도와 effusion";break;
+      }
+      case "haldane":
+        speeds={mix:20+u*3.5,beam:36};
+        caption="Stirred cuvette의 substrate 결합과 spectrophotometer 측정";break;
+      case "mixheat":
+        speeds={feed1:a>0?14+a*.45:0,feed2:a<100?14+(100-a)*.45:0,mix:28};
+        caption=v>.05?"Exothermic mixing (ΔH_mix < 0) · adiabatic temperature 상승":v<-.05?"Endothermic mixing (ΔH_mix > 0) · adiabatic temperature 하강":"Pure component 상태 · mixing 열변화 없음";break;
+      case "nucleus":
+        speeds={melt:Math.max(10,36-(a-100)*.1)};
+        caption="Undercooling된 molten gold 속 homogeneous 구와 벽 위 heterogeneous nucleus";break;
+      case "immob":
+        speeds={rotor:24+a*2.4,feed:16+a*.9,diff:12+a*.7,sub:14+a*.4};
+        caption="k_L이 클수록 빨라지는 peristaltic pump 흐름과 얇아지는 liquid film";break;
+      // ---- plant set ----
+      case "virial":
+        speeds={gas:18+a*.7,n2:b>0?14+b*.35:0,ch4:b<100?14+(100-b)*.35:0};
+        caption="200 K 고압 cell 안 N₂·CH₄ 조성과 molecule 운동";break;
+      case "msmpr":
+        speeds={feed:14+3000/a,circ:40,out:14+3000/a,crys:20};
+        caption="Draft tube 순환과 residence time τ에 따른 crystallizer 흐름";break;
+      case "zone":
+        speeds={melt:28};
+        caption="RF coil이 녹인 molten zone 내부 대류";break;
+      case "sterile":
+        speeds={steam:22+(a-112)*2.6,spore:14+(a-112)*1.2};
+        caption="Temperature가 높을수록 빨라지는 steam 가열과 spore 사멸";break;
+      case "scaleup":
+        speeds={lab:b*.85,plant:u*.85};
+        caption="P/V를 맞출 때 lab과 plant impeller의 회전수 차이";break;
     }
     show(host,type,speeds,caption,field,pipeProfile);
   }

@@ -1,7 +1,7 @@
 "use strict";
 // "u_mf" and "e^(−t/τ)" in the lesson data become sub- and superscripts: <sub>, <sup> in HTML, shifted tspans in SVG, nothing in plain text.
 const subscript=(()=>{
-  const mark=/_(Carnot|calorimeter|copper|organic|water|plate|true|eng|ct|dl|sp|lm|cu|N₂|H₂|atm|sat|ad|OG|max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
+  const mark=/_(Carnot|mean|rms|opt|calorimeter|copper|organic|water|plate|true|eng|ct|dl|sp|lm|cu|N₂|H₂|atm|sat|ad|OG|max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
   return {
     // Hidden "_" and "^( )" keep textContent equal to the source string; they are neither drawn nor read aloud.
     html:s=>s.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g,"<i hidden>^(</i><sup>$1</sup><i hidden>)</i>").replace(mark,"<i hidden>_</i><sub>$1</sub>"),
@@ -1690,6 +1690,752 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       mark(X(u),Y(v),5.5,red)+
       note(118,188,"f_max "+slot(fmt(w),4)+" Hz",blue)+note(405,188,"Z′ "+slot(fmt(u),4)+" · −Z″ "+slot(fmt(v),4)+" Ω",red);
   }
+  // ---- lab bench set ----
+  case "speed":{
+    // Two-chamber effusion cell (left gas mixture, pinhole steel partition, right vacuum + gauge) + Maxwell-Boltzmann f(v) curves.
+    const mb=(vel,M)=>{
+      const q=(M/1000)/(2*Math.PI*8.314462618*a);
+      return 4*Math.PI*(q**1.5)*vel*vel*Math.exp(-(M/1000)*vel*vel/(2*8.314462618*a));
+    };
+    const X=vel=>270+270*vel/3000,yMax=.003,Y=f=>146-106*f/yMax;
+    const cbrtMin=Math.cbrt(2),cbrtSpan=Math.cbrt(200)-cbrtMin;
+    const rad=M=>2.5+2.8*(Math.cbrt(M)-cbrtMin)/cbrtSpan;
+    const r1=rad(b),r2=rad(c);
+    const hot=((a-100)/900).toFixed(2);
+    // Deterministic positions in left gas chamber (x: 34..108, y: 55..140)
+    const p1=[[46,66],[84,62],[56,92],[94,86],[44,124],[82,130]];
+    const p2=[[66,74],[100,66],[42,106],[74,108],[102,118],[62,134]];
+    const leftMols=p1.map(([mx,my],i)=>drift("gas1",i,glassware.bead(mx,my,r1,"blue"))).join("")+
+      p2.map(([mx,my],i)=>drift("gas2",i+6,glassware.bead(mx,my,r2,"amber"))).join("");
+    // Effused molecules in right vacuum chamber reflect effusion rate ratio w = r1/r2
+    const n1=Math.max(1,Math.min(5,Math.round(6*w/(1+w)))),n2=6-n1;
+    const rp=[[144,78],[168,68],[188,84],[148,116],[172,126],[192,110]];
+    const rightMols=rp.map(([mx,my],i)=>{
+      const is1=i<n1;
+      return drift(is1?"gas1":"gas2",i+12,glassware.bead(mx,my,is1?r1:r2,is1?"blue":"amber",.92));
+    }).join("");
+    const rig=`<defs>`+
+      `<clipPath id="spd-ch"><rect x="30" y="50" width="178" height="96"/></clipPath>`+
+      `<clipPath id="spd-plot"><rect x="270" y="40" width="270" height="106"/></clipPath>`+
+      `</defs>`+
+      shadow(119,162,104,6)+
+      // Left gas inlet valve & right vacuum port + dial vacuum gauge
+      run("M64 42V28",6)+`<rect x="54" y="23" width="20" height="5" rx="2" fill="url(#m-casing)" stroke="${dark}" stroke-width="1.1"/>`+
+      run("M218 98H231",7)+flange(227,98,.48)+
+      run("M174 42V28",6)+gauge(174,24,.06,.66)+
+      // Top and bottom bolted steel flanges
+      rect(16,40,206,10,rim,dark,3)+bolt(26,45,.46)+bolt(119,45,.46)+bolt(212,45,.46)+
+      rect(16,146,206,11,rim,dark,3)+bolt(26,151.5,.48)+bolt(80,151.5,.48)+bolt(158,151.5,.48)+bolt(212,151.5,.48)+
+      // Heavy side steel walls
+      rect(20,50,10,96,steel,dark,1.5)+rect(208,50,10,96,steel,dark,1.5)+
+      // Left gas chamber & right vacuum chamber glass backdrops
+      `<rect x="30" y="50" width="85" height="96" fill="#eaf5fc"/>`+
+      `<rect x="30" y="50" width="85" height="96" fill="#e86c30" opacity="${(.03+.18*Number(hot)).toFixed(2)}"/>`+
+      `<rect x="123" y="50" width="85" height="96" fill="#dce9f2"/>`+
+      `<g clip-path="url(#spd-ch)">`+
+      // Soft effusion cone from pinhole into vacuum chamber
+      `<path d="M120 96L206 64V132L120 100Z" fill="#ffffff" opacity=".24"/>`+
+      stream("eff1","M119 98Q156 86 202 72",2,"#1b87d6",0,.24)+
+      stream("eff2","M119 98Q156 110 202 124",2,"#df6828",11,.24)+
+      leftMols+rightMols+`</g>`+
+      // Glass reflection & highlights on both chambers
+      `<rect x="30" y="50" width="85" height="96" fill="url(#m-clear)" stroke="${trim}" stroke-width="1"/>`+
+      `<rect x="123" y="50" width="85" height="96" fill="url(#m-clear)" stroke="${trim}" stroke-width="1"/>`+
+      `<path d="M37 56V140M108 58V138M130 56V140M201 58V138" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".58"/>`+
+      // Center steel partition with narrow pinhole orifice at y=95..101
+      `<path d="M115 50H123V92L120.5 95H117.5L115 92Z" fill="${steel}" stroke="${dark}" stroke-width="1.3"/>`+
+      `<path d="M115 50H123V92L120.5 95H117.5L115 92Z" fill="url(#m-hatch)"/>`+
+      `<path d="M115 146H123V104L120.5 101H117.5L115 104Z" fill="${steel}" stroke="${dark}" stroke-width="1.3"/>`+
+      `<path d="M115 146H123V104L120.5 101H117.5L115 104Z" fill="url(#m-hatch)"/>`+
+      `<rect x="116" y="95" width="6" height="6" fill="#f7fcff" opacity=".7"/>`;
+    const refCurve="M"+many(81,i=>{const vel=3000*i/80;return (i?"L":"")+[X(vel),Y(mb(vel,c))].map(q=>q.toFixed(1)).join(" ")});
+    const mainPts=[...Array(81)].map((_,i)=>{const vel=3000*i/80;return [X(vel),Y(mb(vel,b))]});
+    const mainCurve="M"+mainPts.map(([px,py],i)=>(i?"L":"")+px.toFixed(1)+" "+py.toFixed(1)).join("");
+    const mainFill=mainCurve+`L540 146L270 146Z`;
+    const fRms=mb(u,b),rmsIn=u<=3000;
+    const rmsMark=rmsIn?path(`M${X(u).toFixed(1)} 40V146`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"')+(fRms<=yMax?mark(X(u),Y(fRms),5.2,red):""):"";
+    return rig+
+      note(405,24,"T "+slot(a,4)+" K · M "+slot(b,3)+" · M₂ "+slot(c,3))+axes(270,40,146,540,"m/s","f")+
+      `<g clip-path="url(#spd-plot)">`+
+      `<path d="${mainFill}" fill="#229eea" opacity=".12"/>`+
+      path(refCurve,"#6b747b",1.7,"none",'stroke-dasharray="6 4"')+
+      path(mainCurve,blue,2.6)+`</g>`+
+      rmsMark+
+      note(118,188,"r₁/r₂ "+slot(fmt(w),4),red)+
+      note(405,188,"rms "+slot(fmt(u),4)+" · mean "+slot(fmt(v),4)+" m/s",blue);
+  }
+  case "haldane":{
+    // Stirred thermostatted cuvette in spectrophotometer (v readout), substrate beads (S), enzyme complexes (blocked fraction) + Haldane vs MM curves.
+    const X=s=>270+270*s/100,Y=r=>146-106*r/10;
+    const den=b+a+a*a/c,fInh=(a*a/c)/den,fAct=a/den;
+    const nInh=Math.round(6*fInh),nAct=Math.min(6-nInh,Math.round(6*fAct));
+    const nFree=Math.round(12*a/100);
+    // 6 enzymes inside cuvette (2 cols x 3 rows); 2 amber beads = inhibited (ESS), 1 blue = active (ES), 0 = free
+    const ePos=[[68,74],[100,76],[66,99],[102,101],[68,124],[100,124]];
+    const enzymes=ePos.map(([ex,ey],i)=>{
+      const blocked=i<nInh,active=!blocked&&i<nInh+nAct;
+      const body=`<circle cx="${ex}" cy="${ey}" r="5.3" fill="url(#g-bead-cell)" stroke="${blocked?"#b83a14":dark}" stroke-width="${blocked?1.5:1}"/>`;
+      const subs=blocked
+        ?glassware.bead(ex-5.8,ey-2.5,2.7,"amber")+glassware.bead(ex+5.8,ey+2.5,2.7,"amber")
+        :active?glassware.bead(ex+5.6,ey-1.5,2.7,"blue"):"";
+      return drift("mix",i,body+subs);
+    }).join("");
+    const freePts=[[56,66],[84,65],[112,67],[58,88],[84,88],[111,90],[56,112],[85,113],[112,112],[58,133],[84,132],[110,134]];
+    const freeBeads=many(nFree,i=>drift("mix",i+6,glassware.bead(freePts[i][0],freePts[i][1],2.2,"amber",.88)));
+    const stirBar=drift("mix",2,`<rect x="74" y="138" width="20" height="4.2" rx="2" fill="#f8fcff" stroke="${dark}" stroke-width=".9"/>`);
+    const beamY=100;
+    const beamCol=u>4?"#e88b3a":"#55b8f2";
+    const lamp=rect(14,79,28,42,steel,dark,4)+rect(18,84,16,32,"url(#m-casing)",dark,2)+
+      `<rect x="40" y="92" width="6" height="16" rx="1.5" fill="url(#m-amber)" stroke="${dark}" stroke-width="1"/>`+
+      bolt(21,84,.36)+bolt(21,116,.36);
+    const detector=rect(126,79,26,42,steel,dark,4)+rect(134,84,14,32,"url(#m-casing)",dark,2)+
+      `<rect x="122" y="92" width="6" height="16" rx="1.5" fill="${rim}" stroke="${dark}" stroke-width="1"/>`+
+      bolt(145,84,.36)+bolt(145,116,.36);
+    const cable=`<path d="M139 79V64Q139 56 147 56H188V52" fill="none" stroke="${dark}" stroke-width="2.6"/>`+
+      `<path d="M139 79V64Q139 56 147 56H188V52" fill="none" stroke="#85a6be" stroke-width="1"/>`;
+    const beamIn=`<path d="M46 ${beamY}H122" stroke="${beamCol}" stroke-width="5" opacity=".2"/>`+
+      stream("beam",`M46 ${beamY}H122`,2.2,beamCol,0,.45);
+    const specMeter=glassware.meter(142,14,94,38,note(189,39,"v "+slot(fmt(u),4),"#f7fcff"));
+    const rig=shadow(84,167,82,5)+
+      rect(22,121,12,38,steel,dark,2)+rect(15,157,26,6,rim,dark,2)+
+      rect(133,121,12,38,steel,dark,2)+rect(126,157,26,6,rim,dark,2)+
+      glassware.stirrer(34,146,100,18,false)+
+      cable+lamp+detector+
+      glassware.beaker(48,52,72,94,.85,"url(#m-liquid)","#85d7f7",beamIn+freeBeads+enzymes+stirBar,{clipId:"g-hal",cap:true,ground:false,liqOp:(.3+.38*u/10).toFixed(2)})+
+      specMeter;
+    const mmPath="M"+many(61,i=>{const s=100*i/60;return (i?"L":"")+[X(s),Y(10*s/(b+s))].map(q=>q.toFixed(1)).join(" ")});
+    return rig+
+      note(405,24,"K_m "+slot(b.toFixed(1),3)+" · K_i "+slot(c,3)+" mM")+axes(270,40,146,540,"mM","v")+
+      path(`M${X(w).toFixed(1)} 40V146`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"')+
+      path(mmPath,"#6b747b",1.6,"none",'stroke-dasharray="6 5"')+
+      curve(60,t=>{const s=100*t;return [X(s),Y(10*s/(b+s+s*s/c))]},blue)+
+      `<circle cx="${X(w).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="4.2" fill="var(--sheet)" stroke="${blue}" stroke-width="2"/>`+
+      mark(X(a),Y(u),5.5,red)+
+      note(118,188,"v "+slot(fmt(u),4)+" mM/min",blue)+
+      note(405,188,"max "+slot(fmt(v),4)+" · S_opt "+slot(fmt(w),4)+" mM",red);
+  }
+  case "mixheat":{
+    // Adiabatic Dewar flask fed by twin burets (x1 vs 1-x1) + stirrer + thermal-colored thermometer + ΔH_mix vs x1 parabola with tangent.
+    const X=x=>270+270*x/100,Y=h=>40+106*(1.5-h)/4.5,y0=Y(0);
+    const mix=(p,q,t)=>Math.round(p+(q-p)*t);
+    const lerp3=(c0,c1,c2,t)=>t<.5
+      ?`rgb(${mix(c0[0],c1[0],t*2)} ${mix(c0[1],c1[1],t*2)} ${mix(c0[2],c1[2],t*2)})`
+      :`rgb(${mix(c1[0],c2[0],(t-.5)*2)} ${mix(c1[1],c2[1],(t-.5)*2)} ${mix(c1[2],c2[2],(t-.5)*2)})`;
+    // Two-stop warm/cool interpolation avoids muddy grey midtones at moderate ΔT
+    const tPos=Math.sqrt(Math.max(0,Math.min(1,v/50))),tNeg=Math.sqrt(Math.max(0,Math.min(1,-v/25)));
+    const liqCol=v>=0
+      ?lerp3([156,208,236],[244,186,118],[228,96,42],tPos)
+      :lerp3([156,208,236],[78,176,238],[22,112,208],tNeg);
+    const surfCol=v>=0
+      ?lerp3([200,234,250],[252,216,162],[252,168,116],tPos)
+      :lerp3([200,234,250],[138,214,252],[102,188,246],tNeg);
+    const buret=(bx,frac,fillUrl,key,col,seed)=>{
+      const h=30*Math.max(.08,Math.min(1,frac)),ly=46-h;
+      return `<rect x="${bx-5}" y="12" width="10" height="34" rx="2" fill="#eef7fc" stroke="${dark}" stroke-width="1.2"/>`+
+        `<rect x="${bx-4}" y="${ly.toFixed(1)}" width="8" height="${h.toFixed(1)}" fill="${fillUrl}" opacity=".84"/>`+
+        `<path d="M${bx-3.2} 46L${bx-1.1} 58H${bx+1.1}L${bx+3.2} 46Z" fill="#eef7fc" stroke="${dark}" stroke-width="1.1"/>`+
+        `<rect x="${bx-7.5}" y="48" width="15" height="3.8" rx="1.4" fill="url(#m-amber)" stroke="${dark}" stroke-width=".9"/>`+
+        (key?stream(key,`M${bx} 58V94`,2.2,col,seed,.52):"");
+    };
+    // External precision thermometer connected via thermal probe into Dewar; column color & height follow ΔT
+    const thFrac=Math.max(.08,Math.min(.95,.36+v/85));
+    const thTop=28,thBot=134,thLy=thBot-(thBot-thTop)*thFrac,thZero=thBot-(thBot-thTop)*.36;
+    const thFill=v>.05?"url(#g-heat)":v<-.05?"url(#m-liquid)":"#668ba6";
+    const therm=shadow(204,158,14,4)+
+      // Stainless probe linking Dewar interior to thermometer bulb
+      `<path d="M148 118H198" fill="none" stroke="${dark}" stroke-width="3.6" stroke-linecap="round"/>`+
+      `<path d="M148 118H198" fill="none" stroke="#c8d9e6" stroke-width="1.4" stroke-linecap="round"/>`+
+      `<rect x="195" y="18" width="18" height="134" rx="5" fill="url(#m-panel)" stroke="${dark}" stroke-width="1.3"/>`+
+      many(6,i=>`<path d="M207 ${(28+i*21).toFixed(1)}h${i%2?3:5}" stroke="${trim}" stroke-width="1"/>`)+
+      `<path d="M196 ${thZero.toFixed(1)}h5M207 ${thZero.toFixed(1)}h5" stroke="${dark}" stroke-width="1.4"/>`+
+      `<rect x="200.5" y="24" width="7" height="114" rx="3.5" fill="#eef7fc" stroke="${dark}" stroke-width="1.2"/>`+
+      `<rect x="202" y="${thLy.toFixed(1)}" width="4" height="${(138-thLy).toFixed(1)}" rx="1.6" fill="${thFill}"/>`+
+      `<circle cx="204" cy="142" r="6.4" fill="#eef7fc" stroke="${dark}" stroke-width="1.3"/>`+
+      `<circle cx="204" cy="142" r="4.8" fill="${thFill}"/>`+
+      `<circle cx="202.4" cy="140.4" r="1.4" fill="#fff" opacity=".75"/>`;
+    const swirl=many(5,i=>drift("mix",i,`<circle cx="${74+i*14}" cy="${108+(i%2)*14}" r="2.2" fill="#fff" opacity=".52"/>`));
+    const rig=`<defs>`+
+      `<clipPath id="mxh-in"><rect x="58" y="74" width="96" height="72" rx="5"/></clipPath>`+
+      `<clipPath id="mxh-plot"><rect x="270" y="40" width="270" height="106"/></clipPath>`+
+      `</defs>`+
+      shadow(106,162,72,6)+
+      // Outer stainless Dewar shell & fiber insulation
+      rect(38,68,136,88,steel,dark,9)+
+      rect(47,71,118,80,"url(#p-insul)",trim,6)+
+      rect(47,71,118,80,"url(#p-fiber)","none",6)+
+      // Inner glass Dewar cup & thermally colored mixture
+      rect(58,74,96,72,"#eaf5fc",trim,5)+
+      `<g clip-path="url(#mxh-in)">`+
+      `<rect x="56" y="92" width="100" height="56" fill="${liqCol}" opacity=".86"/>`+
+      `<ellipse cx="106" cy="92" rx="47" ry="3.8" fill="${surfCol}" stroke="${dark}" stroke-opacity=".4" stroke-width=".9"/>`+
+      swirl+
+      // Stirrer shaft & blades
+      `<rect x="104.4" y="64" width="3.2" height="68" fill="${steel}" stroke="${dark}" stroke-width=".85"/>`+
+      drift("mix",0,`<path d="M90 128L122 134M90 134L122 128" stroke="${dark}" stroke-width="2.5" stroke-linecap="round"/>`)+
+      `</g>`+
+      rect(58,74,96,72,"url(#g-glass)",trim,5)+
+      `<path d="M65 80V140M147 82V140" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".58"/>`+
+      // Insulated lid with bolts, stirrer hub, and buret grommets
+      rect(34,60,144,10,rim,dark,3)+bolt(43,65,.46)+bolt(169,65,.46)+
+      `<rect x="98" y="54" width="16" height="7" rx="2" fill="url(#m-casing)" stroke="${dark}" stroke-width="1"/>`+
+      `<rect x="70" y="58" width="12" height="5" rx="1.5" fill="url(#g-rubber)" stroke="${dark}" stroke-width=".9"/>`+
+      `<rect x="130" y="58" width="12" height="5" rx="1.5" fill="url(#g-rubber)" stroke="${dark}" stroke-width=".9"/>`+
+      buret(76,a/100,"url(#m-liquid)",a>0?"feed1":null,"#229eea",0)+
+      buret(136,(100-a)/100,"url(#g-liquid-amber)",a<100?"feed2":null,"#e37c36",9)+
+      therm;
+    const pPts=[...Array(51)].map((_,i)=>{const f=i/50;return [X(100*f),Y(b*f*(1-f))]});
+    const pCurve="M"+pPts.map(([px,py],i)=>(i?"L":"")+px.toFixed(1)+" "+py.toFixed(1)).join("");
+    const pArea=pCurve+`L540 ${y0.toFixed(1)}L270 ${y0.toFixed(1)}Z`;
+    const xa=a/100,slope=b*(1-2*xa);
+    const tanPath=`M270 ${Y(u+slope*(0-xa)).toFixed(1)}L540 ${Y(u+slope*(1-xa)).toFixed(1)}`;
+    return rig+
+      note(405,24,"B "+slot(b.toFixed(1),3,true)+" kJ/mol · C_P "+slot(c,3))+
+      axes(270,40,146,540,"x₁","ΔH")+
+      path(`M270 ${y0.toFixed(1)}H540`,"var(--axis)",1.4)+
+      `<text class="axis" x="262" y="${(y0+5).toFixed(1)}" text-anchor="end" fill="var(--quiet)">0</text>`+
+      `<g clip-path="url(#mxh-plot)">`+
+      `<path d="${pArea}" fill="${b<0?"#e46b30":"#229eea"}" opacity=".14"/>`+
+      path(tanPath,"#6b747b",1.4,"none",'stroke-dasharray="5 4"')+
+      path(pCurve,blue,2.6)+`</g>`+
+      mark(X(a),Y(u),5.5,v>0?red:blue)+
+      signed(118,188,"ΔT "+fmt(v)+" K",v>0?red:blue,4)+
+      note(405,188,"ΔH_mix "+slot(fmt(u),4,true)+" · ΔH₁ "+slot(fmt(w),4,true),blue);
+  }
+  case "nucleus":{
+    // Induction-heated crucible of molten gold with floating spherical nucleus + wall-wetted spherical cap (radius ~ r*, angle θ) + ΔG(r) curves.
+    const gv=1.16e9*a/1337,cTh=Math.cos(c*Math.PI/180),sTh=(2+cTh)*(1-cTh)**2/4;
+    const dG=r=>4*Math.PI*10*b*r*r-(4/3)*Math.PI*(gv/1e8)*r*r*r;
+    const X=r=>270+270*r/6,Y=g=>40+106*(80-g)/90,y0=Y(0);
+    const hot=((300-a)/200).toFixed(2);
+    // Scaled visual radius for both homogeneous sphere and heterogeneous cap (r* ranges 0.61–4.61 nm)
+    const R=6.8+11.2*Math.min(1,Math.max(0,(u-.5)/4.2));
+    const wallY=138,capX=134;
+    const thRad=c*Math.PI/180,dx=R*Math.sin(thRad);
+    const capShape=c>=178
+      ?`<circle cx="${capX}" cy="${(wallY-R).toFixed(1)}" r="${R.toFixed(1)}" fill="url(#nuc-gold)" stroke="${dark}" stroke-width="1.2"/>`
+      :`<path d="M${(capX-dx).toFixed(1)} ${wallY}A${R.toFixed(1)} ${R.toFixed(1)} 0 ${c>90?1:0} 1 ${(capX+dx).toFixed(1)} ${wallY}Z" fill="url(#nuc-gold)" stroke="${dark}" stroke-width="1.2"/>`;
+    // Short contact-angle tangent tick at right triple-junction
+    const tanLen=14,tx=capX+dx-tanLen*Math.cos(thRad),ty=wallY-tanLen*Math.sin(thRad);
+    const angleGuide=c<178?`<path d="M${(capX+dx).toFixed(1)} ${wallY}L${tx.toFixed(1)} ${ty.toFixed(1)}" stroke="#fff7d6" stroke-width="1.4" stroke-dasharray="2.5 2"/>`:"";
+    const floatNuc=drift("melt",0,
+      `<circle cx="84" cy="94" r="${R.toFixed(1)}" fill="url(#nuc-gold)" stroke="${dark}" stroke-width="1.2"/>`+
+      `<circle cx="${(84-R*.3).toFixed(1)}" cy="${(94-R*.3).toFixed(1)}" r="${(R*.24).toFixed(1)}" fill="#fffce8" opacity=".75"/>`);
+    // Induction coils wrapping crucible sides (4 turns) + copper power leads on left
+    const coilLeads=`<path d="M22 68H40M22 128H40" fill="none" stroke="${dark}" stroke-width="4.4" stroke-linecap="round"/>`+
+      `<path d="M22 68H40M22 128H40" fill="none" stroke="#e87938" stroke-width="2" stroke-linecap="round"/>`;
+    const coils=coilLeads+many(4,i=>{
+      const cy=68+i*20;
+      return `<circle cx="43" cy="${cy}" r="6.2" fill="url(#p-hot)" stroke="${dark}" stroke-width="1.3"/>`+
+        `<circle cx="41.5" cy="${cy-1.8}" r="1.7" fill="#ffe8c2" opacity=".75"/>`+
+        `<circle cx="181" cy="${cy}" r="6.2" fill="url(#p-hot)" stroke="${dark}" stroke-width="1.3"/>`+
+        `<circle cx="179.5" cy="${cy-1.8}" r="1.7" fill="#ffe8c2" opacity=".75"/>`;
+    });
+    const rig=`<defs>`+
+      `<radialGradient id="nuc-gold" cx=".34" cy=".26" r=".76"><stop offset="0" stop-color="#fff8d6"/><stop offset=".42" stop-color="#f5c954"/><stop offset=".78" stop-color="#c6861c"/><stop offset="1" stop-color="#7a4c0a"/></radialGradient>`+
+      `<clipPath id="nuc-melt"><rect x="61" y="62" width="102" height="76" rx="4"/></clipPath>`+
+      `<clipPath id="nuc-plot"><rect x="270" y="40" width="270" height="106"/></clipPath>`+
+      `</defs>`+
+      shadow(112,162,78,6)+
+      // Top digital temperature display showing T_m - ΔT
+      glassware.meter(22,10,180,34,note(112,33,"T_m−ΔT "+slot(1337-a,4)+" K","#ffd694"))+
+      // Ceramic crucible pedestal
+      rect(44,148,136,10,rim,dark,3)+bolt(53,153,.46)+bolt(171,153,.46)+
+      // Induction coils + refractory crucible walls
+      coils+
+      rect(50,52,124,96,"url(#m-casing)",dark,7)+
+      rect(56,56,112,86,"url(#p-brick)",dark,4)+
+      rect(61,62,102,76,"#5a2b18",dark,3)+
+      // Molten gold pool + floating sphere + wall-wetted spherical cap
+      `<g clip-path="url(#nuc-melt)">`+
+      `<rect x="61" y="68" width="102" height="70" fill="url(#p-molten)" opacity="${(.8+.16*Number(hot)).toFixed(2)}"/>`+
+      `<ellipse cx="112" cy="68" rx="50" ry="3.8" fill="#ffe4a6" stroke="#9e4314" stroke-width=".9"/>`+
+      many(4,i=>drift("melt",i+2,`<circle cx="${74+i*24}" cy="${114-(i%2)*28}" r="1.8" fill="#fff1c4" opacity=".42"/>`))+
+      `<path d="M61 137.5H163" stroke="#e4d0bc" stroke-width="1.2" opacity=".7"/>`+
+      floatNuc+capShape+angleGuide+`</g>`+
+      `<path d="M66 72V132" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".35"/>`;
+    const homPath="M"+many(73,i=>{const r=6*i/72;return (i?"L":"")+[X(r),Y(dG(r))].map(q=>q.toFixed(1)).join(" ")});
+    const hetPath="M"+many(73,i=>{const r=6*i/72;return (i?"L":"")+[X(r),Y(sTh*dG(r))].map(q=>q.toFixed(1)).join(" ")});
+    return rig+
+      note(405,24,"γ "+slot(b.toFixed(2),3)+" J/m² · θ "+slot(c,3)+"°")+
+      axes(270,40,146,540,"nm","ΔG")+
+      path(`M270 ${y0.toFixed(1)}H540`,"var(--axis)",1.3)+
+      `<text class="axis" x="262" y="${(y0+5).toFixed(1)}" text-anchor="end" fill="var(--quiet)">0</text>`+
+      `<g clip-path="url(#nuc-plot)">`+
+      path(`M${X(u).toFixed(1)} 40V146`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"')+
+      path(homPath,blue,2.6)+
+      path(hetPath,red,2,"none",'stroke-dasharray="6 4"')+`</g>`+
+      (v<=80?mark(X(u),Y(v),5.2,blue):"")+
+      (w<=80?mark(X(u),Y(w),4.8,red):"")+
+      note(118,188,"r* "+slot(fmt(u),4)+" nm",blue)+
+      note(405,188,"ΔG* "+slot(fmt(v),4)+" / "+slot(fmt(w),4)+"×10⁻¹⁹ J",red);
+  }
+  case "immob":{
+    // Packed enzyme-bead glass column + peristaltic pump (rotor = k_L) + magnified bead surface (film ~ 1/k_L, enzyme dots ~ V_max) + surface balance plot.
+    const X=s=>270+270*s/50,Y=r=>146-106*Math.sqrt(Math.max(0,r)/2.2);
+    // Column packed beads (3 cols x 6 rows)
+    const colBeads=many(18,i=>{
+      const bx=75+(i%3)*12+(Math.floor(i/3)%2?2:-2),by=46+Math.floor(i/3)*15.5;
+      return glassware.bead(bx,by,5.1,"amber",.92);
+    });
+    // Peristaltic pump with 3 rotating rollers
+    const pump=`<g transform="translate(36 122)">`+
+      shadow(0,32,24,4)+
+      rect(-20,16,40,10,rim,dark,2.5)+bolt(-14,21,.38)+bolt(14,21,.38)+
+      `<circle r="21" fill="url(#m-panel)" stroke="${dark}" stroke-width="1.6"/>`+
+      `<circle r="15.5" fill="url(#m-casing)" stroke="${dark}" stroke-width="1.2"/>`+
+      `<circle r="12.5" fill="none" stroke="#85d4f6" stroke-width="3.2" opacity=".82"/>`+
+      `<g data-stream="rotor" data-kind="rotor">`+
+      many(3,i=>`<g transform="rotate(${120*i})"><path d="M0 0V-10.5" stroke="${rim}" stroke-width="2.4"/><circle cy="-10.5" r="3.6" fill="${steel}" stroke="${dark}" stroke-width="1"/></g>`)+
+      `</g><circle r="4.2" fill="${rim}" stroke="${dark}" stroke-width="1.1"/></g>`;
+    // Tubing connecting pump -> bottom of column -> top exit
+    const tubing=run("M14 134H22M36 101V90Q36 82 44 82H54V151H89V144M89 30V18H116",7)+
+      stream("feed","M36 101V82H54V151H89V18H116",2.6,"#229eea",0,.45)+
+      `<rect x="83.5" y="144" width="11" height="5" rx="1.5" fill="${steel}" stroke="${dark}" stroke-width="1"/>`+
+      `<rect x="83.5" y="25" width="11" height="5" rx="1.5" fill="${steel}" stroke="${dark}" stroke-width="1"/>`;
+    // Glass packed column
+    const col=`<defs>`+
+      `<clipPath id="imm-col"><rect x="66" y="38" width="46" height="102" rx="4"/></clipPath>`+
+      `<clipPath id="imm-plot"><rect x="270" y="40" width="270" height="106"/></clipPath>`+
+      `</defs>`+
+      shadow(89,158,34,5)+
+      rect(64,34,50,108,"#eaf5fc",dark,5)+
+      `<g clip-path="url(#imm-col)">`+
+      `<rect x="64" y="36" width="50" height="106" fill="url(#m-liquid)" opacity=".36"/>`+
+      stream("feed","M89 138V40",3.2,"#229eea",7,.4)+
+      colBeads+`</g>`+
+      rect(66,36,46,104,"url(#g-glass)","none",4)+
+      `<path d="M72 42V134M106 44V134" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".58"/>`+
+      rect(62,30,54,8,rim,dark,2)+bolt(68,34,.38)+bolt(110,34,.38)+
+      rect(62,138,54,8,rim,dark,2)+bolt(68,142,.38)+bolt(110,142,.38);
+    // Magnified bead surface inside loupe: liquid film thickness ~ 1/k_L, enzyme dots ~ V_max, substrate ~ S0 & Ss
+    const filmW=5+27*(5/a),beadR=56,beadCx=114,beadCy=92;
+    const nEnz=Math.max(2,Math.min(12,Math.round(1+c*5.5)));
+    const enzDots=many(nEnz,i=>{
+      const ang=(-.54+1.08*(i+.5)/nEnz);
+      const ex=beadCx+(beadR+1.5)*Math.cos(ang),ey=beadCy+(beadR+1.5)*Math.sin(ang);
+      return glassware.bead(ex,ey,2.7,"cell");
+    });
+    const nBulk=Math.max(2,Math.min(9,Math.round(1+8*b/50)));
+    const bulkSubs=many(nBulk,i=>{
+      const sy=60+((i*17+7)%64);
+      const edgeX=beadCx+beadR+filmW+4,span=Math.max(6,220-edgeX);
+      const sx=Math.min(221,edgeX+((i*13)%Math.round(span)));
+      return drift("sub",i,glassware.bead(sx,sy,2.4,"blue",.92));
+    });
+    const nSurf=Math.max(0,Math.min(5,Math.round(5*u/b)));
+    const surfSubs=many(nSurf,i=>{
+      const ang=(-.38+.76*(i+.5)/Math.max(1,nSurf));
+      const sx=beadCx+(beadR+Math.min(filmW*.55,8))*Math.cos(ang),sy=beadCy+(beadR+Math.min(filmW*.55,8))*Math.sin(ang);
+      return drift("diff",i+10,glassware.bead(sx,sy,2.2,"blue",.85));
+    });
+    const loupeInside=`<rect x="136" y="44" width="96" height="96" fill="#e6f5fd"/>`+
+      // Liquid film halo around bead surface (outer radius = beadR + filmW)
+      `<circle cx="${beadCx}" cy="${beadCy}" r="${(beadR+filmW).toFixed(1)}" fill="#65d4f8" fill-opacity=".35" stroke="#1b7fc4" stroke-width="1.2" stroke-dasharray="3.5 3"/>`+
+      stream("diff",`M${(beadCx+beadR+filmW+4).toFixed(1)} 92H${(beadCx+beadR+3).toFixed(1)}`,2,"#1885d2",0,.5)+
+      // Solid enzyme support bead
+      `<circle cx="${beadCx}" cy="${beadCy}" r="${beadR}" fill="url(#g-sediment)" stroke="${dark}" stroke-width="1.5"/>`+
+      enzDots+surfSubs+bulkSubs;
+    const loupe=glassware.loupe(184,92,45,loupeInside,112,88,"g-imm");
+    const mmCurve="M"+many(61,i=>{const s=50*i/60;return (i?"L":"")+[X(s),Y(c*s/(2+s))].map(q=>q.toFixed(1)).join(" ")});
+    const mtCurve="M"+many(41,i=>{const s=b*i/40;return (i?"L":"")+[X(s),Y((a/1000)*(b-s))].map(q=>q.toFixed(1)).join(" ")});
+    const rIdeal=c*b/(2+b);
+    return tubing+pump+col+loupe+
+      note(405,24,"k_L "+slot(a,3)+" µm/s · V_max "+slot(c.toFixed(2),3))+
+      axes(270,40,146,540,"mM","√v")+
+      `<g clip-path="url(#imm-plot)">`+
+      path(`M${X(u).toFixed(1)} ${Y(v).toFixed(1)}V146`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"')+
+      path(mmCurve,blue,2.6)+
+      path(mtCurve,red,2.1)+`</g>`+
+      `<circle cx="${X(b).toFixed(1)}" cy="${Y(rIdeal).toFixed(1)}" r="4" fill="var(--sheet)" stroke="${blue}" stroke-width="1.9"/>`+
+      mark(X(u),Y(v),5.5,red)+
+      note(118,188,"S_s "+slot(fmt(u),4)+" mM",blue)+
+      note(405,188,"r "+slot(fmt(v),4)+" · η "+slot(fmt(w),4)+"%",red);
+  }
+  // ---- plant set ----
+  case "virial":{
+    // Insulated 200 K cryostat bath housing thick-walled high-pressure gas cell, N2/CH4 cylinders + valves, pressure gauge (P), and phi1/phi2 vs P curves.
+    const y1=b/100,del=2*c+140.2;
+    const phi1=P=>Math.exp(P/(83.14462618*200)*(-35.2+(1-y1)**2*del));
+    const phi2=P=>Math.exp(P/(83.14462618*200)*(-105+y1*y1*del));
+    const X=P=>270+270*P/50,Y=p=>146-106*(p-.58)/.66;
+    // Molecules in the sight window: total count scales with P, N2/CH4 split matches y1.
+    const nTot=Math.max(4,Math.min(22,Math.round(3+a*.38)));
+    const n1=Math.round(nTot*y1);
+    const mols=many(nTot,i=>{
+      const cols=nTot<=6?3:nTot<=12?4:5,rows=Math.ceil(nTot/cols);
+      const r=Math.floor(i/cols),k=i%cols,inRow=r===rows-1?nTot-r*cols:cols;
+      const jx=(((i*37)%7)-3)*1.1,jy=(((i*53)%7)-3)*1.0;
+      const mx=94+((k+.5)/inRow)*56+jx,my=80+((r+.5)/rows)*48+jy;
+      const ang=((i*43)%6-2.5)*22;
+      const isN2=i<n1;
+      const body=isN2
+        ?`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${ang})">`+
+          `<path d="M-2.7 0H2.7" stroke="${dark}" stroke-width="1.8"/>`+
+          glassware.bead(-2.7,0,2.6,"blue")+glassware.bead(2.7,0,2.6,"blue")+`</g>`
+        :`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${ang})">`+
+          glassware.bead(-3,-2.2,1.6,"ink")+glassware.bead(3,-2.2,1.6,"ink")+
+          glassware.bead(-3,2.2,1.6,"ink")+glassware.bead(3,2.2,1.6,"ink")+
+          glassware.bead(0,0,2.8,"amber")+`</g>`;
+      return drift("gas",i,body);
+    });
+    // Left twin gas cylinders (N2 blue band, CH4 amber band) feeding manifold into cell.
+    const cyl=(x,band)=>
+      `<rect x="${x-9}" y="82" width="18" height="68" rx="6" fill="${steel}" stroke="${dark}" stroke-width="1.4"/>`+
+      `<path d="M${x-9} 90A9 9 0 0 1 ${x+9} 90" fill="${rim}" stroke="${dark}" stroke-width="1.2"/>`+
+      `<rect x="${x-8.2}" y="102" width="16.4" height="10" fill="${band}" opacity=".88"/>`+
+      `<rect x="${x-3.5}" y="72" width="7" height="11" rx="1.5" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>`+
+      `<path d="M${x-6} 72H${x+6}" stroke="${dark}" stroke-width="2.2" stroke-linecap="round"/>`+
+      `<rect x="${x-10}" y="147" width="20" height="5" rx="1.5" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>`;
+    const rig=`<defs><clipPath id="vir-win"><rect x="90" y="76" width="64" height="56" rx="6"/></clipPath>`+
+      `<linearGradient id="vir-cryo" x2="0" y2="1"><stop offset="0" stop-color="#e3f4fd"/><stop offset="1" stop-color="#9ad8f8"/></linearGradient></defs>`+
+      shadow(120,162,108,6)+
+      // Feed pipes from N2 and CH4 cylinders to top manifold into high-pressure cell
+      run("M20 72V22H122V56",6.5)+run("M46 72V34H122",6.5)+
+      (b>0?stream("n2","M20 72V22H122V56",2.6,"#1885d6",0,.55):"")+
+      (b<100?stream("ch4","M46 72V34H122",2.6,"#de6a28",9,.55):"")+
+      // Compact inline shutoff valves on N2 and CH4 lines
+      `<circle cx="72" cy="22" r="4.8" fill="${rim}" stroke="${dark}" stroke-width="1.1"/><path d="M72 13v4M67 13h10" stroke="${blue}" stroke-width="1.8" stroke-linecap="round"/>`+
+      `<circle cx="72" cy="34" r="4.8" fill="${rim}" stroke="${dark}" stroke-width="1.1"/><path d="M72 26v4M67 26h10" stroke="${red}" stroke-width="1.8" stroke-linecap="round"/>`+
+      cyl(20,blue)+cyl(46,red)+
+      // Side pressure line and gauge reading P (0–50 bar)
+      run("M170 76H214V64",6.5)+gauge(214,48,a/50,.72)+
+      // Outer insulated 200 K cryostat vessel
+      rect(62,56,120,98,steel,dark,8)+
+      rect(68,61,108,87,"url(#p-insul)",trim,5)+
+      rect(68,61,108,87,"url(#p-fiber)","none",5)+
+      // Cold bath interior around the gas cell
+      plant.rct(75,66,94,76,"url(#vir-cryo)",trim,4,1.1)+
+      `<path d="M76 74Q98 71 122 74T168 74" fill="none" stroke="#fff" stroke-width="1.6" opacity=".72"/>`+
+      // Thick-walled metal high-pressure cell submerged in cryostat
+      rect(81,68,82,72,steel,dark,5)+rect(81,68,82,72,"url(#m-hatch)",dark,5)+
+      bolt(86,73,.4)+bolt(158,73,.4)+bolt(86,135,.4)+bolt(158,135,.4)+
+      // High-pressure sapphire observation window with molecules
+      `<rect x="90" y="76" width="64" height="56" rx="6" fill="#edf7fe" stroke="${dark}" stroke-width="1.4"/>`+
+      `<g clip-path="url(#vir-win)">${mols}</g>`+
+      `<rect x="90" y="76" width="64" height="56" rx="6" fill="url(#m-clear)" stroke="${trim}" stroke-width="1"/>`+
+      `<path d="M97 82v44M147 84v40" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".62"/>`+
+      // Top cryostat flange lid & central feed gland
+      rect(58,50,128,9,rim,dark,2.5)+bolt(66,54.5,.45)+bolt(178,54.5,.45)+
+      rect(114,44,16,13,steel,dark,2)+
+      `<circle cx="20" cy="107" r="2.2" fill="#fff"/><circle cx="46" cy="107" r="2.2" fill="#fff"/>`;
+    // Single centered text with colored tspans so phi1 (blue) and phi2 (orange) match their curves without shifting width.
+    const phiRead=`<text x="405" y="188" text-anchor="middle"><tspan fill="${blue}">φ₁ ${slot(u.toFixed(3),4)}</tspan><tspan fill="${ink}"> · </tspan><tspan fill="${red}">φ₂ ${slot(v.toFixed(3),4)}</tspan></text>`;
+    return rig+
+      note(405,24,"y₁ "+slot(b,3)+"% · B₁₂ "+slot(c,3,true)+" cm³/mol")+
+      axes(270,40,146,540,"bar","φ")+
+      // Ideal gas reference line phi = 1 at fixed height
+      path(`M270 ${Y(1).toFixed(1)}H540`,"#6b747b",1.4,"none",'stroke-dasharray="6 5"')+
+      `<text class="axis" x="262" y="${(Y(1)+5).toFixed(1)}" text-anchor="end" fill="var(--quiet)">1</text>`+
+      path(`M${X(a).toFixed(1)} 40V146`,"var(--grid)",1.1,"none",'stroke-dasharray="3 3"')+
+      curve(60,s=>[X(50*s),Y(phi1(50*s))],blue)+
+      curve(60,s=>[X(50*s),Y(phi2(50*s))],red)+
+      mark(X(a),Y(u),5.5,blue)+mark(X(a),Y(v),5.5,red)+
+      note(118,188,"f₁ "+slot(w.toFixed(2),4)+" bar",blue)+phiRead;
+  }
+  case "msmpr":{
+    // Jacketed draft-tube crystallizer (crystal size scales with G*tau) discharging onto a sieve (mesh scales with c, retained pile scales with w) + z^3 e^-z mass distribution.
+    const gt=v,X=L=>270+270*L/1500,Y=val=>146-106*val/1.46;
+    const fz=L=>{const z=L/gt;return z*z*z*Math.exp(-z)};
+    // Dense sampling around the peak 3*G*tau and sieve opening c so narrow peaks (G*tau=10) never clip.
+    const rawPts=new Set([0,1500,c]);
+    for(let i=0;i<=120;i++)rawPts.add(1500*i/120);
+    for(const m of [.5,1,1.5,2,2.5,3,3.5,4,5,6]){const L=m*gt;if(L>0&&L<1500)rawPts.add(L)}
+    const Ls=[...rawPts].sort((p,q)=>p-q);
+    const fullPath="M"+Ls.map((L,i)=>(i?"L":"")+X(L).toFixed(1)+" "+Y(fz(L)).toFixed(1)).join("");
+    const rightLs=Ls.filter(L=>L>=c);
+    const shadePath=`M${X(c).toFixed(1)} 146`+rightLs.map(L=>`L${X(L).toFixed(1)} ${Y(fz(L)).toFixed(1)}`).join("")+`L540 146Z`;
+    // Faceted crystal polygon with specular facet highlight.
+    const crys=(x,y,r,ang=0,fill="#d9f2ff")=>
+      `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang})">`+
+      `<polygon points="0,${(-r).toFixed(1)} ${(r*.76).toFixed(1)},0 0,${r.toFixed(1)} ${(-r*.76).toFixed(1)},0" fill="${fill}" stroke="${dark}" stroke-width=".85"/>`+
+      (r>2.6?`<path d="M0 ${(-r*.62).toFixed(1)}L${(-r*.38).toFixed(1)} 0" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".82"/>`:"")+`</g>`;
+    // Crystal radius inside vessel scales clearly with G*tau (10..600 um).
+    const cRad=1.4+4.7*Math.pow((gt-10)/590,.46);
+    const spots=[[52,72],[64,88],[54,106],[62,122],[82,78],[92,96],[84,114],[94,126],[112,74],[122,90],[114,108],[122,122],[74,132],[102,132]];
+    const vesselCrys=many(spots.length,i=>{
+      const [sx,sy]=spots[i],sz=cRad*(.7+((i*37)%5)*.14);
+      return drift("crys",i,crys(sx,sy,sz,(i*29)%60-30,i%3?"#e2f5ff":"#b2e2fc"));
+    });
+    // Sieve on right (x=156..232): mesh aperture spacing scales with c (50..500 um), retained pile scales with w (%).
+    const meshStep=3.8+6.8*(c-50)/450;
+    const nMesh=Math.max(4,Math.floor(62/meshStep));
+    const meshLines=many(nMesh,i=>{
+      const mx=163+i*(62/(nMesh-1));
+      return `<path d="M${mx.toFixed(1)} 117v8" stroke="${dark}" stroke-width="1"/>`;
+    });
+    const retFrac=Math.max(0,Math.min(1,w/100));
+    const pileH=24*retFrac,nRet=Math.round(14*retFrac),nPass=Math.round(10*(1-retFrac));
+    const retCrys=many(nRet,i=>{
+      const col=i%5,row=Math.floor(i/5);
+      const px=171+col*11.5+(row%2?4:0),py=113-row*5.8;
+      return crys(px,py,Math.min(5,cRad*.92),(i*41)%50-25,"#c2eaff");
+    });
+    const passCrys=many(nPass,i=>{
+      const px=168+(i%5)*13+((i*7)%3),py=146-Math.floor(i/5)*5;
+      return crys(px,py,Math.max(1.4,cRad*.48),(i*31)%40-20,"#eaf7ff");
+    });
+    const rig=`<defs><clipPath id="msm-in"><path d="M44 50H132V122L98 144H78L44 122Z"/></clipPath></defs>`+
+      shadow(88,162,64,6)+shadow(194,162,42,5)+
+      // Feed pipe (left) and slurry discharge pipe to sieve (right)
+      run("M8 62H40",7.5)+stream("feed","M10 62H38",3.2,"#2196e3",0,.55)+flange(28,62,.5)+
+      run("M88 144V152H144V82H194V96",7)+stream("out","M88 144V152H144V82H194V96",3,"#38a5e8",6,.5)+
+      // Crystallizer feet + cooling jacket shell
+      foot(56,142)+foot(120,142)+
+      `<path d="M36 52H140V124L104 148H72L36 124Z" fill="#d8edf9" stroke="${dark}" stroke-width="1.5"/>`+
+      `<rect x="30" y="114" width="7" height="6" rx="1.5" fill="${steel}" stroke="${dark}" stroke-width="1"/>`+
+      `<rect x="139" y="64" width="7" height="6" rx="1.5" fill="${steel}" stroke="${dark}" stroke-width="1"/>`+
+      // Inner vessel & mother liquor
+      `<path d="M44 50H132V122L98 144H78L44 122Z" fill="#ebf6fd" stroke="${trim}" stroke-width="1.1"/>`+
+      `<g clip-path="url(#msm-in)">`+
+      `<rect x="44" y="64" width="88" height="82" fill="url(#m-liquid)" opacity=".54"/>`+
+      `<ellipse cx="88" cy="64" rx="44" ry="3.8" fill="#8adbf9" stroke="#1b66a0" stroke-width=".9"/>`+
+      // Draft tube walls & circulation streams (down inside tube, up outside annulus)
+      stream("circ","M88 70V124M68 124V72M108 124V72",2.2,"#68c9f5",4,.35)+
+      `<rect x="70" y="70" width="4" height="52" rx="1" fill="${steel}" stroke="${dark}" stroke-width="1"/>`+
+      `<rect x="102" y="70" width="4" height="52" rx="1" fill="${steel}" stroke="${dark}" stroke-width="1"/>`+
+      // Agitator shaft and pitched propeller inside draft tube
+      `<rect x="86.3" y="42" width="3.4" height="74" fill="${steel}" stroke="${dark}" stroke-width=".9"/>`+
+      `<path d="M76 112L88 115L100 112L99 118L88 115L77 118Z" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>`+
+      vesselCrys+`</g>`+
+      `<path d="M44 50H132V122L98 144H78L44 122Z" fill="url(#m-clear)" stroke="${trim}" stroke-width="1.1"/>`+
+      `<path d="M50 58V118M126 58V118" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>`+
+      // Top bolted headplate & drive motor
+      rect(34,42,108,10,steel,dark,3)+bolt(43,47,.44)+bolt(66,47,.44)+bolt(110,47,.44)+bolt(133,47,.44)+
+      part("drive",88,33,.46)+
+      // Sieve stack: retained crystal mound on mesh + bottom fines pan
+      rect(158,125,72,27,steel,dark,4)+rect(163,128,62,21,"#edf6fc",trim,2)+passCrys+
+      rect(156,115,76,11,rim,dark,2)+`<rect x="163" y="117" width="62" height="7" fill="#d9e7f2" stroke="${dark}" stroke-width=".9"/>`+
+      meshLines+`<path d="M163 120.5H225" stroke="${dark}" stroke-width="1"/>`+
+      // Side walls above mesh holding retained crystals
+      `<path d="M158 96V115M230 96V115" stroke="${dark}" stroke-width="3.2" stroke-linecap="round"/>`+
+      `<path d="M158 96V115M230 96V115" stroke="#c8dce9" stroke-width="1.4" stroke-linecap="round"/>`+
+      (pileH>1?`<path d="M162 115Q194 ${(114-pileH).toFixed(1)} 226 115Z" fill="#b4e2fa" stroke="#1b66a0" stroke-width="1" opacity=".65"/>`:"")+
+      retCrys+`<path d="M194 96v14" stroke="#38a5e8" stroke-width="2.2" stroke-dasharray="3 3"/>`;
+    const peakMark=u<=1500
+      ?path(`M${X(u).toFixed(1)} ${Y(27*Math.exp(-3)).toFixed(1)}V146`,"var(--grid)",1.1,"none",'stroke-dasharray="3 3"')+
+        mark(X(u),Y(27*Math.exp(-3)),5.5,blue)
+      :arrow(520,Y(fz(1410)),536,Y(fz(1500)),blue,2.2);
+    return rig+
+      note(405,24,"τ "+slot(a,3)+" min · G "+slot(b.toFixed(1),2)+" µm/min")+
+      axes(270,40,146,540,"µm","w")+
+      `<path d="${shadePath}" fill="#229eea" opacity=".24"/>`+
+      path(`M${X(c).toFixed(1)} 40V146`,red,1.5,"none",'stroke-dasharray="5 4"')+
+      path(fullPath,blue,2.6)+peakMark+mark(X(c),Y(fz(c)),4.8,red)+
+      note(118,188,"Sieve 위 "+slot(fmt(w),5)+"%",red)+
+      note(405,188,"L_D "+slot(fmt(u),5)+" · mean "+slot(fmt(v),4)+" µm",blue);
+  }
+  case "zone":{
+    // Quartz tube with 10*l ingot, moving RF heater coil + molten zone (at x/l = a), solidified impurity shading, lead-screw rail + stepper motor, and C_s vs x/l (sqrt scale 0–500 ppm).
+    const X=z=>270+27*z,Y=C=>146-106*Math.sqrt(Math.max(0,C)/500);
+    const barL=30,barW=180,zoneW=20,barY=74,barH=24;
+    // Molten zone center tracks a = x/l across [0..10] inside the 10*l rod.
+    const zx=barL+a*(barW/10),zL=Math.max(barL,zx-zoneW/2),zR=Math.min(barL+barW,zx+zoneW/2);
+    // Impurity shading: clean bright silver-blue at low C, dark murky slate at high C (strong contrast at default C0=100).
+    const impCol=C=>{
+      const q=Math.max(0,Math.min(1,Math.pow(C/500,.38)));
+      const mix=(p,r,t)=>Math.round(p+(r-p)*t);
+      return `rgb(${mix(244,54,q)} ${mix(250,72,q)} ${mix(255,92,q)})`;
+    };
+    const solidGrad=`<linearGradient id="zn-sol" gradientUnits="userSpaceOnUse" x1="${barL}" x2="${zL.toFixed(1)}">`+
+      many(13,i=>{
+        const f=i/12,pos=a*f,cs=c*(1-(1-b)*Math.exp(-b*pos));
+        return `<stop offset="${f.toFixed(3)}" stop-color="${impCol(cs)}"/>`;
+      })+`</linearGradient>`;
+    const rawCol=impCol(c);
+    // Subtle impurity speckles inside raw region (density rises with C0) and molten zone.
+    const nRaw=Math.max(2,Math.min(14,Math.round(2+c/40)));
+    const rawDots=many(nRaw,i=>{
+      const dx=zR+5+((i*37)%100)/100*Math.max(0,barL+barW-zR-10);
+      const dy=barY+5+((i*23)%15);
+      return dx<barL+barW-3?`<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="1.4" fill="#1e3142" opacity=".55"/>`:"";
+    });
+    const meltDots=many(5,i=>drift("melt",i,`<circle cx="${(zL+3+((i*5.2)%Math.max(4,zR-zL-6))).toFixed(1)}" cy="${barY+6+(i%3)*6}" r="1.5" fill="#fff2d2" opacity=".84"/>`));
+    // Split RF induction heater coil (back loops behind quartz tube + top/bottom copper rings) so the glowing orange molten zone stays clearly visible.
+    const coilX=Math.max(barL+10,Math.min(barL+barW-10,zx));
+    const rfBack=
+      `<rect x="${(coilX-10).toFixed(1)}" y="114" width="20" height="24" rx="2" fill="url(#m-casing)" stroke="${dark}" stroke-width="1.2"/>`+
+      bolt(coilX,126,.4)+
+      many(4,i=>{
+        const cx=coilX-9+i*6;
+        return `<rect x="${(cx-2).toFixed(1)}" y="55" width="4" height="62" rx="2" fill="#8b3414" stroke="${dark}" stroke-width=".9"/>`;
+      });
+    const rfFront=
+      `<rect x="${(coilX-13).toFixed(1)}" y="56" width="26" height="60" rx="5" fill="#ff9840" opacity=".16"/>`+
+      // Top and bottom copper coil caps framing the glowing molten zone without covering the ingot center
+      many(4,i=>{
+        const cx=coilX-9+i*6;
+        return `<rect x="${(cx-2.1).toFixed(1)}" y="55" width="4.2" height="15" rx="2" fill="url(#p-hot-v)" stroke="${dark}" stroke-width=".95"/>`+
+          `<rect x="${(cx-2.1).toFixed(1)}" y="102" width="4.2" height="15" rx="2" fill="url(#p-hot-v)" stroke="${dark}" stroke-width=".95"/>`;
+      })+
+      `<rect x="${(coilX-13).toFixed(1)}" y="48" width="26" height="7" rx="2" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>`+
+      (a<9.6?arrow(coilX+16,41,Math.min(224,coilX+36),41,red,2):"");
+    const rig=`<defs>${solidGrad}</defs>`+
+      shadow(120,162,108,5)+
+      // Support end brackets holding quartz tube + lead-screw rail + right stepper motor
+      rect(14,58,10,88,steel,dark,2)+rect(216,58,10,88,steel,dark,2)+
+      rect(10,144,220,11,rim,dark,2.5)+bolt(20,149.5,.45)+bolt(220,149.5,.45)+
+      // Lead screw + right drive motor
+      `<rect x="24" y="129" width="192" height="5" rx="1.5" fill="${rim}" stroke="${dark}" stroke-width="1"/>`+
+      many(15,i=>`<path d="M${30+i*12.5} 129l2.5 5" stroke="${trim}" stroke-width=".9"/>`)+
+      rect(224,118,16,24,"url(#m-casing)",dark,2.5)+
+      `<path d="M227 123h10M227 129h10M227 135h10" stroke="#87acbf" stroke-width="1.3"/>`+
+      rfBack+
+      // Quartz tube body (back glass)
+      `<rect x="22" y="64" width="196" height="44" rx="5" fill="#edf7fd" stroke="${dark}" stroke-width="1.4"/>`+
+      // Ingot rod: solidified purified zone (left), molten zone (orange), unrefined feed (right)
+      (zL>barL?`<rect x="${barL}" y="${barY}" width="${(zL-barL).toFixed(1)}" height="${barH}" fill="url(#zn-sol)"/>`:"")+
+      (zR<barL+barW?`<rect x="${zR.toFixed(1)}" y="${barY}" width="${(barL+barW-zR).toFixed(1)}" height="${barH}" fill="${rawCol}"/>`:"")+
+      rawDots+
+      `<rect x="${zL.toFixed(1)}" y="${barY}" width="${(zR-zL).toFixed(1)}" height="${barH}" fill="url(#p-molten)"/>`+
+      meltDots+
+      `<rect x="${barL}" y="${barY}" width="${barW}" height="${barH}" rx="2" fill="none" stroke="${dark}" stroke-width="1.3"/>`+
+      // Front quartz glass reflection + end seals
+      `<rect x="22" y="64" width="196" height="44" rx="5" fill="url(#p-glass-v)" stroke="${dark}" stroke-width="1.4"/>`+
+      `<path d="M28 70H212" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".68"/>`+
+      rect(20,61,7,50,rim,dark,1.5)+rect(213,61,7,50,rim,dark,1.5)+
+      rfFront;
+    return rig+
+      note(405,24,"k "+slot(b.toFixed(2),3)+" · C₀ "+slot(c,3)+" ppm")+
+      axes(270,40,146,540,"x/l","ppm")+
+      // Reference grid at 100 ppm on sqrt(0..500) scale + dashed C0 line
+      path(`M270 ${Y(100).toFixed(1)}H540`,"var(--grid)",1,"none",'stroke-dasharray="2 4"')+
+      path(`M270 ${Y(c).toFixed(1)}H540`,"#6b747b",1.4,"none",'stroke-dasharray="6 5"')+
+      path(`M${X(a).toFixed(1)} 40V146`,"var(--grid)",1.1,"none",'stroke-dasharray="3 3"')+
+      curve(80,s=>{const z=10*s;return [X(z),Y(c*(1-(1-b)*Math.exp(-b*z)))]},blue)+
+      mark(X(a),Y(u),5.5,red)+
+      note(118,188,"C_L "+slot(Math.round(v),4)+" ppm",red)+
+      note(405,188,"C_s "+slot(u.toFixed(1),4)+" ppm · 제거 "+slot(w.toFixed(1),3)+"%",blue);
+  }
+  case "sterile":{
+    // Jacketed industrial steam-sterilized fermenter (size scales with V^(1/3), safety valve, temperature meter, spore count = c) + log10(N) vs time line (0–60 min, -4..17 fixed).
+    const logN0=6+c+Math.log10(b),slope=w/Math.LN10;
+    const X=t=>270+270*t/60,Y=lg=>146-106*(lg+4)/21;
+    const hot=(a-112)/18;
+    // Tank dimensions scale linearly with V^(1/3) across 1..200 m^3; shifted right so top gauge stays clear of the temperature readout at 200 m^3.
+    const vFrac=(Math.cbrt(b)-1)/(Math.cbrt(200)-1);
+    const tw=54+48*vFrac,th=62+38*vFrac,cx=138,botY=150,topY=botY-th,L=cx-tw/2,R=cx+tw/2;
+    const ry=Math.max(8,tw*.13),pad=9,inL=L+pad,inW=tw-2*pad,inTop=topY+ry+2,inH=th-2*ry-4;
+    const nSpore=Math.round(3+(c-3)*3);
+    const spores=many(nSpore,i=>{
+      const cols=Math.min(5,Math.max(3,Math.round(inW/15))),rows=Math.ceil(nSpore/cols);
+      const r=Math.floor(i/cols),k=i%cols,inRow=r===rows-1?nSpore-r*cols:cols;
+      const sx=inL+4+((k+.5)/inRow)*(inW-8),sy=inTop+inH*.28+((r+.5)/rows)*(inH*.64);
+      const ang=((i*47)%5-2)*20;
+      return drift("spore",i,`<ellipse cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="2.6" ry="1.6" fill="url(#g-bead-cell)" stroke="${dark}" stroke-width=".6" transform="rotate(${ang} ${sx.toFixed(1)} ${sy.toFixed(1)})"/>`);
+    });
+    // Steam supply pipe with pneumatic valve from left entering bottom jacket; safety relief valve on top head.
+    const stmY=botY-18,jTop=topY+ry+6,jH=th-2*ry-10;
+    const prvX=cx+tw*.26,prvY=topY+2;
+    const safetyValve=
+      `<rect x="${(prvX-3).toFixed(1)}" y="${(prvY-14).toFixed(1)}" width="6" height="15" rx="1" fill="${steel}" stroke="${dark}" stroke-width="1"/>`+
+      `<rect x="${(prvX-5.5).toFixed(1)}" y="${(prvY-20).toFixed(1)}" width="11" height="7" rx="1.5" fill="url(#m-amber)" stroke="${dark}" stroke-width="1"/>`+
+      `<path d="M${(prvX+3).toFixed(1)} ${(prvY-9).toFixed(1)}h8v5" fill="none" stroke="${dark}" stroke-width="2.2" stroke-linecap="round"/>`;
+    const tempMeter=glassware.meter(8,10,96,32,note(56,32,slot(a,3)+" °C","#f7fcff"));
+    const rig=`<defs><clipPath id="st-in"><rect x="${inL.toFixed(1)}" y="${inTop.toFixed(1)}" width="${inW.toFixed(1)}" height="${inH.toFixed(1)}" rx="4"/></clipPath></defs>`+
+      shadow(cx,163,tw*.66+12,6)+
+      // Steam header, control valve, condensate return stub
+      run(`M8 ${stmY}H${(L-2).toFixed(1)}`,7)+
+      stream("steam",`M10 ${stmY}H${(L-3).toFixed(1)}`,3.2,"#e87032",0,.55)+
+      plant.valve(Math.min(46,L-22),stmY,.56,true)+
+      run(`M${(R+2).toFixed(1)} ${stmY+4}H${(R+16).toFixed(1)}`,5.5)+
+      // Vessel legs
+      part("foot",cx-tw*.3,botY-2,Math.min(.62,.42+vFrac*.2))+part("foot",cx+tw*.3,botY-2,Math.min(.62,.42+vFrac*.2))+
+      // Outer steam jacket shell (warmth intensifies with T)
+      `<rect x="${(L-4).toFixed(1)}" y="${jTop.toFixed(1)}" width="${(tw+8).toFixed(1)}" height="${jH.toFixed(1)}" rx="6" fill="#f7dfd2" stroke="${dark}" stroke-width="1.3"/>`+
+      `<rect x="${(L-4).toFixed(1)}" y="${jTop.toFixed(1)}" width="${(tw+8).toFixed(1)}" height="${jH.toFixed(1)}" rx="6" fill="url(#p-hot)" opacity="${(.22+.55*hot).toFixed(2)}"/>`+
+      // Main dished-head stainless fermenter body
+      `<path d="M${L.toFixed(1)} ${(topY+ry).toFixed(1)}A${(tw/2).toFixed(1)} ${ry.toFixed(1)} 0 0 1 ${R.toFixed(1)} ${(topY+ry).toFixed(1)}V${(botY-ry).toFixed(1)}A${(tw/2).toFixed(1)} ${ry.toFixed(1)} 0 0 1 ${L.toFixed(1)} ${(botY-ry).toFixed(1)}Z" fill="${steel}" stroke="${dark}" stroke-width="1.6"/>`+
+      // Cutaway medium window + broth + thermal glow + spores
+      plant.rct(inL,inTop,inW,inH,"#eef7fc",trim,4,1)+
+      `<g clip-path="url(#st-in)">`+
+      `<rect x="${inL.toFixed(1)}" y="${(inTop+inH*.18).toFixed(1)}" width="${inW.toFixed(1)}" height="${(inH*.84).toFixed(1)}" fill="url(#g-liquid-broth)" opacity=".82"/>`+
+      `<rect x="${inL.toFixed(1)}" y="${(inTop+inH*.18).toFixed(1)}" width="${inW.toFixed(1)}" height="${(inH*.84).toFixed(1)}" fill="#e86c30" opacity="${(.06+.24*hot).toFixed(2)}"/>`+
+      `<ellipse cx="${cx}" cy="${(inTop+inH*.18).toFixed(1)}" rx="${(inW/2-.8).toFixed(1)}" ry="3.2" fill="#f2e4bd" stroke="#8a7445" stroke-width=".8"/>`+
+      spores+`</g>`+
+      plant.rct(inL,inTop,inW,inH,"url(#m-clear)",trim,4,1)+
+      `<path d="M${(inL+5).toFixed(1)} ${(inTop+5).toFixed(1)}V${(inTop+inH-5).toFixed(1)}" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>`+
+      // Upper and lower girth flanges
+      plant.rct(L-3,topY+ry-2,tw+6,5,rim,dark,1.5,1.1)+bolt(L+3,topY+ry+.5,.38)+bolt(R-3,topY+ry+.5,.38)+
+      plant.rct(L-3,botY-ry-3,tw+6,5,rim,dark,1.5,1.1)+bolt(L+3,botY-ry-.5,.38)+bolt(R-3,botY-ry-.5,.38)+
+      // Safety valve + top pressure gauge (clear of meter even at V=200) + fixed digital temperature display
+      safetyValve+gauge(cx-tw*.18,topY-12,Math.min(1,.25+.65*hot),.46)+tempMeter;
+    const tEnd=Math.min(60,u),yEnd=u<=60?-3:logN0-slope*60;
+    const lineSvg=path(`M270 ${Y(logN0).toFixed(1)}L${X(tEnd).toFixed(1)} ${Y(yEnd).toFixed(1)}`,blue,2.7);
+    const endSvg=u<=60
+      ?path(`M${X(u).toFixed(1)} ${Y(-3).toFixed(1)}V146`,red,1.2,"none",'stroke-dasharray="3 3"')+
+        mark(X(u),Y(-3),5.5,red)
+      :arrow(518,Y(logN0-slope*55.2),536,Y(logN0-slope*59.1),blue,2.4);
+    return rig+
+      note(405,24,"V "+slot(b,3)+" m³ · log c "+slot(c.toFixed(1),2))+
+      axes(270,40,146,540,"min","log N")+
+      // Reference log N = 0 hairline and target log N = -3 dashed line
+      path(`M270 ${Y(0).toFixed(1)}H540`,"var(--grid)",1,"none",'stroke-dasharray="2 4"')+
+      path(`M270 ${Y(-3).toFixed(1)}H540`,red,1.4,"none",'stroke-dasharray="6 4"')+
+      `<text class="axis" x="262" y="${(Y(-3)+5).toFixed(1)}" text-anchor="end" fill="${red}">−3</text>`+
+      lineSvg+mark(270,Y(logN0),4,blue)+endSvg+
+      note(118,188,"t "+slot(u.toFixed(1),4)+" min",red)+
+      note(405,188,"∇ "+slot(v.toFixed(2),4)+" · k "+slot(w.toFixed(2),4)+" min⁻¹",blue);
+  }
+  case "scaleup":{
+    // Geometrically similar small glass lab fermenter + large steel plant fermenter (size scales with D2/D1, rotors spin at N1 and u) + N2 vs D2/D1 curves (0–520 rpm fixed).
+    const X=r=>270+270*(r-2)/18,Y=N=>146-106*N/520;
+    const pv=r=>b/r**(2/3),tip=r=>b/r;
+    // Perspective-foreshortened 6-blade Rushton turbine rotating around the vertical shaft.
+    const impeller=(cx,iy,rad,key)=>{
+      const blades=many(6,i=>`<rect x="${(rad*.32).toFixed(1)}" y="-2.4" width="${(rad*.68).toFixed(1)}" height="4.8" rx="1" fill="${steel}" stroke="${dark}" stroke-width=".95" transform="rotate(${60*i})"/>`);
+      return `<g transform="translate(${cx.toFixed(1)} ${iy.toFixed(1)}) scale(1 .38)">`+
+        `<g data-stream="${key}" data-kind="rotor">`+
+        `<circle r="${(rad*.58).toFixed(1)}" fill="${rim}" stroke="${dark}" stroke-width="1.1"/>`+blades+
+        `</g><circle r="${(rad*.22).toFixed(1)}" fill="${dark}"/></g>`;
+    };
+    const botY=150;
+    // Small lab glass fermenter (left): mild visual hint of D1 (4..10 cm) around compact base size.
+    const lw=38+6*(c-4)/6,lh=lw*1.25,lcx=40,lTop=botY-lh,lImpY=botY-lh*.3;
+    const labInside=
+      `<rect x="${(lcx-1.2).toFixed(1)}" y="${(lTop+4).toFixed(1)}" width="2.4" height="${(lImpY-lTop-4).toFixed(1)}" fill="${steel}" stroke="${dark}" stroke-width=".75"/>`+
+      impeller(lcx,lImpY,lw*.28,"lab");
+    // Curved speed-cue arcs above impellers (visual cue even under reduced motion).
+    const spinArc=(cx,y,rx,col,op=1)=>`<path d="M${(cx-rx).toFixed(1)} ${y.toFixed(1)}A${rx.toFixed(1)} ${(rx*.34).toFixed(1)} 0 0 1 ${(cx+rx).toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.4" stroke-linecap="round" opacity="${op.toFixed(2)}"/>`+
+      `<path d="M${(cx+rx-3).toFixed(1)} ${(y-2.2).toFixed(1)}L${(cx+rx+1).toFixed(1)} ${(y+.6).toFixed(1)}L${(cx+rx-3.5).toFixed(1)} ${(y+2).toFixed(1)}Z" fill="${col}" opacity="${op.toFixed(2)}"/>`;
+    const labRig=glassware.reactor(lcx,lTop,lw,lh,.76,"url(#m-liquid)","#8adbf9",labInside,{clipId:"su-lab",jacket:false,baffles:true,liqOp:.72})+
+      part("drive",lcx,lTop-6,.34)+spinArc(lcx,lTop-20,10+6*(b/800),blue,.85);
+    // Large steel plant fermenter (right): compressed geometric scale with D2/D1 (2..20).
+    const rFrac=(Math.pow(a/2,.42)-1)/(Math.pow(10,.42)-1);
+    const pw=58+56*rFrac,ph=Math.min(112,pw*1.12),pcx=162,pTop=botY-ph,pL=pcx-pw/2,pR=pcx+pw/2;
+    const pry=Math.max(8,pw*.13),ppad=9,pinL=pL+ppad,pinW=pw-2*ppad,pinTop=pTop+pry+3,pinH=ph-2*pry-6;
+    const pLiqY=pinTop+pinH*.22,pImpY=pinTop+pinH*.72;
+    const plantRig=`<defs><clipPath id="su-pl"><rect x="${pinL.toFixed(1)}" y="${pinTop.toFixed(1)}" width="${pinW.toFixed(1)}" height="${pinH.toFixed(1)}" rx="4"/></clipPath></defs>`+
+      shadow(pcx,163,pw*.66+10,6)+
+      part("foot",pcx-pw*.3,botY-2,Math.min(.62,.42+rFrac*.2))+part("foot",pcx+pw*.3,botY-2,Math.min(.62,.42+rFrac*.2))+
+      `<path d="M${pL.toFixed(1)} ${(pTop+pry).toFixed(1)}A${(pw/2).toFixed(1)} ${pry.toFixed(1)} 0 0 1 ${pR.toFixed(1)} ${(pTop+pry).toFixed(1)}V${(botY-pry).toFixed(1)}A${(pw/2).toFixed(1)} ${pry.toFixed(1)} 0 0 1 ${pL.toFixed(1)} ${(botY-pry).toFixed(1)}Z" fill="${steel}" stroke="${dark}" stroke-width="1.6"/>`+
+      plant.rct(pinL,pinTop,pinW,pinH,"#eaf5fc",trim,4,1)+
+      `<g clip-path="url(#su-pl)">`+
+      `<rect x="${pinL.toFixed(1)}" y="${pLiqY.toFixed(1)}" width="${pinW.toFixed(1)}" height="${(pinTop+pinH-pLiqY+2).toFixed(1)}" fill="url(#m-liquid)" opacity=".74"/>`+
+      `<ellipse cx="${pcx}" cy="${pLiqY.toFixed(1)}" rx="${(pinW/2-.8).toFixed(1)}" ry="3.6" fill="#8adbf9" stroke="#1b66a0" stroke-width=".9"/>`+
+      // Internal baffles matching lab vessel geometry
+      `<rect x="${(pinL+3).toFixed(1)}" y="${(pinTop+8).toFixed(1)}" width="3.5" height="${(pinH-16).toFixed(1)}" fill="${steel}" stroke="${dark}" stroke-width=".75"/>`+
+      `<rect x="${(pinL+pinW-6.5).toFixed(1)}" y="${(pinTop+8).toFixed(1)}" width="3.5" height="${(pinH-16).toFixed(1)}" fill="${steel}" stroke="${dark}" stroke-width=".75"/>`+
+      `<rect x="${(pcx-1.7).toFixed(1)}" y="${(pTop+4).toFixed(1)}" width="3.4" height="${(pImpY-pTop-4).toFixed(1)}" fill="${steel}" stroke="${dark}" stroke-width=".85"/>`+
+      impeller(pcx,pImpY,pinW*.32,"plant")+`</g>`+
+      plant.rct(pinL,pinTop,pinW,pinH,"url(#m-clear)",trim,4,1)+
+      `<path d="M${(pinL+6).toFixed(1)} ${(pinTop+6).toFixed(1)}V${(pinTop+pinH-6).toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>`+
+      plant.rct(pL-3,pTop+pry-2,pw+6,5,rim,dark,1.5,1.1)+bolt(pL+4,pTop+pry+.5,.4)+bolt(pR-4,pTop+pry+.5,.4)+
+      plant.rct(pL-3,botY-pry-3,pw+6,5,rim,dark,1.5,1.1)+bolt(pL+4,botY-pry-.5,.4)+bolt(pR-4,botY-pry-.5,.4)+
+      part("drive",pcx,pTop-2,Math.min(.52,.36+rFrac*.16))+
+      // Scale-up link arrow between lab vessel and plant vessel
+      `<path d="M${(lcx+lw/2+8).toFixed(1)} 118H${(pL-10).toFixed(1)}" stroke="${trim}" stroke-width="1.4" stroke-dasharray="3 3"/>`+
+      `<path d="M${(pL-12).toFixed(1)} 115L${(pL-6).toFixed(1)} 118L${(pL-12).toFixed(1)} 121Z" fill="${trim}"/>`;
+    const tipCurve=path("M"+many(61,i=>{const r=2+18*i/60;return (i?"L":"")+[X(r),Y(tip(r))].map(q=>q.toFixed(1)).join(" ")}),red,2.2,"none",'stroke-dasharray="6 4"');
+    const rpmRead=`<text x="405" y="188" text-anchor="middle"><tspan fill="${blue}">P/V ${slot(u.toFixed(1),4)}</tspan><tspan fill="${ink}"> · </tspan><tspan fill="${red}">Tip ${slot(v.toFixed(1),4)} rpm</tspan></text>`;
+    return labRig+plantRig+
+      note(405,24,"N₁ "+slot(b,3)+" rpm · D₁ "+slot(c.toFixed(1),3)+" cm")+
+      axes(270,40,146,540,"D₂/D₁","rpm")+
+      path(`M${X(a).toFixed(1)} ${Y(u).toFixed(1)}V146`,"var(--grid)",1.1,"none",'stroke-dasharray="3 3"')+
+      tipCurve+curve(60,s=>{const r=2+18*s;return [X(r),Y(pv(r))]},blue)+
+      mark(X(a),Y(u),5.5,blue)+mark(X(a),Y(v),5.5,red)+
+      note(118,188,"Tip "+slot(w.toFixed(2),4)+" m/s",blue)+rpmRead;
+  }
+  // ---- end ----
   default: throw Error("Unknown diagram "+type);
   }
 }

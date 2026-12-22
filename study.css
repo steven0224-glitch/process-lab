@@ -193,3 +193,4 @@
 @media(max-width:355px){.bar .brand svg{display:none}.utilities{gap:8px}.utilities a,#save{font-size:13px}}
 /* Typed answers: thicken the box's own edge instead of drawing a ring outside it. */
 .quiz input:focus-visible,.find input:focus-visible,#topic:focus-visible{outline-offset:-3px}
+@media(max-width:340px){#values{gap:5px}#values dt,.insight th{font-size:12px;letter-spacing:-.01em}}
