@@ -48,7 +48,9 @@ const ui=(()=>{
   const replay=(el,name)=>{
     if(!el)return;
     el.classList.remove(name);void el.offsetWidth;el.classList.add(name);
-    el.addEventListener("animationend",()=>el.classList.remove(name),{once:true});
+    // Ends of animations inside el bubble up here; only its own end clears the class.
+    const done=e=>{if(e.target!==el)return;el.classList.remove(name);el.removeEventListener("animationend",done)};
+    el.addEventListener("animationend",done);
   };
   // Tabs sliding, drawn as one underline that travels to the current tab. The first
   // placement and every resize write the position without a transition.

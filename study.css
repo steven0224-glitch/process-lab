@@ -30,7 +30,8 @@
   .problem>*{animation:textRise var(--duration-very-slow) var(--ease) backwards}
   .problem>:nth-child(2){animation-delay:var(--duration-stagger)}
   .problem>:nth-child(3){animation-delay:calc(var(--duration-stagger)*2)}
-  .visual{animation:panelIn var(--duration-slow) var(--ease) backwards}
+  /* The card frame stays put; only what it holds changes with the topic. */
+  #plate,#values{animation:panelIn var(--duration-slow) var(--ease) backwards}
   #afterCheck:not([hidden]){animation:swapIn var(--duration-fast) var(--ease)}
 }
 #topic{display:none}

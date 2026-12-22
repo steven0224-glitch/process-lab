@@ -95,8 +95,8 @@ const lessons = [
   fields:[["Tank level z","m",1,20,0.5,5],["Pipe 길이 L","m",5,100,5,20],["Minor loss 합 ΣK","",0,10,0.5,2]],
   outputs:[["Pipe 속 velocity","m/s"],["Flow rate","L/s"],["Friction head loss","m"]],
   calc:(z,L,K)=>{const D=.05,e=4.5e-5,rho=998.2,mu=1.002e-3,g=9.80665;
-    const fd=u=>{const re=rho*u*D/mu;let x=8;for(let i=0;i<60;i++)x=-2*Math.log10(e/(3.7*D)+2.51*x/re);return 1/(x*x)};
-    let u=Math.sqrt(2*g*z);for(let i=0;i<200;i++)u=Math.sqrt(2*g*z/(1+K+fd(u)*L/D));
+    const fd=u=>{const re=rho*u*D/mu;let x=8;for(let i=0;i<60;i++){const n=-2*Math.log10(e/(3.7*D)+2.51*x/re);if(Math.abs(n-x)<1e-14)break;x=n}return 1/(x*x)};
+    let u=Math.sqrt(2*g*z);for(let i=0;i<200;i++){const n=Math.sqrt(2*g*z/(1+K+fd(u)*L/D));if(Math.abs(n-u)<1e-14)break;u=n}
     return [u,1000*u*Math.PI*D*D/4,fd(u)*L/D*u*u/(2*g)]},
   rule:"z = (1 + ΣK + f_D L/D)·u²/(2g)　·　1/√f_D = −2 log₁₀(ε/(3.7D) + 2.51/(Re√f_D))",
   why:"열린 tank의 수면에서 대기로 나가는 pipe 출구까지 mechanical energy balance를 세운다. 지름 50 mm, roughness 0.045 mm인 commercial steel pipe에 20 °C 물이 흐른다. friction factor가 velocity에 따라 달라지므로 Colebrook 식과 energy balance를 번갈아 풀어 수렴시킨다.",

@@ -282,8 +282,10 @@ nav a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;
 @supports (interpolate-size:allow-keywords){
   @media(prefers-reduced-motion:no-preference){
     details{interpolate-size:allow-keywords}
-    details::details-content{block-size:0;overflow:clip;opacity:0;filter:blur(var(--blur-small));transition:block-size var(--duration-fast) var(--ease),opacity var(--duration-fast) var(--ease),filter var(--duration-fast) var(--ease),content-visibility var(--duration-fast) allow-discrete}
+    details::details-content{display:flow-root;block-size:0;overflow:clip;opacity:0;filter:blur(var(--blur-small));transition:block-size var(--duration-fast) var(--ease),opacity var(--duration-fast) var(--ease),filter var(--duration-fast) var(--ease),content-visibility var(--duration-fast) allow-discrete}
     details[open]::details-content{block-size:auto;opacity:1;filter:none}
+    /* About 800px tall: the short duration would cover most of it in two frames. */
+    #notes::details-content{transition-duration:var(--duration-slow)}
   }
 }
 @media(hover:hover){

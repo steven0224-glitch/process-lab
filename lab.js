@@ -396,7 +396,7 @@ function select(reset=false) {
     navBar();
   }
   // Moving between experiments: the heading swaps in and the apparatus cross-blurs.
-  if(switching&&!landing){ui.replay(document.querySelector(".intro"),"swap-in");ui.replay(document.querySelector(".apparatus"),"panel-in")}
+  if(switching&&!landing){ui.replay(document.querySelector(".intro"),"swap-in");for(const part of [".drawing","#numbers",".graph","#params"])ui.replay(document.querySelector(part),"panel-in")}
   $("title").textContent=ex.title;
   $("subtitle").textContent=ex.intro;
   $("graphTitle").textContent=ex.plot;
@@ -677,6 +677,8 @@ $("explode").onclick=()=>{
   $("explode").setAttribute("aria-pressed",String(open));
   $("rotation").hidden=!open;
   drawApparatus(rows[cursor],+$("angle").value,true,open);
+  // Layers separate on open; on the way back the assembled view swaps in.
+  if(!open)ui.replay($("diagram"),"swap-in");
 };
 $("angle").oninput=()=>draw();
 flow.tube=on=>{
@@ -881,13 +883,20 @@ function playLabel(playing){
 }
 function pause(){
   if(!anim)return;
-  cancelAnimationFrame(anim);anim=0;playLabel(false);
+  cancelAnimationFrame(anim);anim=0;playLabel(false);glide(cursor);
+}
+// Samples are 25 ms apart in playback, longer than a frame. The drawing and markers move between
+// samples on every frame; readings, slider and labels keep to the recorded samples.
+function glide(index){
+  const row=sample(rows,index);
+  drawApparatus(row,+$("angle").value,false);
+  plot(row,false,rows,index);
 }
 function step(now){
-  const next=clamp(Math.floor((now-start)/25),cursor,rows.length-1);
+  const at=clamp((now-start)/25,cursor,rows.length-1),next=Math.floor(at);
   if(next!==cursor){cursor=next;draw(false,true)}
   if(cursor===rows.length-1)pause();
-  else anim=requestAnimationFrame(step);
+  else{glide(at);anim=requestAnimationFrame(step)}
 }
 $("play").onclick=()=>{
   if(anim)return pause();
