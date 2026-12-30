@@ -82,8 +82,8 @@ const practice={
   },
   fourier:{
     compare:[["Fo 0.005",3,0.005,0.4],["Fo 0.2",3,0.2,0.4]],
-    insight:"Fo가 작은 이른 시각에는 series 3항이 정확한 값과 크게 다릅니다. Fo 0.2에서는 둘째 항부터 거의 사라져 첫 항만으로도 충분합니다.",
-    basic:["첫 항만 더하면 4/π × e^(−π² × 0.02)입니다. %로 바꿉니다.",100,"정확한 center temperature는 거의 100%지만, 첫 항만 쓰면 truncation error로 100%를 넘습니다."],
+    insight:"Fo 0.005의 이른 시각에는 series 3항의 합이 정확한 값보다 1.4%p 높아 100%를 넘습니다. Fo 0.2에서는 둘째 항부터 거의 사라져 첫 항만으로도 충분합니다.",
+    basic:["첫 항만 더하면 4/π × e^(−π² × 0.02)입니다. %로 바꿉니다.",100,"정확한 center temperature는 97.5%지만, 첫 항만 쓰면 truncation error로 100%를 넘습니다."],
     extra:[[3,0.1,0.4],1,"Fo 0.1, r 0.4이면 step 수는 0.1/(0.4 × 0.01) = 25입니다. 격자 11점에서 25번 갱신합니다.",47.45,"series의 정확한 값입니다. FTCS는 Δx = L/10 격자에서 spatial error가 남습니다."]
   },
   pump:{
@@ -95,12 +95,12 @@ const practice={
   affinity:{
     compare:[["1750 rpm",1750,100,100],["3500 rpm",3500,100,100]],
     insight:"회전수를 두 배로 올리면 flow rate는 100에서 200 m³/h로 두 배, head는 20에서 80 m로 네 배, shaft power는 7.2에서 58 kW로 여덟 배가 됩니다.",
-    basic:["1750 rpm의 power는 998 × 9.807 × (100/3600) × 20/0.75 = 7.25 kW입니다. 2450/1750 = 1.4이므로 1.4³ = 2.744를 곱합니다.",10.15,"회전수에 정비례한다고 본 값입니다. power는 회전수의 세제곱에 비례합니다."],
+    basic:["1750 rpm의 power는 998 × 9.807 × (100/3600) × 20/0.75/1000 = 7.25 kW입니다. 2450/1750 = 1.4이므로 1.4³ = 2.744를 곱합니다.",10.15,"회전수에 정비례한다고 본 값입니다. power는 회전수의 세제곱에 비례합니다."],
     extra:[[1400,100,100],2,"회전수 비는 1400/1750 = 0.8입니다. head = 20 × 0.8²입니다.",16,"head는 회전수의 제곱에 비례합니다. 0.8을 한 번 더 곱하세요."]
   },
   npsh:{
     compare:[["20 °C",20,2,1],["90 °C",90,2,1]],
-    insight:"20 °C에서는 P_sat이 2.3 kPa라 NPSH available이 7.3 m로 넉넉합니다. 90 °C에서는 P_sat이 70.2 kPa까지 올라 0.2 m만 남고, 필요한 3 m에 못 미쳐 cavitation이 생깁니다.",
+    insight:"20 °C에서는 P_sat이 2.35 kPa라 NPSH available이 7.3 m로 넉넉합니다. 90 °C에서는 P_sat이 70.2 kPa까지 올라 0.2 m만 남고, 필요한 3 m에 못 미쳐 cavitation이 생깁니다.",
     basic:["P_sat = exp(16.3872 − 3885.70/310.17) = 47.4 kPa입니다. (101.325 − 47.4) × 1000/(983 × 9.807) − 2 − 1을 계산합니다.",7.511,"saturation vapor pressure를 빼지 않은 값입니다. 뜨거운 물일수록 이 항이 커집니다."],
     extra:[[90,-2,0.5],0,"pump가 수면보다 2 m 아래에 있으므로 z = −2입니다. (101.325 − 70.2) × 1000/(983 × 9.807) + 2 − 0.5입니다.",0.7294,"pump가 수면 아래에 있으면 물기둥이 pressure를 더해 줍니다. z의 부호를 확인하세요."]
   },
@@ -142,7 +142,7 @@ const practice={
   },
   damping:{
     compare:[["ζ 0.3",0.3,1,4],["ζ 1.2",1.2,1,4]],
-    insight:"ζ 0.3은 4 min에 최종값의 129%까지 올라가 overshoot가 37%입니다. ζ 1.2는 지나치지 않지만 4 min에도 84%에 머뭅니다. 빠른 상승과 overshoot는 서로 맞바꾸는 관계입니다.",
+    insight:"ζ 0.3은 3.3 min에 최종값의 137%까지 올라 overshoot가 37%이고, 4 min에는 129%로 내려옵니다. ζ 1.2는 지나치지 않지만 4 min에도 84%에 머뭅니다. 빠른 상승과 overshoot는 서로 맞바꾸는 관계입니다.",
     basic:["OS = exp(−π × 0.4/√(1 − 0.4²))를 계산해 %로 바꿉니다.",6.44,"6.44%는 decay ratio, 즉 overshoot의 제곱입니다."],
     extra:[[0.5,1,3],2,"ω = √(1 − 0.25)/1 rad/min입니다. y = 1 − e^(−0.5 × 3)[cos(3ω) + (0.5/√0.75)sin(3ω)]를 %로 바꿉니다.",95.02,"95.02%는 first-order response 1 − e^(−t/τ)입니다. underdamped response는 최종값을 넘을 수 있습니다."]
   },
@@ -214,7 +214,7 @@ const practice={
   },
   polymer:{
     compare:[["r = 1",99,1],["r = 0.98",99,.98]],
-    insight:"같은 99% conversion이라도 두 functional group의 수가 다르면 사슬 끝에 남는 functional group이 생깁니다. conversion이 높을수록 작은 불균형의 영향이 큽니다.",
+    insight:"같은 99% conversion이라도 두 functional group의 수가 다르면 많은 쪽이 사슬 양 끝을 차지해, 적은 쪽이 다 반응한 뒤에는 더 자라지 못합니다. conversion이 높을수록 작은 불균형의 영향이 큽니다.",
     basic:["p = 0.95, r = 0.99를 대입합니다. Xₙ = 1.99/(1.99 − 2 × 0.99 × 0.95)입니다.",20,"1/(1 − p)는 functional group 수가 같은 경우에만 쓸 수 있습니다."],
     extra:[[98,.97],2,"실제 degree of polymerization 1.97/(1.97 − 2 × 0.97 × 0.98)을 균형일 때의 degree of polymerization 1/0.02로 나눠 %로 바꿉니다.",28.63,"실제 degree of polymerization까지 구했습니다. 균형일 때의 degree of polymerization에 대한 비율을 구하세요."]
   },
@@ -256,7 +256,7 @@ const practice={
   },
   mixing:{
     compare:[["χ 0.4",30,0.4,100],["χ 0.8",30,0.8,100]],
-    insight:"N = 100이면 χ_c = 0.605입니다. χ 0.4에서는 curvature가 양수라 균일하게 섞이고, χ 0.8에서는 음수라 φ = 0.3의 solution이 두 phase로 갈라집니다.",
+    insight:"N = 100이면 χ_c = 0.605입니다. χ 0.4는 χ_c보다 작아 균일하게 섞입니다. χ 0.8은 χ_c보다 크고 φ = 0.3에서 curvature가 음수라 solution이 저절로 두 phase로 갈라집니다.",
     basic:["ΔG/RT = (0.5/100)ln 0.5 + 0.5 ln 0.5 + 0.8 × 0.25입니다.",-0.4931,"polymer 항에 1/N을 빠뜨리면 small molecule끼리의 mixing으로 계산됩니다."],
     extra:[[30,0.8,1000],1,"χ_c = ½(1 + 1/√1000)²입니다.",0.5,"0.5는 N이 무한히 클 때의 극한입니다."]
   },
@@ -281,7 +281,7 @@ const practice={
   sweep:{
     compare:[["ν 25 mV/s",25,1,7],["ν 400 mV/s",400,1,7]],
     insight:"scan rate를 16배로 올려도 peak current는 √16 = 4배만 커집니다. i_p가 √ν에 대해 직선이면 diffusion이 current를 정한다는 근거가 됩니다.",
-    basic:["100 mV/s에서 i_p = 15.73 µA입니다. 250 mV/s는 √2.5 = 1.581배이므로 2.69 × 10⁵ × 0.07 × 1 × 10⁻⁶ × √(7 × 10⁻⁶ × 0.25) A를 µA로 바꿉니다.",39.34,"scan rate에 정비례한다고 보면 2.5배가 됩니다. Randles–Sevcik 식에서 ν는 제곱근으로 들어갑니다."],
+    basic:["100 mV/s에서 i_p = 15.73 µA입니다. 250 mV/s는 √2.5 = 1.581배이므로 2.687 × 10⁵ × 0.07 × 1 × 10⁻⁶ × √(7 × 10⁻⁶ × 0.25) A를 µA로 바꿉니다.",39.34,"scan rate에 정비례한다고 보면 2.5배가 됩니다. Randles–Sevcik 식에서 ν는 제곱근으로 들어갑니다."],
     extra:[[100,2,7],1,"i = 96,485 × 0.07 × 2 × 10⁻⁶ × √(7 × 10⁻⁶/π) A를 µA로 바꿉니다.",14.26,"Cottrell current는 concentration에 정비례합니다. √C로 키우면 안 됩니다."]
   },
   yield:{
@@ -324,7 +324,7 @@ const practice={
     compare:[["d_p 1 mm",2,1,0.4],["d_p 2 mm",2,2,0.4]],
     insight:"particle diameter를 두 배로 하면 같은 2 mm/s에서 pressure drop이 1.75에서 0.45 kPa로 약 1/4이 됩니다. viscous term이 d_p²에 반비례하기 때문입니다. bed를 띄우는 u_mf는 8.9에서 22.4 mm/s로 커집니다.",
     basic:["u = 0.001 m/s입니다. viscous term 150 × 10⁻³ × 0.001 × 0.6²/(0.4³ × 10⁻⁶) = 843.8 Pa/m, inertial term 1.75 × 998 × 10⁻⁶ × 0.6/(0.4³ × 10⁻³) = 16.4 Pa/m를 더하고 1 m를 곱합니다.",0.8438,"0.8438 kPa는 inertial term을 뺀 Blake–Kozeny 값입니다. 이 조건에서도 inertial term이 2%를 차지합니다."],
-    extra:[[2,1.5,0.4],2,"d_p = 1.5 mm입니다. (1 − ε)(ρ_p − ρ)g = 8841 Pa/m를 Ergun 식의 ΔP/L과 같게 놓고 u에 대한 이차방정식을 풉니다.",23.58,"23.58 mm/s는 inertial term을 무시한 값입니다. particle이 커질수록 inertial term이 커져 u_mf가 작아집니다."]
+    extra:[[2,1.5,0.4],2,"d_p = 1.5 mm입니다. (1 − ε)(ρ_p − ρ)g = 8841 Pa/m를 Ergun 식의 ΔP/L과 같게 놓고 u에 대한 이차방정식을 풉니다.",23.58,"23.58 mm/s는 inertial term을 무시한 값입니다. particle이 커질수록 inertial term의 몫이 커져, 이를 무시한 값은 실제 u_mf보다 더 크게 어긋납니다."]
   },
   radical:{
     compare:[["[I] 0.01 M",0.01,5,0.7],["[I] 0.04 M",0.04,5,0.7]],
@@ -372,7 +372,7 @@ const practice={
     compare:[["η 50 mV",50,1,0.5],["η 200 mV",200,1,0.5]],
     insight:"η를 50에서 200 mV로 4배 올리면 current는 2.27에서 49.0 mA/cm²로 약 22배 커집니다. 선형 근사는 50 mV에서도 14% 작고, 200 mV에서는 크게 벗어납니다.",
     basic:["f = F/RT = 38.92 V⁻¹, αfη = 0.5 × 38.92 × 0.1 = 1.946입니다. i = 1 × (e^1.946 − e^(−1.946)) = 7.001 − 0.143입니다.",3.892,"3.892는 선형 근사 i₀fη입니다. |η| ≪ 25.7 mV에서만 맞습니다."],
-    extra:[[150,1,0.3],2,"Tafel slope = 2.303/(αf) = 2.303 × 25.69 mV/0.3입니다.",59.16,"59.16은 α = 1일 때의 값입니다. transfer coefficient α로 나눠야 합니다."]
+    extra:[[150,1,0.3],2,"Tafel slope = 2.303/(αf) = 2.303 × 25.69 mV/0.3입니다.",59.16,"59.16은 α = 1일 때의 값입니다. anodic transfer coefficient α로 나눠야 합니다."]
   },
   limiting:{
     compare:[["δ 20 µm (약한 agitation)",20,5,50],["δ 5 µm (센 agitation)",5,5,50]],
@@ -401,7 +401,7 @@ const practice={
   steam:{
     compare:[["끓는점 120 °C",95,120,120],["끓는점 210 °C",95,210,120]],
     insight:"organic의 끓는점이 120 °C에서 210 °C로 오르면 vapor pressure가 작아져 distillate 속 organic이 80 wt%에서 23 wt%로 줄고, organic 1 kg에 드는 steam은 0.26 kg에서 3.42 kg으로 늘어납니다.",
-    basic:["water는 exp(16.3872 − 3885.7/320.17) = 70.09 kPa입니다. organic은 T_b/T = 433.15/363.15 = 1.1928이므로 101.325 × e^(−2.040) = 13.17 kPa입니다.",70.09,"water의 vapor pressure만 셌습니다. 섞이지 않는 organic의 vapor pressure도 그대로 더해집니다."],
+    basic:["water는 exp(16.3872 − 3885.7/320.17) = 70.16 kPa입니다. organic은 T_b/T = 433.15/363.15 = 1.1928이므로 101.325 × e^(−2.040) = 13.17 kPa입니다.",70.16,"water의 vapor pressure만 셌습니다. 섞이지 않는 organic의 vapor pressure도 그대로 더해집니다."],
     extra:[[95,200,150],1,"water 84.56 kPa, organic 4.951 kPa입니다. 질량 비는 4.951 × 150 : 84.56 × 18.015 = 742.7 : 1523.3입니다.",5.531,"vapor pressure 비로 구한 mole %입니다. 각각의 molar mass를 곱해 무게 비로 바꾸세요."]
   },
   rubber:{
@@ -419,7 +419,7 @@ const practice={
   speed:{
     compare:[["H₂",300,2,4],["CO₂",300,44,4]],
     insight:"300 K에서 H₂는 1934 m/s, CO₂는 412 m/s로 움직입니다. molar mass가 22배여도 속도는 √22 = 4.7배만 차이 납니다.",
-    basic:["3RT/M = 3 × 8.314 × 400/0.028 = 356,334 m²/s²의 제곱근입니다.",18.877,"M을 g/mol 그대로 넣었습니다. kg/mol로 바꾸면 √1000 = 31.6배가 됩니다."],
+    basic:["3RT/M = 3 × 8.314 × 400/0.028 = 356,314 m²/s²의 제곱근입니다.",18.877,"M을 g/mol 그대로 넣었습니다. kg/mol로 바꾸면 √1000 = 31.6배가 됩니다."],
     extra:[[300,32,2],2,"effusion rate 비 = √(2/32)입니다. O₂는 H₂의 4분의 1 속도로 빠져나갑니다.",0.0625,"제곱근을 빼먹었습니다. molar mass 비가 아니라 속도의 비입니다."]
   },
   haldane:{

@@ -4,7 +4,7 @@ const subscript=(()=>{
   const mark=/_(Carnot|mean|rms|opt|calorimeter|copper|organic|water|plate|true|eng|ct|dl|sp|lm|cu|N₂|H₂|atm|sat|ad|OG|max|min|mix|mf|crit|conc|overall|sphere|slab|hyd|shaft|CSTR|PFR|bubble|dew|by|on|out|A0|net|right|left|O₂|.)/g;
   return {
     // Hidden "_" and "^( )" keep textContent equal to the source string; they are neither drawn nor read aloud.
-    html:s=>s.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g,"<i hidden>^(</i><sup>$1</sup><i hidden>)</i>").replace(mark,"<i hidden>_</i><sub>$1</sub>"),
+    html:s=>s.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g,"<i hidden>^(</i><sup>$1</sup><i hidden>)</i>").replace(mark,"<i hidden>_</i><sub>$1</sub>").replace(/([A-Za-z])-(?=[A-Za-z])/g,"$1-<wbr>"),   // Safari ignores the hyphen as a break under keep-all
     svg:s=>s.split(mark).map((t,i)=>!t?"":i%2?`<tspan dy=".25em" font-size="72%">${t}</tspan>`:i?`<tspan dy="-.18em">${t}</tspan>`:t).join(""),
     plain:s=>s.replace(/_/g,"")
   };
@@ -416,7 +416,8 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
   }
   case "cop":{
     // Cycle on the left; on the right the Carnot rectangle on T–S, whose area above T_C is the ideal work.
-    const Y=T=>150-1.05*(T+45),yc=Y(a),yh=Y(b);
+    // The T axis starts far above 0 K, so a break crosses the axis and the Q_C area.
+    const Y=T=>130-.9*(T+45),yc=Y(a),yh=Y(b);
     return shadow(125,163,108,6)+
       run("M38 44H212V140H38Z",9)+
       stream("cycle","M212 90V44H38",4.5,"#df652e",0,.65)+
@@ -428,8 +429,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       arrow(82,168,82,157,blue,2.2)+arrow(168,168,168,157,blue,2.2)+
       note(125,22,slot(b+" °C",2),red)+signed(125,112,a+" °C",blue,2)+
       axes(292,34,150,542)+rect(330,yc,170,150-yc,ice,"none",0)+rect(330,yh,170,yc-yh,"#f1b193","none",0)+
+      path("M284 145l8-5 8 5M284 139l8-5 8 5","var(--quiet)",1.4)+path("M326 141"+"q5-6 10 0t10 0".repeat(8)+"q5-6 10 0t8 0",bg,4)+
       path(`M330 ${yh.toFixed(1)}H500`,red,3)+path(`M330 ${yc.toFixed(1)}H500`,blue,3)+
-      note(415,(yh+yc)/2+6,"W")+(150-yc>24?note(415,(yc+150)/2+6,"Q_C"):"")+note(274,46,"T","var(--quiet)")+note(538,170,"S","var(--quiet)")+
+      note(415,(yh+yc)/2+6,"Carnot W")+(134-yc>22?note(415,(yc+136)/2+6,"Q_C"):"")+note(274,46,"T","var(--quiet)")+note(538,170,"S","var(--quiet)")+
       note(125,188,slot("COP "+fmt(v),4),blue)+note(416,188,slot("Compressor "+fmt(w)+" kW",4),red);
   }
   case "absorber":{
@@ -480,7 +482,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path("M258 30V160")+path(`M258 ${zero.toFixed(1)}H554`)+
       many(n+1,y=>{const s=sums[y],h=Math.abs(Y(s)-zero);return rect((262+step*y).toFixed(1),(s<0?zero:zero-h).toFixed(1),Math.max(3,step*.72).toFixed(1),h.toFixed(1),s<0?"#f1b193":"#8fb9ee",s<0?red:blue,1.5)})+
       note(242,zero+6,"0")+note(406,22,"할인한 누적 cash flow · "+slot(n+" 년",2))+
-      signed(148,188,"NPV "+fmt(u)+" 억원",pos?blue:red,4)+note(426,188,slot("Payback "+fmt(v)+" 년",4));
+      signed(148,188,"NPV "+fmt(u)+" 억원",pos?blue:red,4)+note(426,188,slot("Simple payback "+fmt(v)+" 년",4));
   }
   case "column":{
     // The lesson's own McCabe–Thiele design: trays on the left, the same staircase on the right.
@@ -722,6 +724,9 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     // Polymer strand count scales with φ and coil length scales with log(N).
     const g=p=>p/c*Math.log(p)+(1-p)*Math.log(1-p)+b*p*(1-p),ps=[...Array(65)].map((_,i)=>(i+1)/66),gs=ps.map(g);
     const lo=Math.min(0,...gs),hi=Math.max(0,...gs),X=p=>270+270*p,Y=val=>150-100*(val-lo)/(hi-lo||1);
+    // Above χ_c a mixture is metastable when some other composition lies below its tangent line.
+    const at=a/100,slope=(Math.log(at)+1)/c-Math.log(1-at)-1+b*(1-2*at),below=(p,val)=>val<u+slope*(p-at)-1e-9;
+    const metastable=w>=0&&b>v&&(below(0,0)||below(1,0)||ps.some((p,i)=>below(p,gs[i])));
     const sep=w<0,phi=a/100,splitY=150-Math.max(20,Math.min(64,76*phi));
     const nStrands=Math.max(2,Math.min(10,Math.round(1+9*phi)));
     const sLen=18+36*Math.log(c/10)/Math.log(100);
@@ -763,7 +768,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
     return vial+note(405,24,"ΔG_mix/RT vs φ")+frame("φ")+
       path(`M270 ${Y(0).toFixed(1)}H540`,"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
       path("M"+ps.map((p,i)=>X(p).toFixed(1)+" "+Y(gs[i]).toFixed(1)).join("L"),blue,2.8)+mark(X(phi),Y(u),5.5,red)+
-      signed(125,188,"ΔG/RT "+fmt(u),blue,5)+note(405,188,sep?"Spinodal 안쪽":"균일 혼합",sep?red:blue);
+      signed(125,188,"ΔG/RT "+fmt(u),blue,5)+note(405,188,sep?"Spinodal 안쪽":metastable?"Metastable":"균일 혼합",sep||metastable?red:blue);
   }
   case "fit":{
     const ruler=many(7,i=>`<path d="M84 ${50+i*14}h${i%2?5:9}" stroke="${trim}" stroke-width="1.1"/>`);
@@ -1080,7 +1085,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       note(405,24,"i₀ "+slot(b,2)+" mA/cm² · α "+slot(c,3))+path("M270 95H540M405 40V150","var(--axis)",1.4)+`<text class="axis" x="540" y="114" text-anchor="end" fill="var(--quiet)">η</text><text class="axis" x="396" y="48" text-anchor="end" fill="var(--quiet)">i</text>`+
       path("M"+es.map(e=>X(e).toFixed(1)+" "+Y(calc(e)[1]).toFixed(1)).join("L"),"#6b747b",1.2,"none",'stroke-dasharray="6 5"')+
       path("M"+es.map(e=>X(e).toFixed(1)+" "+Y(calc(e)[0]).toFixed(1)).join("L"),blue,2.8)+mark(X(a),Y(u),5.5,red)+
-      signed(125,188,"i "+fmt(u)+" mA/cm²",blue,4)+note(405,188,slot("Tafel "+fmt(w)+" mV/dec",4),red);
+      signed(125,188,"i "+fmt(u)+" mA/cm²",blue,4)+note(405,188,slot("Anodic Tafel "+fmt(w)+" mV/dec",4),red);
   }
   case "limiting":{
     // Rotating disk electrode in glass cell + scaled δ diffusion-layer closeup window + i/i_l vs η plot.
@@ -1105,7 +1110,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       path(`M${edge.toFixed(1)} 47V147`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"');
     return rdeCell+closeup+
       note(194,24,slot("δ "+a+" µm",3))+note(410,24,"C* "+slot(b,2)+" mM · i/i_l "+slot(c,2)+"%")+
-      axes(276,40,150,542,"η","i")+path(`M276 ${Y(1)}H542`,red,1.5,"none",'stroke-dasharray="6 5"')+
+      axes(276,40,150,542,"−η","i")+path(`M276 ${Y(1)}H542`,red,1.5,"none",'stroke-dasharray="6 5"')+
       curve(75,s=>[X(150*s),Y(1-Math.exp(-f*.15*s))],blue)+mark(X(Math.min(150,-v)),Y(c/100),5.5,blue)+
       note(125,188,slot("i_l "+fmt(u)+" mA/cm²",4),blue)+signed(410,188,"η "+fmt(v)+" mV",red,4);
   }
@@ -1226,7 +1231,7 @@ function plate(type,[a,b,c,d],[u,v,w],fmt) {
       glassware.beaker(58,76,112,74,fillFrac,"url(#m-liquid)","#85d7f7",haze+ions+flakes+stirBar+pile,{clipId:"g-prc",ground:false,ticks:true,liqOp:Math.max(.28,.64-.32*w/100)})+
       buret(85,c/200,"url(#m-liquid)",a>0?"nacl":null,"#299ee6",0)+
       buret(143,.58,"url(#g-liquid-amber)","agno3","#e37e3c",7)+
-      note(405,24,"AgNO₃ "+slot(b,3)+" µM · "+slot(c,3)+" mL")+frame("µM","Q/K_sp")+
+      note(405,24,"AgNO₃ 100 mL + NaCl "+slot(c,3)+" mL")+frame("µM","Q/K_sp")+
       path(`M270 ${Y(1).toFixed(1)}H540`,red,1.5,"none",'stroke-dasharray="6 5"')+
       (naCrit<=200?path(`M${X(naCrit).toFixed(1)} 40V150`,"#6b747b",1.2,"none",'stroke-dasharray="4 4"'):"")+
       curve(4,s=>[X(200*s),Y(calc(200*s))],blue)+mark(X(a),Y(u),5.5,w>0?red:blue)+

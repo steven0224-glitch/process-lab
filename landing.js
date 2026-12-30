@@ -103,7 +103,7 @@ const landingPage = (() => {
       const st = n !== null && design ? design.stages[n - 1] : null;
       if (st) {
         const role = n === design.stagesNeeded ? "partial reboiler" : `${st.section} section`;
-        inspect.innerHTML = `<strong>Stage ${st.n}</strong> (${role}) · liquid x = ${st.x.toFixed(3)} · vapor y = ${st.y.toFixed(3)}`;
+        inspect.innerHTML = `<strong>Stage ${st.n}</strong> (${role}) · liquid x = ${st.x.toFixed(3)} · vapor y = ${st.y.toFixed(3)}${n === design.stagesNeeded ? ` · 필요한 ${design.N.toFixed(1)}단을 올림해 xB보다 낮습니다` : ""}`;
       } else inspect.textContent = idle;
     }
 
@@ -206,16 +206,17 @@ const landingPage = (() => {
       el("text", { x: 18, y: feedY + 18, class: "mono", "font-size": 10.5, fill: C.quiet }, column, `F=${d.F}, z=${d.z.toFixed(2)}`);
 
       // Partial reboiler = last stage.
-      const rx = 326, ry = 444, rr = 23, rn = d.stagesNeeded;
+      const rx = 290, ry = 444, rr = 23, rn = d.stagesNeeded;
       const reb = el("g", { class: "ld-tray", "data-stage": rn }, column);
       el("path", { d: `M${colX + colW / 2} ${colBot}V${ry}H${rx - rr}`, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, reb);
       el("path", { d: `M${rx} ${ry - rr}V${colBot - 16}H${colX + colW + 5}`, fill: "none", stroke: C.ink, "stroke-width": 1.4, "stroke-dasharray": "4 2" }, reb);
       el("circle", { cx: rx, cy: ry, r: rr, fill: comp(d.stages[d.stages.length - 1].x), stroke: C.ink, "stroke-width": 1.6 }, reb);
       el("circle", { class: "ld-accent", cx: rx, cy: ry, r: rr + 3, fill: "none", stroke: "none", "stroke-width": 1.8 }, reb);
       el("path", { d: `M${rx - 11} ${ry + 4}Q${rx - 5} ${ry - 8} ${rx} ${ry + 4}T${rx + 11} ${ry + 4}`, fill: "none", stroke: C.ink, "stroke-width": 1.3 }, reb);
-      el("text", { x: rx, y: ry + rr + 16, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: C.ink }, reb, `Reboiler (Stage ${rn})`);
+      el("text", { x: rx + 8, y: ry - rr - 24, "font-size": 11, "font-weight": 600, fill: C.ink }, reb, "Reboiler");
+      el("text", { x: rx + 8, y: ry - rr - 8, class: "mono", "font-size": 10.5, fill: C.quiet }, reb, `Stage ${rn}`);
       bind(reb, rn, true);
-      line(`M${colX + colW / 2} ${ry}V478H40`, C.ink, 1.8);
+      line(`M${rx} ${ry + rr}V478H40`, C.ink, 1.8);
       el("polygon", { points: "34,478 42,474 42,482", fill: C.ink }, column);
       el("text", { x: 42, y: 468, "font-size": 11, "font-weight": 600, fill: C.ink }, column, `Bottoms B=${d.B.toFixed(1)}`);
       el("text", { x: 42, y: 495, class: "mono", "font-size": 10.5, fill: C.quiet }, column, `xB = ${d.xB.toFixed(2)}`);
@@ -239,7 +240,7 @@ const landingPage = (() => {
         el("text", { x: L - 8, y: py(v) + 3.5, "text-anchor": "end", class: "mono", "font-size": 10.5, fill: C.quiet }, mt, v.toFixed(1));
       }
       el("text", { x: L + S / 2, y: T + S + 38, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: C.ink }, mt, "Liquid mole fraction x");
-      el("text", { x: 9, y: T + S / 2, "text-anchor": "middle", transform: `rotate(-90 9 ${T + S / 2})`, "font-size": 12, "font-weight": 600, fill: C.ink }, mt, "Vapor mole fraction y");
+      el("text", { x: 11, y: T + S / 2, "text-anchor": "middle", transform: `rotate(-90 11 ${T + S / 2})`, "font-size": 12, "font-weight": 600, fill: C.ink }, mt, "Vapor mole fraction y");
       el("line", { x1: px(0), y1: py(0), x2: px(1), y2: py(1), stroke: C.quiet, "stroke-width": 1.1, "stroke-dasharray": "4 4" }, mt);
       for (const [v, label] of [[d.xB, "xB"], [d.z, "z"], [d.xD, "xD"]]) {
         el("line", { x1: px(v), y1: py(0), x2: px(v), y2: py(v), stroke: C.quiet, "stroke-width": 1, "stroke-dasharray": "2 3", opacity: 0.6 }, mt);

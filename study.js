@@ -22,7 +22,7 @@ const study = (()=>{
     npv:"설계 응용 · discounted cash flow",
     felderLimit:"Felder 외, 화학공정계산 4판 4.6절 · limiting reactant와 excess",
     sander:"Sander, Atmos. Chem. Phys. 15, 4399 (2015) · CO₂의 Henry's law constant와 temperature 의존성",
-    ksp:'<a href="https://openstax.org/books/chemistry-2e/pages/15-1-precipitation-and-dissolution" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 15.1절</a> · AgCl K<sub>sp</sub>는 부록 J 값',
+    ksp:'<a href="https://openstax.org/books/chemistry-2e/pages/15-1-precipitation-and-dissolution" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 15.1절</a> · AgCl K<sub>sp</sub>는 흔히 쓰는 1.8×10⁻¹⁰(같은 책 부록 J는 1.6×10⁻¹⁰)',
     stokes:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 · Stokes' law",
     affinity:"Wilkes, Fluid Mechanics for Chemical Engineers 3판 pump · affinity laws",
     wlf:"Williams, Landel & Ferry, J. Am. Chem. Soc. 77, 3701 (1955) · 보편 상수 17.44와 51.6 K",
@@ -54,7 +54,7 @@ const study = (()=>{
     nernst:'<a href="https://openstax.org/books/chemistry-2e/pages/17-4-potential-free-energy-and-equilibrium" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 17.4절</a>',
     faraday:'<a href="https://openstax.org/books/chemistry-2e/pages/17-7-electrolysis" target="_blank" rel="noopener noreferrer">OpenStax, Chemistry 2e 17.7절</a>',
     atkins6:"Atkins & de Paula, Physical Chemistry 9판 6장 chemical equilibrium",
-    smith12:"Smith 외, Introduction to Chemical Engineering Thermodynamics · 공정열역학 강의자료 12.1·12.2절(VLE 자료와 Margules 모형)",
+    smith12:"Smith 외, Introduction to Chemical Engineering Thermodynamics 7판 · 공정열역학 강의자료 12.1·12.2절(VLE 자료와 Margules 모형)",
     seborg11:"Seborg 외, Process Dynamics and Control 4판 11장 · direct substitution",
     kreyszig24:"Kreyszig, Advanced Engineering Mathematics 10판 2.4절 damped oscillation · Seborg 외 4판 5장 second-order process",
     bergman5:"Bergman & Lavine, Fundamentals of Heat and Mass Transfer 8판 5.1·5.2절 · AISI 304 물성 표 A.1",
@@ -67,14 +67,14 @@ const study = (()=>{
     flory:"Young & Lovell, Introduction to Polymers 3판 polymer solution 장 · Flory–Huggins 격자 이론",
     capacity:"설계 응용 · 단계별 steady state balance에서 유도한 throughput 상한",
     askeland5:"Askeland, The Science and Engineering of Materials 5장 diffusion · γ-Fe 속 carbon의 D₀·Q는 Callister 표 5.2 값",
-    askeland11:"Askeland, The Science and Engineering of Materials 11장 · Pb–Sn eutectic phase diagram(183 °C, 61.9·18.3 wt% Sn)",
+    askeland11:"Askeland, The Science and Engineering of Materials 11장 · Pb–Sn eutectic phase diagram · 183 °C의 61.9·18.3 wt% Sn은 Callister 9장 값",
     ergun:"Wilkes, Fluid Mechanics for Chemical Engineers 4장 · Ergun 식과 minimum fluidization",
     youngRad:"Young & Lovell, Introduction to Polymers 3판 radical polymerization · AIBN k<sub>d</sub>는 고분자공학 기출 조건",
     youngCo:"Young & Lovell, Introduction to Polymers 3판 copolymerization · terminal model",
     bioKinetics:"생물화학공학 강의자료 Ch6 Kinetics of Microbial Growth · 발효공학 강의자료 Ch2 · Monod 모형",
     kla:"발효공학 강의자료 Ch9 · oxygen transfer k_La와 OUR",
     molarMass:"고분자물성 강의자료 3 Characterization of molecular weight · 고분자공학 기출",
-    foxFlory:"Fox & Flory, J. Appl. Phys. 21, 581 (1950) · Fox 식",
+    foxFlory:"Fox & Flory, J. Appl. Phys. 21, 581 (1950) · J. Polym. Sci. 14, 315 (1954) · Fox 식",
     bard3:"Bard & Faulkner, Electrochemical Methods 2판 3장 · Butler–Volmer 식",
     bard14:"Bard & Faulkner, Electrochemical Methods 2판 1.4절 · mass transfer limiting current"
   };
@@ -297,7 +297,7 @@ const study = (()=>{
           <div class="heading"><h2>조건 바꾸기</h2><button id="restore" class="textbtn">초기화</button></div>
           ${l.fields.map(([name,unit,min,max,step],i)=>`<div class="studyField"><label for="variable${i}">${html(name)}</label><strong id="studyRead${i}"></strong>
           <input id="variable${i}" type="range" min="${min}" max="${max}" step="${step}"></div>`).join("")}
-          <p class="rule">${html(l.rule)}</p>
+          <p class="rule">${html(l.rule.replaceAll("　·　"," \u00a0·\u00a0 "))}</p>
         </div>
         <div class="curve">
           <div class="lines">${l.outputs.slice(0,l.pair?2:1).map(([n,z])=>`<span><bdi>${html(n)}${z?" ("+z+")":""}</bdi></span>`).join("")}${l.trace?`<span class="trace">${l.traceName} (${l.outputs[0][1]})</span>`:""}${l.fields.length>1?'<span class="start">처음 조건</span>':'<span class="start" hidden></span>'}</div>

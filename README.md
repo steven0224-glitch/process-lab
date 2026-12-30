@@ -85,7 +85,7 @@ python3 build.py ProcessLab.html
 - `exercise.js`는 각 주제의 계산식으로 예상 문항의 답과 새 숫자 문제를 만듭니다. 포화·washout처럼 답이 뻔한 조건과 화면에 이미 나온 값은 뺍니다.
 - `hardware.js`(금속 부품), `rigs-lab.js`(유리기구·전기화학 셀·배양기), `rigs-plant.js`(노·탑·열교환·송풍 장치)가 도해 부품입니다. `plates.js`가 이 부품으로 주제마다 장치를 그리고, 계산값으로 액면·색·개수·위치를 바꿉니다.
 - `worked.js`는 새 숫자 문제의 풀이를 조건에 맞춰 한 줄씩 만듭니다. `lesson-test.cjs`가 주제마다 200문제를 뽑아 풀이의 마지막 값이 정답과 같은지 확인합니다.
-- `glossary.js`는 영어 용어 149개의 한글 이름과 뜻입니다. 주제 문장에서 용어를 찾아 보여 주고, 한글 검색에도 씁니다.
+- `glossary.js`는 영어 용어의 한글 이름과 뜻입니다. 주제 문장에서 용어를 찾아 보여 주고, 한글 검색에도 씁니다.
 - `distill.js`는 첫 화면과 3학년 distillation 실습의 증류탑을 McCabe–Thiele 계단으로 설계합니다. `node distill-test.cjs`가 물질 수지, Fenske 식의 Nmin, 최소 reflux ratio 닫힌식, 계단 하나하나의 평형 관계를 확인하고, `python3 distill_check.py cases.json` 후 `node distill-test.cjs cases.json`으로 SciPy 독립 구현 36개 경우와 대조합니다.
 - `models.js`의 `laminar`는 LFR conversion을 exponential integral E₁의 닫힌식으로 계산합니다. `test.cjs`는 수치 적분과, `validate_models.py`는 SciPy 적분·`exp1`과 대조합니다.
 - `transfer.js`는 circular pipe laminar velocity profile을 finite volume·삼중대각 해법으로 풀고, heat exchanger의 counter-current·co-current energy balance와 길이 방향 temperature를 계산합니다. `validate_models.py`가 scikit-fem 1차원 해, fluids, `solve_ivp`로 대조합니다.
